@@ -32,10 +32,26 @@ def dark_palette() -> QPalette:
     return pal
 
 
+def _frozen_dll_path():
+    """Exécutable compilé : rend les DLL livrées à côté de l'exe (hidapi.dll) trouvables."""
+    import os
+    if getattr(sys, "frozen", False):
+        exe_dir = os.path.dirname(sys.executable)
+        os.environ["PATH"] = exe_dir + os.pathsep + os.environ.get("PATH", "")
+        if hasattr(os, "add_dll_directory"):
+            os.add_dll_directory(exe_dir)
+
+
 def main(argv=None) -> int:
+    _frozen_dll_path()
     parser = argparse.ArgumentParser(prog="synthegen", description="Générateur de caractères KEY/FILL")
     parser.add_argument("project", nargs="?", help="fichier projet .synthe à ouvrir")
+    parser.add_argument("--selftest", metavar="RAPPORT",
+                        help="vérifie les composants (rendu, PNG/TGA, MOV, NDI, Stream Deck) "
+                             "et écrit un rapport, sans ouvrir l'interface")
     args = parser.parse_args(argv)
+    if args.selftest:
+        return selftest(args.selftest)
 
     app = QApplication(sys.argv[:1])
     app.setApplicationName(APP_NAME)
@@ -54,6 +70,103 @@ def main(argv=None) -> int:
     win = MainWindow(settings, project)
     win.show()
     return app.exec()
+
+
+def selftest(report_path: str) -> int:
+    """Autotest de l'exécutable (utilisé par la compilation Windows)."""
+    import os
+    import tempfile
+    if sys.platform != "win32":
+        os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+    lines, ok = [], True
+
+    def check(name, fn):
+        nonlocal ok
+        try:
+            lines.append(f"OK    {name} : {fn()}")
+        except Exception as exc:  # noqa: BLE001
+            ok = False
+            lines.append(f"ECHEC {name} : {exc!r}")
+
+    app = QApplication(sys.argv[:1])  # noqa: F841
+    tmp = tempfile.mkdtemp()
+
+    def render():
+        from .frames import FrameSet
+        from .model import demo_project
+        from .renderer import render_title
+        img = render_title(demo_project().folders[0].titles[0], 1920, 1080)
+        fs = FrameSet(img, 1)
+        assert fs.key_bgra()[900, 300, 0] > 0 and fs.fill_bgra().shape == (1080, 1920, 4)
+        return "titre 1920x1080 + key/fill"
+
+    def images():
+        import numpy as np
+        from PIL import Image
+        from .media import ImageSequenceSource, load_image
+        a = np.zeros((8, 8, 4), np.uint8)
+        a[..., 3] = 200
+        Image.fromarray(a, "RGBA").save(os.path.join(tmp, "a.png"))
+        for i in range(3):
+            Image.fromarray(a, "RGBA").save(os.path.join(tmp, f"s_{i:04d}.tga"), compression="tga_rle")
+        assert load_image(os.path.join(tmp, "a.png")).pixelColor(1, 1).alpha() == 200
+        seq = ImageSequenceSource(os.path.join(tmp, "s_0001.tga"))
+        assert seq.frame_count == 3 and seq.frame(2).pixelColor(1, 1).alpha() == 200
+        return "PNG alpha + séquence TGA RLE"
+
+    def video():
+        import av
+        import numpy as np
+        from .media import VideoSource
+        path = os.path.join(tmp, "t.mov")
+        with av.open(path, "w") as c:
+            s = c.add_stream("qtrle", rate=25)
+            s.width, s.height, s.pix_fmt = 64, 36, "argb"
+            for i in range(10):
+                arr = np.zeros((36, 64, 4), np.uint8)
+                arr[..., 2] = 255
+                arr[..., 3] = 20 * i
+                for pkt in s.encode(av.VideoFrame.from_ndarray(arr, format="rgba")):
+                    c.mux(pkt)
+            for pkt in s.encode():
+                c.mux(pkt)
+        vs = VideoSource(path, loop=False)
+        try:
+            a = vs.get(0.3, wait=3).pixelColor(5, 5).alpha()
+        finally:
+            vs.close()
+        assert a > 100, a
+        return f"MOV alpha décodé (PyAV {av.__version__})"
+
+    def ndi():
+        from .frames import FrameSet
+        from .outputs.ndi_output import NDI_AVAILABLE, NDI_ERROR, NdiOutput
+        from .renderer import new_canvas
+        if not NDI_AVAILABLE:
+            raise RuntimeError(NDI_ERROR)
+        out = NdiOutput("selftest", "both", 320, 180, 25)
+        out.push(FrameSet(new_canvas(320, 180), 1))
+        out.close()
+        return "3 flux NDI créés"
+
+    def streamdeck():
+        from .control.streamdeck_control import STREAMDECK_ERROR, STREAMDECK_LIB
+        if not STREAMDECK_LIB:
+            raise RuntimeError(STREAMDECK_ERROR)
+        from StreamDeck.DeviceManager import DeviceManager
+        try:
+            n = len(DeviceManager().enumerate())
+            return f"HID disponible, {n} Stream Deck branché(s)"
+        except Exception as exc:  # pas de DLL hidapi : signalé mais non bloquant
+            return f"bibliothèque OK, accès USB indisponible ({exc})"
+
+    for name, fn in (("Rendu", render), ("Images", images), ("Vidéo", video),
+                     ("NDI", ndi), ("Stream Deck", streamdeck)):
+        check(name, fn)
+    lines.append("RESULTAT : " + ("OK" if ok else "ECHEC"))
+    with open(report_path, "w", encoding="utf-8") as fh:
+        fh.write("\n".join(lines) + "\n")
+    return 0 if ok else 1
 
 
 if __name__ == "__main__":

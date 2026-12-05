@@ -22,7 +22,11 @@ pilotage **Stream Deck**. Python + Qt (PySide6), multiplateforme (Windows, macOS
 
 ## Installation
 
-### Windows
+### Windows : installeur (recommandé)
+Télécharger et exécuter **[SyntheGen-Setup.exe](https://github.com/herve-obe/synthe_generator/releases/latest/download/SyntheGen-Setup.exe)** (Windows 10/11 64 bits). Aucun Python à installer ; NDI et `hidapi.dll` (Stream Deck) sont inclus.
+L'exécutable n'est pas signé : si Windows SmartScreen bloque, cliquer « Informations complémentaires » puis « Exécuter quand même ».
+
+### Windows : depuis les sources
 1. Installer Python 3.10 à 3.13 depuis python.org (cocher **Add python.exe to PATH**).
 2. Double-cliquer `install_windows.bat`.
 3. Lancer avec `lancer_windows.bat`.
@@ -38,7 +42,7 @@ pilotage **Stream Deck**. Python + Qt (PySide6), multiplateforme (Windows, macOS
 
 ### Stream Deck en USB direct
 - **Fermer le logiciel Elgato Stream Deck** (il garde l'accès exclusif au périphérique).
-- Windows : la bibliothèque `streamdeck` a besoin de `hidapi.dll` (publiée par le projet libusb/hidapi sur GitHub), à placer à côté de `python.exe` ou dans le PATH. Linux : paquet `libhidapi-libusb0`. Voir la doc : https://python-elgato-streamdeck.readthedocs.io/
+- Windows : `hidapi.dll` est fourni par l'installeur. Depuis les sources, la bibliothèque `streamdeck` a besoin de `hidapi.dll` (publiée par le projet libusb/hidapi sur GitHub), à placer à côté de `python.exe` ou dans le PATH. Linux : paquet `libhidapi-libusb0`. Voir la doc : https://python-elgato-streamdeck.readthedocs.io/
 - Touches par défaut : 1 PLAY, 2 PAUSE, 3 RETURN, 4 NEXT, 5 FOLDER NEXT, 6 OUT (modifiable dans *Sorties > Paramètres > Contrôle*).
 
 Si vous préférez garder le logiciel Elgato ou Bitfocus Companion, utilisez l'API HTTP (ci-dessous).

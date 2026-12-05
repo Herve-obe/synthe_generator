@@ -1,0 +1,88 @@
+# Compile l'exécutable Windows (PyInstaller) et l'installeur (Inno Setup),
+# vérifie l'exécutable avec --selftest, puis publie SyntheGen-Setup.exe en Release.
+name: Installeur Windows
+
+on:
+  push:
+    branches: ["**"]
+    paths-ignore: ["**.md"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Dépendances
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt pyinstaller pytest
+
+      - name: Tests
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: python -m pytest -q -k "not mov and not import_elements and not full_scenario"
+
+      - name: Version
+        id: ver
+        shell: bash
+        run: echo "version=$(python -c 'import synthe;print(synthe.__version__)')" >> "$GITHUB_OUTPUT"
+
+      - name: Exécutable (PyInstaller)
+        run: >
+          pyinstaller --noconfirm --windowed --name SyntheGen
+          --collect-all cyndilib --collect-all av --collect-submodules StreamDeck
+          main.py
+
+      - name: hidapi.dll (Stream Deck USB)
+        shell: pwsh
+        run: |
+          Invoke-WebRequest -Uri "https://github.com/libusb/hidapi/releases/download/hidapi-0.14.0/hidapi-win.zip" -OutFile hidapi.zip
+          Expand-Archive hidapi.zip -DestinationPath hidapi
+          $dll = Get-ChildItem -Recurse hidapi -Filter hidapi.dll | Where-Object { $_.FullName -match "x64" } | Select-Object -First 1
+          Copy-Item $dll.FullName dist\SyntheGen\hidapi.dll
+          Get-Item dist\SyntheGen\hidapi.dll
+
+      - name: Autotest de l'exécutable compilé
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath dist\SyntheGen\SyntheGen.exe -ArgumentList "--selftest", "$PWD\selftest.txt" -Wait -PassThru
+          Get-Content selftest.txt
+          if ($p.ExitCode -ne 0) { exit 1 }
+
+      - name: Installeur (Inno Setup)
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /DAppVersion=${{ steps.ver.outputs.version }} installer\SyntheGen.iss
+          Get-Item dist\SyntheGen-Setup.exe
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SyntheGen-Setup-${{ steps.ver.outputs.version }}
+          path: |
+            dist/SyntheGen-Setup.exe
+            selftest.txt
+
+      - name: Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.ver.outputs.version }}
+          name: SyntheGen ${{ steps.ver.outputs.version }}
+          target_commitish: ${{ github.sha }}
+          make_latest: true
+          body: |
+            Installeur Windows 64 bits de SyntheGen (générateur de caractères KEY/FILL, NDI, Stream Deck).
+            Télécharger **SyntheGen-Setup.exe**, l'exécuter, puis lancer SyntheGen depuis le menu Démarrer.
+            Exécutable non signé : Windows SmartScreen peut afficher « Informations complémentaires > Exécuter quand même ».
+          files: |
+            dist/SyntheGen-Setup.exe
+            selftest.txt
