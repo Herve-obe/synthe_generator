@@ -143,7 +143,7 @@ class MainWindow(QMainWindow):
         for tool, label, tip in (("select", "Sélection", "Sélection / déplacement (Échap)"),
                                  ("text", "Texte", "Cliquer dans l'image pour créer un texte"),
                                  ("rect", "Rectangle", "Glisser pour dessiner (Maj = carré)"),
-                                 ("ellipse", "Ellipse / Cercle", "Glisser pour dessiner (Maj = cercle)"),
+                                 ("ellipse", "Ellipse", "Ellipse ou cercle : glisser pour dessiner (Maj = cercle)"),
                                  ("line", "Ligne", "Glisser pour tracer (Maj = horizontale/verticale)"),
                                  ("triangle", "Triangle", "Glisser pour dessiner")):
             a = QAction(label, self)
@@ -156,13 +156,16 @@ class MainWindow(QMainWindow):
         self.tool_actions["select"].setChecked(True)
         self.canvas.tool_changed.connect(lambda t: self.tool_actions[t].setChecked(True))
         tb.addSeparator()
-        for mtype, label in (("image", "Image PNG/TGA"), ("sequence", "Séquence TGA"),
-                             ("video", "Vidéo MOV")):
+        for mtype, label, tip in (("image", "PNG/TGA", "Importer une image PNG ou TGA avec alpha"),
+                                  ("sequence", "Séq. TGA", "Importer une séquence d'images TGA numérotées"),
+                                  ("video", "MOV", "Importer une vidéo .MOV avec alpha")):
             a = QAction(f"+ {label}", self)
+            a.setToolTip(tip)
             a.triggered.connect(lambda _=False, m=mtype: import_media(self, self.doc, m))
             tb.addAction(a)
         tb.addSeparator()
         bg = QAction("Fond : damier", self)
+        bg.setToolTip("Fond d'aperçu de la fenêtre de création (non diffusé)")
         bg.triggered.connect(self._cycle_background)
         self._bg_action = bg
         tb.addAction(bg)

@@ -74,7 +74,16 @@ class StreamDeckControl:
             draw.text(((w - tw) / 2, y), line, font=font, fill="white")
             y += 18
         if sub:
-            sub = sub[:14]
+            # réduit la police puis, en dernier recours, raccourcit le sous-titre
+            for size in (10, 9, 8, 7):
+                try:
+                    small = ImageFont.truetype("arial.ttf", size)
+                except OSError:
+                    break
+                if draw.textlength(sub, font=small) <= w - 4:
+                    break
+            while sub and draw.textlength(sub, font=small) > w - 4:
+                sub = sub[:-2] + "." if len(sub) > 2 else ""
             tw = draw.textlength(sub, font=small)
             draw.text(((w - tw) / 2, h - 16), sub, font=small, fill=(220, 220, 220))
         return PILHelper.to_native_key_format(self.deck, img)
