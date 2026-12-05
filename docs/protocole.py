@@ -1,0 +1,367 @@
+"""Contenu du protocole de test."""
+from reportlab.lib import colors
+from reportlab.lib.units import cm
+from reportlab.platypus import KeepTogether, PageBreak, Spacer
+
+from doclib import (H1, H2, H3, NAVY, CheckBox, P, TextField, box, bullets, code, cover, steps, table, toc)
+
+
+def tests(prefix, rows):
+    """Tableau de tests : N°, action, résultat attendu, OK, NOK, remarques (remplissables)."""
+    data = [["N°", "Action / vérification", "Résultat attendu", "OK", "NOK", "Remarques"]]
+    for num, action, expected in rows:
+        data.append([f"<b>{prefix}{num}</b>", action, expected, CheckBox(f"{prefix}{num}_ok"),
+                     CheckBox(f"{prefix}{num}_nok"), TextField(f"{prefix}{num}_rem", height=26, multiline=True)])
+    return table(data, [1.0, 5.85, 5.3, 0.9, 1.05, 2.9],
+                 style_extra=[("ALIGN", (3, 1), (4, -1), "CENTER"), ("VALIGN", (3, 1), (4, -1), "MIDDLE")])
+
+
+def form(rows, label_w=5.0):
+    data = [[P(f"<b>{label}</b>", "cell"), TextField(f"id_{i}", height=height, multiline=height > 20)]
+            for i, (label, height) in enumerate(rows)]
+    return table(data, [label_w, 17 - label_w], header=False, zebra=False)
+
+
+def anomaly_sheet(n):
+    rows = [[P(f"<b>Fiche d'anomalie n° {n}</b>", "head"), ""]]
+    fields = [("Test concerné (N°)", 16), ("Date et heure", 16), ("Gravité", None),
+              ("Description (ce qui se passe)", 52), ("Étapes pour reproduire", 52),
+              ("Résultat attendu", 30), ("Reproductible ?", None), ("Contournement trouvé", 30),
+              ("Capture / photo / fichier joint", 16)]
+    for label, h in fields:
+        if label == "Gravité":
+            cell = table([[CheckBox("grav"), "Bloquant", CheckBox("grav"), "Majeur", CheckBox("grav"), "Mineur",
+                           CheckBox("grav"), "Cosmétique"]], [0.6, 2.2, 0.6, 2.0, 0.6, 2.0, 0.6, 2.2],
+                         header=False, zebra=False,
+                         style_extra=[("GRID", (0, 0), (-1, -1), 0, colors.white), ("VALIGN", (0, 0), (-1, -1), "MIDDLE")])
+        elif label == "Reproductible ?":
+            cell = table([[CheckBox("rep"), "Toujours", CheckBox("rep"), "Parfois", CheckBox("rep"), "Une seule fois"]],
+                         [0.6, 2.2, 0.6, 2.0, 0.6, 3.0], header=False, zebra=False,
+                         style_extra=[("GRID", (0, 0), (-1, -1), 0, colors.white), ("VALIGN", (0, 0), (-1, -1), "MIDDLE")])
+        else:
+            cell = TextField(f"an{n}", height=h, multiline=h > 20)
+        rows.append([P(f"<b>{label}</b>", "cell"), cell])
+    t = table(rows, [4.6, 12.4], header=False, zebra=False,
+              style_extra=[("SPAN", (0, 0), (-1, 0)), ("BACKGROUND", (0, 0), (-1, 0), NAVY)])
+    return KeepTogether([t, Spacer(1, 12)])
+
+
+def story(version):
+    s = []
+    s += cover("Protocole de test", "Recette avant exploitation et points à vérifier",
+               [f"<b>Version du logiciel testée :</b> {version}",
+                "<b>Pour :</b> technicien vidéo chargé de valider SynthéGen en conditions réelles",
+                "",
+                "Document remplissable : cocher OK / NOK et saisir les remarques directement dans un lecteur PDF "
+                "(Adobe Acrobat Reader, navigateur, Aperçu...) ou imprimer le document.",
+                "",
+                "Ce qui a déjà été vérifié par le développement : tests automatisés (sous Linux et Windows), autotest de "
+                "l'exécutable Windows compilé (rendu, PNG / TGA, MOV alpha, NDI, accès USB Stream Deck), scénario "
+                "d'interface. <b>N'ont pas été testés</b> : un vrai poste Windows avec écrans de sortie, un Stream Deck "
+                "physique, la réception NDI par un mélangeur, la chaîne HDMI/SDI et le keyer. C'est l'objet de ce protocole."])
+    s += toc()
+
+    # ------------------------------------------------------------------ 1
+    s += H1("1. Mode opératoire")
+    s.append(bullets([
+        "Dérouler les sections dans l'ordre : chaque section suppose les précédentes validées.",
+        "Pour chaque test : réaliser l'action, comparer au résultat attendu, cocher <b>OK</b> ou <b>NOK</b>. "
+        "Test non réalisé : laisser vide et l'indiquer en remarque (NT).",
+        "Tout NOK fait l'objet d'une <b>fiche d'anomalie</b> (section 20), avec si possible une capture ou une photo "
+        "et le fichier projet utilisé.",
+        "Les tests de la section 15 (endurance) et 18 (répétition générale) se font en dernier, sur la configuration définitive.",
+        "Durée indicative : une demi-journée pour les sections 3 à 14, plus l'endurance (2 h, sans surveillance continue).",
+    ]))
+    s.append(box("Gravité des anomalies", [
+        "<b>Bloquant</b> : empêche l'exploitation (plantage, sortie noire, mauvais titre à l'antenne). "
+        "<b>Majeur</b> : exploitable avec contournement. <b>Mineur</b> : gêne sans risque antenne. "
+        "<b>Cosmétique</b> : présentation."]))
+
+    # ------------------------------------------------------------------ 2
+    s += H1("2. Identification et matériel")
+    s += H2("2.1 Configuration testée")
+    s.append(form([("Testeur", 16), ("Date(s) du test", 16), ("Version SynthéGen (Aide > À propos)", 16),
+                   ("Ordinateur (modèle)", 16), ("Processeur / mémoire vive", 16),
+                   ("Carte graphique / version du pilote", 16), ("Windows (version, build)", 16),
+                   ("Écrans de sortie (modèle, résolution, fréquence)", 26),
+                   ("Convertisseurs HDMI/SDI (modèle)", 16), ("Mélangeur / keyer (modèle, version)", 16),
+                   ("Récepteur NDI (logiciel ou matériel)", 16), ("Stream Deck (modèle)", 16),
+                   ("Réseau NDI (switch, débit)", 16), ("Format du projet testé (résolution, cadence)", 16)]))
+    s += H2("2.2 Matériel et médias à préparer")
+    s.append(table([
+        ["Élément", "Usage dans les tests"],
+        ["Image PNG 32 bits avec zones opaques, semi-transparentes et transparentes (ex. logo avec ombre douce)", "Ingest PNG, alpha, key"],
+        ["Séquence TGA 32 bits numérotée (ex. logo animé, 50 à 250 images)", "Ingest séquence, cadence, boucle"],
+        ["Vidéo MOV ProRes 4444 avec alpha, à la résolution et cadence du projet", "Ingest MOV alpha, lecture"],
+        ["Vidéo MOV QuickTime Animation avec alpha (si disponible)", "Second codec alpha"],
+        ["Vidéo MOV sans alpha (H.264 ou ProRes 422)", "Comportement sans alpha"],
+        ["Moniteur de forme d'onde (mélangeur, moniteur, analyseur)", "Niveaux KEY et FILL"],
+        ["Mélangeur avec keyer externe (entrées key et fill)", "Incrustation finale"],
+        ["Récepteur NDI (mélangeur NDI, logiciel de visualisation NDI)", "Sortie NDI"],
+        ["Stream Deck, téléphone ou tablette sur le réseau", "Pilotage"],
+        ["Liste de noms réels de l'événement (accents, noms longs)", "Saisie live, ajustement"],
+    ], [11, 6]))
+
+    # ------------------------------------------------------------------ 3
+    s += H1("3. Installation et démarrage")
+    s.append(tests("A", [
+        (1, "Télécharger SyntheGen-Setup.exe et l'exécuter.", "SmartScreen peut avertir ; après « Exécuter quand même », l'assistant en français s'ouvre."),
+        (2, "Installer avec les options par défaut, cocher l'icône bureau.", "Installation sans erreur ; raccourcis menu Démarrer et bureau présents."),
+        (3, "Lancer l'autotest (commande ci-dessous).", "rapport.txt se termine par « RESULTAT : OK » ; ligne Stream Deck : « HID disponible »."),
+        (4, "Lancer SynthéGen.", "Ouverture en moins de 10 s, projet de démonstration chargé, aucune fenêtre d'erreur."),
+        (5, "Aide > À propos.", "Version affichée conforme à la version installée."),
+        (6, "Pare-feu Windows : à la première ouverture, autoriser sur le réseau privé.", "SynthéGen autorisé (nécessaire pour NDI et API HTTP)."),
+        (7, "Fermer puis rouvrir SynthéGen.", "Disposition des fenêtres conservée ; dernier projet rouvert s'il a été enregistré."),
+    ]))
+    s.append(code('"C:\\Program Files\\SyntheGen\\SyntheGen.exe" --selftest %USERPROFILE%\\Desktop\\rapport.txt'))
+
+    # ------------------------------------------------------------------ 4
+    s += H1("4. Interface et chutier")
+    s.append(tests("B", [
+        (1, "Vérifier les 5 zones : chutier, création, propriétés, sorties KEY / FILL, saisie live.", "Toutes visibles et lisibles en 1920x1080 avec mise à l'échelle Windows 100 % et 125 %."),
+        (2, "Détacher la visu des sorties (Fenêtres > Détacher) et la placer sur un 2e écran de contrôle.", "Fenêtre flottante fonctionnelle, moniteurs à jour."),
+        (3, "Créer un dossier, le renommer (double-clic), le supprimer.", "Opérations correctes ; impossible de supprimer le dernier dossier."),
+        (4, "+ Bandeau, + Vide, Dupliquer, Supprimer un titre.", "Vignettes mises à jour, numérotation correcte."),
+        (5, "Réordonner les titres par glisser-déposer.", "Nouvel ordre respecté par NEXT / RETURN."),
+        (6, "Clic droit > Déplacer vers un autre dossier.", "Titre déplacé, absent du dossier d'origine."),
+        (7, "Cliquer un titre.", "Cadre vert NEXT sur la vignette ; titre affiché dans la création ; « Suivant » mis à jour dans la visu."),
+        (8, "Modifier un texte dans la création.", "Vignette du chutier mise à jour en moins d'une seconde."),
+    ]))
+
+    # ------------------------------------------------------------------ 5
+    s += H1("5. Création graphique")
+    s.append(tests("C", [
+        (1, "Outil Texte : cliquer, taper un texte avec accents (é è à ç ù ÉÀ), apostrophe et tiret.", "Texte affiché correctement, sans caractère manquant."),
+        (2, "Changer police, taille, gras, italique, alignements gauche / centre / droite.", "Rendu conforme dans la création, la vignette et la visu."),
+        (3, "Texte long avec « Ajuster à la largeur » coché puis décoché.", "Coché : le texte reste dans son bloc. Décoché : il déborde."),
+        (4, "Contour, ombre portée, interlettrage sur un texte.", "Effets visibles, contour régulier sans artefact."),
+        (5, "Champs {HEURE}, {HM}, {DATE} ; passer le titre à l'antenne.", "Heure qui avance chaque seconde à l'antenne ; date correcte."),
+        (6, "Rectangle (glisser, Maj = carré), coins arrondis.", "Forme dessinée ; Maj donne un carré parfait."),
+        (7, "Ellipse avec Maj, puis bouton « Rendre circulaire ».", "Cercle parfait (largeur = hauteur)."),
+        (8, "Ligne (Maj = horizontale), triangle.", "Formes conformes, épaisseur réglable."),
+        (9, "Poignées de redimensionnement, Maj pour conserver les proportions.", "Redimensionnement fluide et précis."),
+        (10, "Déplacement aux flèches (1 px), Maj + flèches (10 px), aimantation au centre.", "Pas de 1 et 10 px ; repère magenta au centre."),
+        (11, "Rotation, opacité calque, Visible, Verrouillé.", "Rotation autour du centre ; élément verrouillé non déplaçable."),
+        (12, "Calques : premier plan, arrière-plan, monter, descendre.", "Ordre d'empilement modifié."),
+        (13, "Ctrl+Z / Ctrl+Y sur 10 modifications variées.", "Retour arrière et rétablissement corrects."),
+        (14, "Zones de sécurité affichées ; placer un bandeau dans la zone graphisme 90 %.", "Bandeau entièrement visible sur le moniteur du mélangeur."),
+    ]))
+    s += H2("5.1 Couleurs RGB et transparence")
+    s.append(tests("D", [
+        (1, "Saisir R 255, G 0, B 0 dans le panneau couleur.", "Rouge pur ; code hexadécimal #FF0000."),
+        (2, "Saisir un code hexadécimal (ex. #1E90FF) puis Entrée.", "Composantes R, G, B mises à jour."),
+        (3, "Opacité d'un rectangle blanc à 100 %, 50 %, 0 %.", "KEY du rectangle à 100 %, environ 50 %, 0 % à la forme d'onde."),
+        (4, "Nuancier : sélecteur complet avec canal alpha.", "Couleur et alpha appliqués à l'élément."),
+        (5, "Opacité de couleur 50 % + opacité calque 50 %.", "Opacité résultante d'environ 25 % sur le KEY."),
+    ]))
+
+    # ------------------------------------------------------------------ 6
+    s += H1("6. Ingest des médias")
+    s.append(tests("E", [
+        (1, "+ PNG/TGA : PNG 32 bits avec ombre douce.", "Alpha conservé : zones transparentes et dégradé d'ombre corrects sur le KEY."),
+        (2, "+ PNG/TGA : image TGA 32 bits (avec et sans compression RLE si possible).", "Image correcte, ni inversée ni décalée, alpha conservé."),
+        (3, "+ Séq. TGA : choisir une image au milieu de la séquence.", "Toute la séquence détectée (nombre d'images affiché dans le nom et les Infos)."),
+        (4, "Séquence à l'antenne : cadence du projet, boucle cochée puis décochée.", "Lecture fluide à la bonne vitesse ; sans boucle, tenue sur la dernière image."),
+        (5, "+ MOV : ProRes 4444 avec alpha.", "Infos : codec prores, format « yuva... » ; transparence correcte à l'antenne."),
+        (6, "+ MOV : QuickTime Animation avec alpha.", "Infos : format « argb » ou équivalent ; transparence correcte."),
+        (7, "+ MOV sans alpha (H.264 ou ProRes 422).", "Vidéo opaque (KEY blanc sur toute la surface de la vidéo), pas de plantage."),
+        (8, "Vidéo à l'antenne pendant 3 boucles complètes.", "Pas de saut ni d'image noire au bouclage ; durée conforme."),
+        (9, "Ajustement Contenir / Remplir / Étirer ; Taille d'origine.", "Comportements conformes."),
+        (10, "Renommer le fichier source d'un média puis rouvrir le projet.", "Le média n'est plus affiché ; pas de plantage."),
+        (11, "Copier le dossier projet + médias sur une autre machine ou un autre disque, ouvrir le projet.", "Médias retrouvés automatiquement (chemins relatifs)."),
+        (12, "Image ou vidéo 4K dans un projet HD.", "Réduction à la taille de l'image de sortie ; pas de ralentissement excessif."),
+    ]))
+
+    # ------------------------------------------------------------------ 7
+    s += H1("7. Antenne et commandes")
+    s.append(P("Réaliser ces tests à la souris (boutons de la visu), puis vérifier les mêmes commandes au clavier (F1 à F8) "
+               "et, en section 12, au Stream Deck."))
+    s.append(tests("F", [
+        (1, "Sélectionner un titre, PLAY.", "Titre à l'antenne : cadre rouge PGM, pavé « À L'ANTENNE », visible sur FILL / KEY."),
+        (2, "Mode PowerPoint actif, titre à l'antenne : NEXT.", "Le titre suivant passe directement à l'antenne."),
+        (3, "RETURN.", "Le titre précédent passe à l'antenne."),
+        (4, "NEXT sur le dernier titre du dossier, RETURN sur le premier.", "Rien ne change (pas de bouclage), pas d'erreur."),
+        (5, "Mode PowerPoint désactivé (Paramètres > Comportement) : NEXT pendant l'antenne.", "Seul le titre en attente change ; l'antenne ne bouge pas jusqu'au PLAY."),
+        (6, "Titre contenant une vidéo : PAUSE, puis PAUSE.", "Vidéo figée (pavé EN PAUSE orange), puis reprise au même point."),
+        (7, "PAUSE puis PLAY sur le même titre.", "Reprise de la lecture, pas de relance du titre."),
+        (8, "FOLDER NEXT (plusieurs fois).", "Dossier suivant affiché, 1er titre en attente, antenne inchangée ; retour au 1er dossier après le dernier."),
+        (9, "OUT.", "Sortie du titre avec sa transition ; pavé HORS ANTENNE ; KEY entièrement noir."),
+        (10, "Maj+F8 (tout effacer) pendant une transition.", "Antenne vidée immédiatement."),
+        (11, "Clic droit sur une vignette > Mettre à l'antenne.", "Titre à l'antenne."),
+        (12, "Raccourcis F1 à F8 avec le focus dans un champ de propriétés ou de saisie live.", "Les commandes d'antenne fonctionnent quand même."),
+        (13, "Télécommande de présentation (Page préc. / Page suiv.).", "RETURN / NEXT."),
+        (14, "Enchaîner 20 NEXT / RETURN rapides.", "Aucun blocage ; l'état final correspond aux appuis."),
+    ]))
+
+    # ------------------------------------------------------------------ 8
+    s += H1("8. Transitions et sortie automatique")
+    s.append(tests("G", [
+        (1, "Transition Cut en entrée et en sortie.", "Apparition et disparition à l'image près."),
+        (2, "Fondu 12 images en entrée et en sortie.", "Fondu régulier de 0,48 s à 25 i/s, sans saut."),
+        (3, "Glissés gauche, droite, bas, haut.", "Mouvement fluide, sans saccade visible sur le moniteur du mélangeur."),
+        (4, "Titre A à l'antenne (fondu de sortie), NEXT vers titre B (glissé d'entrée).", "Enchaînement croisé propre : A sort pendant que B entre."),
+        (5, "Sortie auto à 5 s.", "Le titre sort seul après 5 s ; PAUSE suspend le décompte."),
+        (6, "Changer la durée des transitions pendant que le titre est à l'antenne.", "Pris en compte au passage suivant, pas d'erreur."),
+    ]))
+
+    # ------------------------------------------------------------------ 9
+    s += H1("9. Saisie live")
+    s.append(tests("H", [
+        (1, "Cible PGM, « Direct à chaque frappe » coché : modifier le NOM à l'antenne.", "Chaque caractère apparaît immédiatement en sortie."),
+        (2, "Décocher « Direct », modifier puis Entrée (ou Envoyer).", "Rien ne change avant la validation ; mise à jour à la validation."),
+        (3, "Cible NEXT : préparer le titre suivant, puis PLAY.", "Le titre part avec le texte préparé ; l'antenne précédente n'a pas été modifiée."),
+        (4, "Nom très long avec « Ajuster à la largeur ».", "Le texte reste dans le bandeau."),
+        (5, "Accents, majuscules accentuées, caractères spéciaux (« ’ » œ ß -).", "Affichage correct dans la police utilisée."),
+        (6, "Édition en direct désactivée : modifier le titre à l'antenne dans la création.", "Sortie inchangée jusqu'au prochain PLAY ; la saisie live agit toujours sur l'antenne."),
+    ]))
+
+    # ------------------------------------------------------------------ 10
+    s += H1("10. Sorties écran KEY / FILL")
+    s.append(box("Préparation", [
+        "Écrans de sortie à la résolution du projet, fréquence compatible (50 Hz pour 25 / 50 i/s), mise à l'échelle 100 %, "
+        "carte graphique en RGB pleine plage, aucune amélioration d'image active. Affecter les écrans dans "
+        "Sorties > Paramètres."], "note"))
+    s.append(tests("I", [
+        (1, "Affecter FILL et KEY à deux écrans distincts.", "Deux images plein écran, sans bordure ni curseur, sur les bons écrans."),
+        (2, "Titre blanc opaque à l'antenne, mesurer à la forme d'onde.", "KEY : blanc à 100 % sur l'élément, 0 % ailleurs. Pas de plafond vers 92 %."),
+        (3, "FILL : vérifier le noir hors synthé.", "Noir à 0 %, pas de noir relevé ni écrasé."),
+        (4, "Rectangle gris clair à 50 % d'opacité, FILL shaped, keyer en shaped.", "Incrustation à 50 % propre, sans halo."),
+        (5, "Même test en FILL unshaped, keyer en unshaped.", "Résultat identique au test I4."),
+        (6, "Réglages volontairement croisés (shaped / unshaped).", "Halo visible : confirme que le réglage du keyer doit correspondre."),
+        (7, "Texte blanc fin antialiasé sur image claire puis sombre.", "Bords nets, pas de liseré noir ni blanc."),
+        (8, "Ligne verticale de 1 px : contrôler l'alignement KEY / FILL.", "Ligne parfaitement découpée, sans décalage d'un pixel."),
+        (9, "Élément en mouvement (glissé, vidéo) : observer les bords au keyer.", "Pas de « fantôme » ni bord découpé en retard : KEY et FILL synchrones."),
+        (10, "Logo avec ombre douce (PNG).", "Ombre en semi-transparence correcte au mélangeur."),
+        (11, "Débrancher puis rebrancher un écran de sortie, puis Sorties > Relancer les sorties.", "Sorties rétablies sans redémarrer SynthéGen."),
+        (12, "Contrôler qu'aucune notification Windows ni fenêtre ne passe sur les écrans de sortie.", "Écrans de sortie toujours propres."),
+    ]))
+    s.append(box("Si le test I9 échoue (décalage KEY / FILL)",
+                 "C'est la limite connue des sorties par deux écrans de carte graphique. Solutions : utiliser les flux NDI "
+                 "FILL + KEY (section 11), un mélangeur ou un convertisseur qui resynchronise les entrées, ou demander une "
+                 "sortie SDI native (voir le document de suggestions).", "warn"))
+
+    # ------------------------------------------------------------------ 11
+    s += H1("11. Sortie NDI")
+    s.append(tests("J", [
+        (1, "Activer NDI, mode « Les 3 flux ».", "Sources « SyntheGen », « SyntheGen FILL », « SyntheGen KEY » visibles sur le récepteur."),
+        (2, "Recevoir le flux avec alpha sur un récepteur qui gère l'alpha.", "Synthé incrusté avec transparence correcte (bords, semi-transparences)."),
+        (3, "Recevoir FILL et KEY séparés et les utiliser au keyer.", "Incrustation propre, KEY à 100 % sur les zones opaques."),
+        (4, "Visu des sorties : nombre de connexions NDI.", "Nombre conforme aux récepteurs connectés."),
+        (5, "Cadence : comparer le mouvement d'un glissé en NDI et en sortie écran.", "Mouvement fluide, sans image répétée ou sautée de façon visible."),
+        (6, "Latence : estimer le délai entre PLAY et l'apparition côté récepteur.", "Délai stable, noté en remarque (ex. en images)."),
+        (7, "Changer le nom de la source NDI puis valider.", "Nouveau nom visible sur le récepteur."),
+        (8, "Débrancher puis rebrancher le câble réseau.", "Le flux revient sans redémarrer SynthéGen (relancer les sorties si besoin)."),
+        (9, "Charge réseau avec les 3 flux pendant 10 min.", "Pas de perte d'images ; débit compatible avec le réseau."),
+    ]))
+
+    # ------------------------------------------------------------------ 12
+    s += H1("12. Stream Deck")
+    s.append(tests("K", [
+        (1, "Logiciel Elgato fermé, Stream Deck branché, lancer SynthéGen.", "Barre d'état : modèle du Stream Deck ; touches illustrées."),
+        (2, "Touches PLAY, PAUSE, RETURN, NEXT, FOLDER NEXT, OUT.", "Chaque touche déclenche la bonne commande."),
+        (3, "État des touches.", "PLAY rouge à l'antenne ; PAUSE orange en pause ; nom du titre suivant et du dossier lisibles."),
+        (4, "Modifier l'affectation d'une touche et la luminosité dans Paramètres > Contrôle.", "Changement immédiat après validation."),
+        (5, "Débrancher puis rebrancher le Stream Deck, Sorties > Relancer le contrôle.", "Pilotage rétabli."),
+        (6, "Logiciel Elgato ouvert en même temps.", "SynthéGen indique « non connecté », sans plantage."),
+        (7, "Appuis rapides et répétés (20 appuis).", "Aucun appui perdu, aucun blocage."),
+    ]))
+
+    # ------------------------------------------------------------------ 13
+    s += H1("13. API HTTP, télécommande web, Companion")
+    s.append(tests("L", [
+        (1, "Depuis un téléphone : http://&lt;IP&gt;:8765/", "Télécommande affichée ; état mis à jour chaque seconde."),
+        (2, "Boutons de la télécommande web.", "Commandes exécutées."),
+        (3, "Navigateur : /api/text?name=NOM&amp;value=Test%20direct", "Le texte NOM du titre à l'antenne change."),
+        (4, "/api/status", "JSON conforme à l'état réel."),
+        (5, "Bitfocus Companion, module Generic HTTP, action GET /api/next (si utilisé).", "Commande exécutée depuis Companion."),
+        (6, "Décocher « Accessible depuis le réseau ».", "La télécommande n'est plus joignable depuis un autre appareil."),
+    ]))
+
+    # ------------------------------------------------------------------ 14
+    s += H1("14. Projets et sauvegarde")
+    s.append(tests("M", [
+        (1, "Enregistrer sous (Ctrl+Maj+S), fermer, rouvrir le projet.", "Tous les dossiers, titres, réglages et médias retrouvés."),
+        (2, "Double-clic sur un fichier .synthe dans l'explorateur.", "SynthéGen s'ouvre avec ce projet (si association cochée)."),
+        (3, "Fermer avec des modifications non enregistrées.", "Proposition d'enregistrer ; Annuler conserve la session."),
+        (4, "Changer la résolution ou la cadence dans les paramètres.", "Projet marqué modifié, sorties recréées au nouveau format."),
+        (5, "Projet de 10 dossiers et 100 titres.", "Navigation fluide ; ouverture et enregistrement en quelques secondes."),
+    ]))
+
+    # ------------------------------------------------------------------ 15
+    s += H1("15. Performances et endurance")
+    s.append(P("Ouvrir le Gestionnaire des tâches (onglet Performances et Détails) pendant ces tests."))
+    s.append(tests("N", [
+        (1, "Titre lourd à l'antenne (MOV 1080p alpha + séquence TGA + textes), NDI 3 flux, 2 écrans, à la cadence du projet.", "Lecture fluide sur les moniteurs du mélangeur ; noter l'utilisation processeur."),
+        (2, "Même test à 50 i/s (ou 59,94 i/s) si cette cadence est utilisée.", "Lecture fluide ; sinon noter la limite observée."),
+        (3, "Endurance : 2 h en boucle (sortie auto ou NEXT réguliers), vidéo en boucle.", "Aucun plantage ; mémoire stable (pas d'augmentation continue)."),
+        (4, "Pendant l'endurance, éditer et saisir en live régulièrement.", "Interface réactive, pas de saccade à l'antenne."),
+        (5, "Noter la mémoire utilisée au début et à la fin de l'endurance.", "Écart faible (consigner les valeurs en remarque)."),
+    ]))
+
+    # ------------------------------------------------------------------ 16
+    s += H1("16. Robustesse")
+    s.append(tests("O", [
+        (1, "Fichier média supprimé pendant que son titre est à l'antenne.", "Pas de plantage ; le média disparaît ou reste figé."),
+        (2, "Ouvrir un fichier qui n'est pas un projet SynthéGen.", "Message d'erreur clair, pas de plantage."),
+        (3, "Couper l'alimentation de la machine (simulation de panne), redémarrer.", "Le dernier projet enregistré s'ouvre ; noter les pertes éventuelles."),
+        (4, "Mise en veille de l'écran de contrôle principal.", "Sorties KEY / FILL et NDI non affectées."),
+        (5, "Lancer un autre logiciel gourmand (navigateur avec vidéo) pendant l'antenne.", "Noter l'impact éventuel sur la fluidité."),
+    ]))
+
+    # ------------------------------------------------------------------ 17
+    s += H1("17. Points de vigilance avant exploitation")
+    s.append(table([
+        ["Point", "À vérifier", "Fait"],
+        ["Niveaux", "KEY à 100 % sur un blanc opaque, 0 % ailleurs (forme d'onde).", CheckBox("v")],
+        ["Fill / keyer", "Type de fill (shaped / unshaped) identique au réglage du keyer.", CheckBox("v")],
+        ["Synchro", "Pas de décalage KEY / FILL sur un élément en mouvement.", CheckBox("v")],
+        ["Format", "Résolution et cadence du projet = format de la régie ; écrans de sortie à la bonne fréquence.", CheckBox("v")],
+        ["Windows", "Mises à jour suspendues, veille et économiseur désactivés, notifications coupées, mise à l'échelle 100 % sur les sorties.", CheckBox("v")],
+        ["Polices", "Toutes les polices du projet installées sur la machine de diffusion.", CheckBox("v")],
+        ["Médias", "Tous les médias présents (aucun cadre vide dans les vignettes).", CheckBox("v")],
+        ["Zones de sécurité", "Synthés dans la zone graphisme 90 %, vérifiés sur le moniteur du mélangeur.", CheckBox("v")],
+        ["Orthographe", "Noms et fonctions relus avec l'organisation de l'événement.", CheckBox("v")],
+        ["Pilotage", "Stream Deck ou télécommande testés juste avant le direct.", CheckBox("v")],
+        ["Secours", "Copie du projet et des médias sur clé USB ; procédure de repli connue (voir ci-dessous).", CheckBox("v")],
+        ["Sauvegarde", "Projet enregistré après les dernières corrections.", CheckBox("v")],
+    ], [2.8, 13.2, 1.0], style_extra=[("ALIGN", (2, 1), (2, -1), "CENTER"), ("VALIGN", (2, 1), (2, -1), "MIDDLE")]))
+    s.append(H3("Procédure de repli à définir avec la régie"))
+    s.append(TextField("repli", height=60, multiline=True))
+
+    # ------------------------------------------------------------------ 18
+    s += H1("18. Répétition générale en conditions réelles")
+    s.append(tests("P", [
+        (1, "Dérouler la conduite complète de l'événement avec la régie.", "Tous les synthés passent au bon moment, au bon endroit."),
+        (2, "Corriger un nom à l'antenne (saisie live, mode Envoyer).", "Correction propre, sans frappe visible."),
+        (3, "Passer d'un dossier à l'autre au Stream Deck (FOLDER NEXT).", "Enchaînement maîtrisé par l'opérateur."),
+        (4, "Validation visuelle par le réalisateur (lisibilité, durée, position).", "Validation obtenue ; corrections notées."),
+        (5, "Enregistrement ou retour programme : vérifier les synthés à l'image finale.", "Rendu identique à la visu des sorties."),
+    ]))
+
+    # ------------------------------------------------------------------ 19
+    s += H1("19. Synthèse et décision")
+    rows = [["Domaine", "Tests", "OK", "Réserves", "NOK", "Commentaire"]]
+    for dom, ref in (("Installation", "A"), ("Interface et chutier", "B"), ("Création", "C"), ("Couleurs", "D"),
+                     ("Médias", "E"), ("Antenne", "F"), ("Transitions", "G"), ("Saisie live", "H"),
+                     ("Sorties écran KEY / FILL", "I"), ("NDI", "J"), ("Stream Deck", "K"), ("API HTTP", "L"),
+                     ("Projets", "M"), ("Performances", "N"), ("Robustesse", "O"), ("Répétition", "P")):
+        rows.append([dom, ref, CheckBox("s"), CheckBox("s"), CheckBox("s"), TextField("syn", height=16)])
+    s.append(table(rows, [4.4, 1.2, 1.0, 1.9, 1.1, 7.4],
+                   style_extra=[("ALIGN", (2, 1), (4, -1), "CENTER"), ("VALIGN", (0, 1), (-1, -1), "MIDDLE")]))
+    s.append(Spacer(1, 10))
+    s.append(table([[P("<b>Décision</b>", "cell"),
+                     table([[CheckBox("dec"), "Apte à l'exploitation", CheckBox("dec"), "Apte avec réserves",
+                             CheckBox("dec"), "Non apte"]], [0.6, 3.4, 0.6, 3.4, 0.6, 2.6], header=False, zebra=False,
+                           style_extra=[("GRID", (0, 0), (-1, -1), 0, colors.white), ("VALIGN", (0, 0), (-1, -1), "MIDDLE")])],
+                    [P("<b>Réserves / conditions</b>", "cell"), TextField("res", height=50, multiline=True)],
+                    [P("<b>Nom, date, signature</b>", "cell"), TextField("sig", height=30, multiline=True)]],
+                   [4.0, 13.0], header=False, zebra=False))
+
+    # ------------------------------------------------------------------ 20
+    s.append(PageBreak())
+    s += H1("20. Fiches d'anomalie")
+    s.append(P("Une fiche par anomalie. Joindre si possible le fichier projet (.synthe), les médias concernés et une capture "
+               "ou une photo de l'écran. Ces fiches permettent de reproduire et corriger le problème."))
+    for n in range(1, 5):
+        s.append(anomaly_sheet(n))
+    return s

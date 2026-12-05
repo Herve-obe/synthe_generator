@@ -185,7 +185,7 @@ class MainWindow(QMainWindow):
         m.addAction("Nouveau projet", self.new_project, QKeySequence.StandardKey.New)
         m.addAction("Ouvrir...", self.open_project, QKeySequence.StandardKey.Open)
         m.addAction("Enregistrer", self.save_project, QKeySequence.StandardKey.Save)
-        m.addAction("Enregistrer sous...", self.save_project_as, QKeySequence.StandardKey.SaveAs)
+        m.addAction("Enregistrer sous...", self.save_project_as, QKeySequence("Ctrl+Shift+S"))
         m.addSeparator()
         m.addAction("Projet de démonstration", lambda: self._replace_project(demo_project()))
         m.addSeparator()

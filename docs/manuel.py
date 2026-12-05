@@ -1,0 +1,443 @@
+"""Contenu du mode d'emploi."""
+from reportlab.lib.units import cm
+from reportlab.platypus import PageBreak, Spacer
+
+from doclib import (H1, H2, H3, P, box, bullets, code, cover, fig, steps, table, toc)
+
+
+def story(version):
+    s = []
+    s += cover("Mode d'emploi", "Création et diffusion de synthés en direct",
+               [f"<b>Version du logiciel :</b> {version}",
+                "<b>Public :</b> opérateurs synthé, techniciens vidéo événementiel",
+                "<b>Plateformes :</b> Windows 10 / 11 64 bits (installeur), macOS et Linux depuis les sources",
+                "",
+                "Ce document décrit l'installation, la création des titrages, la diffusion à l'antenne, "
+                "les sorties KEY / FILL et NDI, et le pilotage par Stream Deck ou par le réseau."])
+    s += toc()
+
+    # ------------------------------------------------------------------ 1
+    s += H1("1. Présentation")
+    s.append(P("SynthéGen est un générateur de caractères (CG) : il sert à créer des synthés "
+               "(bandeaux nominatifs, habillages, titres plein écran, logos animés) puis à les envoyer "
+               "à l'antenne, en direct, vers un mélangeur vidéo. Le logiciel produit deux signaux "
+               "complémentaires, le <b>FILL</b> (l'image) et le <b>KEY</b> (la transparence), sur des "
+               "écrans de sortie dédiés et en <b>NDI</b> sur le réseau."))
+    s.append(H3("Vocabulaire utilisé dans ce document"))
+    s.append(table([
+        ["Terme", "Signification"],
+        ["Titre / synthé", "Une page graphique : pile d'éléments (textes, formes, images, vidéos) avec ses transitions."],
+        ["Chutier", "Liste des titres rangés par dossiers, présentée en vignettes (comme une trieuse de diapositives)."],
+        ["PGM (antenne)", "Titre actuellement diffusé. Repéré en rouge."],
+        ["NEXT (en attente)", "Titre qui partira au prochain PLAY. Repéré en vert."],
+        ["FILL", "Signal couleur du synthé, sur fond noir."],
+        ["KEY", "Signal de découpe en niveaux de gris : blanc = opaque, noir = transparent, gris = semi-transparent."],
+        ["Shaped / unshaped", "FILL prémultiplié par la transparence (shaped) ou couleur pleine (unshaped). "
+                              "Doit correspondre au réglage du keyer du mélangeur."],
+        ["NDI", "Protocole vidéo sur réseau IP (NewTek / Vizrt). SynthéGen émet jusqu'à 3 flux."],
+    ], [3.6, 13.4]))
+    s.append(H3("Fonctions principales"))
+    s.append(bullets([
+        "Deux canaux de sortie KEY et FILL (écrans plein écran) et sortie NDI (alpha intégré ou flux KEY / FILL séparés).",
+        "Ingest d'images PNG et TGA avec alpha, de séquences d'images TGA et de vidéos .MOV avec alpha.",
+        "Création graphique : texte, rectangle, ellipse ou cercle, ligne, triangle, couleurs RGB et transparence.",
+        "Génération des caractères en live : modification des textes à l'antenne, champs heure et date.",
+        "Pilotage par Stream Deck (PLAY, PAUSE, RETURN, NEXT, FOLDER NEXT, OUT), clavier, réseau (HTTP).",
+    ]))
+
+    # ------------------------------------------------------------------ 2
+    s += H1("2. Installation")
+    s += H2("2.1 Installer avec l'installeur Windows")
+    s.append(steps([
+        "Télécharger <b>SyntheGen-Setup.exe</b> : "
+        "<font color='#1F3A5F'>https://github.com/herve-obe/synthe_generator/releases/latest/download/SyntheGen-Setup.exe</font>",
+        "Lancer le fichier. Si Windows SmartScreen affiche « Windows a protégé votre ordinateur », cliquer "
+        "<b>Informations complémentaires</b> puis <b>Exécuter quand même</b> (l'exécutable n'est pas signé).",
+        "Suivre l'assistant : dossier d'installation, icône sur le bureau (option), association des fichiers "
+        "<b>.synthe</b> (option).",
+        "Lancer <b>SyntheGen</b> depuis le menu Démarrer ou le bureau.",
+    ]))
+    s.append(P("Aucun autre logiciel n'est nécessaire : Python, le runtime NDI, FFmpeg (décodage vidéo) et la "
+               "bibliothèque <b>hidapi.dll</b> (Stream Deck) sont inclus. La désinstallation se fait par "
+               "<i>Paramètres Windows &gt; Applications</i>."))
+    s.append(box("Vérification rapide après installation",
+                 ["Un autotest intégré contrôle le rendu, les images, la vidéo, le NDI et le Stream Deck sans "
+                  "ouvrir l'interface. Dans une invite de commandes :",
+                  code('"C:\\Program Files\\SyntheGen\\SyntheGen.exe" --selftest %USERPROFILE%\\Desktop\\rapport.txt'),
+                  "Le fichier <b>rapport.txt</b> doit se terminer par <b>RESULTAT : OK</b>."], "tip"))
+    s += H2("2.2 Préparer la machine d'exploitation")
+    s.append(bullets([
+        "Machine dédiée, mises à jour Windows suspendues pendant l'événement, veille et économiseur d'écran désactivés.",
+        "Notifications Windows désactivées (mode Ne pas déranger) : une notification ne doit jamais apparaître sur un écran de sortie.",
+        "Écrans de sortie KEY et FILL réglés à la <b>résolution du projet</b>, à une <b>fréquence compatible avec la cadence</b> "
+        "(50 Hz pour un projet 25 ou 50 i/s ; 59,94 Hz pour 29,97 ou 59,94 i/s) et à une <b>mise à l'échelle de 100 %</b>.",
+        "Carte graphique : sortie en <b>RGB pleine plage (0-255)</b>, sans amélioration d'image. Voir le chapitre 11.",
+        "Réseau NDI : liaison gigabit, de préférence dédiée à la vidéo.",
+    ]))
+    s += H2("2.3 Premier lancement")
+    s.append(P("Au premier lancement, SynthéGen ouvre un <b>projet de démonstration</b> (dossiers « Intervenants » et "
+               "« Habillage »). Ensuite, il rouvre automatiquement le dernier projet enregistré. Le projet de démonstration "
+               "reste accessible par <i>Fichier &gt; Projet de démonstration</i>."))
+
+    # ------------------------------------------------------------------ 3
+    s += H1("3. L'interface")
+    s.append(fig("01b_vue_generale_annotee.png", "les cinq zones de l'interface", max_h=12 * cm))
+    s.append(table([
+        ["N°", "Zone", "Rôle"],
+        ["1", "Chutier", "Dossiers et titres en vignettes. Clic = mise en attente (NEXT). Repères PGM (rouge) et NEXT (vert)."],
+        ["2", "Fenêtre de création", "Canevas de travail : dessin, sélection, déplacement, redimensionnement. Rendu identique à l'antenne."],
+        ["3", "Propriétés", "Onglets Élément (réglages de l'objet sélectionné), Titre (transitions, sortie auto), Calques (ordre)."],
+        ["4", "Sorties KEY / FILL", "Visu des signaux FILL, KEY et PROGRAMME, état d'antenne, état des sorties, boutons de commande."],
+        ["5", "Saisie live", "Modification en direct des textes du titre à l'antenne ou du titre suivant."],
+    ], [1, 3.6, 12.4]))
+    s.append(P("Chaque zone est une fenêtre ancrable : elle peut être déplacée, détachée (double-clic sur sa barre de titre) "
+               "ou masquée. Le menu <b>Fenêtres</b> permet de les réafficher ; <i>Fenêtres &gt; Détacher la visu des "
+               "sorties</i> place les moniteurs dans une fenêtre indépendante, par exemple sur un second écran de contrôle. "
+               "La disposition est mémorisée à la fermeture."))
+    s.append(P("La barre d'état (en bas) rappelle le format du projet, le type de FILL, l'état de l'API HTTP et du Stream Deck."))
+
+    # ------------------------------------------------------------------ 4
+    s += H1("4. Le chutier")
+    s.append(fig("02_chutier.png", "chutier : dossiers en haut, titres en vignettes en dessous", width=0.42))
+    s += H2("4.1 Dossiers")
+    s.append(bullets([
+        "<b>+ Dossier</b> crée un dossier ; <b>Renommer</b> (ou double-clic) ; <b>Supprimer</b> (au moins un dossier est conservé).",
+        "Cliquer un dossier l'affiche et met son premier titre en attente.",
+        "Le nombre entre parenthèses indique le nombre de titres du dossier.",
+        "Organisation conseillée : un dossier par séquence de l'événement (ouverture, table ronde 1, pause, remise de prix...). "
+        "La commande <b>FOLDER NEXT</b> passe au dossier suivant.",
+    ]))
+    s += H2("4.2 Titres")
+    s.append(bullets([
+        "<b>+ Bandeau</b> crée un bandeau bas d'écran prêt à l'emploi (fond, filet de couleur, champs NOM et FONCTION).",
+        "<b>+ Vide</b> crée un titre vide. <b>Dupliquer</b> copie le titre sélectionné juste après lui.",
+        "<b>Clic</b> sur une vignette : le titre devient le titre en attente (NEXT, cadre vert) et s'affiche dans la fenêtre de création.",
+        "<b>Glisser-déposer</b> une vignette : change l'ordre de passage (ordre utilisé par NEXT et RETURN).",
+        "<b>Clic droit</b> : Mettre à l'antenne, Renommer, Dupliquer, Déplacer vers un autre dossier, Supprimer, nouveaux titres.",
+    ]))
+    s.append(box("Repères de couleur", ["Cadre <font color='#C4161C'><b>rouge PGM</b></font> : titre à l'antenne. "
+                                       "Cadre <font color='#1E9E50'><b>vert NEXT</b></font> : titre en attente. "
+                                       "« PGM / NEXT » : le titre en attente est aussi celui à l'antenne."]))
+
+    # ------------------------------------------------------------------ 5
+    s += H1("5. La fenêtre de création")
+    s.append(fig("03_creation.png", "fenêtre de création : barre d'outils, canevas, zones de sécurité, élément sélectionné"))
+    s += H2("5.1 Outils de dessin")
+    s.append(table([
+        ["Outil", "Utilisation", "Avec la touche Maj"],
+        ["Sélection", "Cliquer un élément pour le sélectionner, glisser pour le déplacer, tirer une poignée pour le redimensionner.",
+         "Déplacement contraint à l'horizontale ou à la verticale ; redimensionnement proportionnel."],
+        ["Texte", "Cliquer dans l'image : un bloc « Texte » est créé et le champ de saisie s'active dans Propriétés.", "-"],
+        ["Rectangle", "Glisser pour dessiner. Un simple clic crée un rectangle de 300 x 200 px.", "Carré"],
+        ["Ellipse", "Glisser pour dessiner. Un simple clic crée un cercle de 300 px.", "Cercle"],
+        ["Ligne", "Glisser du point de départ au point d'arrivée.", "Ligne horizontale ou verticale"],
+        ["Triangle", "Glisser pour dessiner (pointe en haut).", "Triangle inscrit dans un carré"],
+        ["+ PNG/TGA, + Séq. TGA, + MOV", "Import de médias, voir le chapitre 7.", "-"],
+        ["Fond", "Fond d'aperçu du canevas : damier, noir ou gris. N'est jamais diffusé.", "-"],
+    ], [3.4, 9.0, 4.6]))
+    s += H2("5.2 Manipulation")
+    s.append(bullets([
+        "Les dimensions sont en <b>pixels de sortie</b> (référentiel 1920 x 1080 pour un projet HD), quel que soit le zoom d'affichage.",
+        "Flèches du clavier : déplacement de 1 px ; avec Maj : 10 px. <b>Suppr</b> : supprime l'élément. <b>Échap</b> : désélectionne.",
+        "Aimantation : en déplaçant un élément, son centre s'aimante au centre horizontal et vertical de l'image (repère magenta).",
+        "Double-clic sur un texte : place le curseur dans le champ de texte des propriétés.",
+        "<b>Ctrl+Z</b> / <b>Ctrl+Y</b> : annuler / rétablir (contenu des titres). <b>Ctrl+D</b> : dupliquer l'élément.",
+        "Zones de sécurité (pointillés) : action 93 % (blanc) et graphisme 90 % (jaune), selon EBU R 95. Masquables dans les paramètres.",
+    ]))
+    s.append(box("Titre à l'antenne", "Quand le titre affiché est à l'antenne, le canevas est encadré de rouge avec la mention "
+                 "« À L'ANTENNE : édition en direct ». Toute modification est alors diffusée immédiatement "
+                 "(réglage <i>Édition en direct</i>, voir 9.4).", "warn"))
+
+    # ------------------------------------------------------------------ 6
+    s += H1("6. Propriétés des éléments")
+    s.append(P("L'onglet <b>Élément</b> affiche les réglages de l'élément sélectionné. Le <b>nom</b> d'un élément est important : "
+               "pour un texte, il sert d'étiquette dans la saisie live et de clé pour l'API HTTP (ex. NOM, FONCTION)."))
+    s += H2("6.1 Texte")
+    s.append(fig("04_prop_texte.png", "propriétés d'un élément texte", width=0.55))
+    s.append(table([
+        ["Réglage", "Effet"],
+        ["Texte", "Contenu, sur plusieurs lignes si besoin (Entrée). Champs dynamiques : {HEURE} (hh:mm:ss), {HM} (hh:mm), {DATE} (jj/mm/aaaa)."],
+        ["Police, taille (px)", "Toute police installée sur la machine. Taille en pixels de sortie."],
+        ["Gras, italique", "Style de la police."],
+        ["Ajuster à la largeur", "Réduit automatiquement la taille si le texte dépasse la largeur du bloc (utile pour les noms longs saisis en direct)."],
+        ["Alignement / vertical", "Position du texte dans son bloc : gauche, centré, droite ; haut, milieu, bas."],
+        ["Interlettrage", "Espacement supplémentaire entre les lettres, en pixels (négatif possible)."],
+        ["Couleur, contour, épaisseur", "Couleur du texte et contour extérieur (0 = pas de contour)."],
+        ["Ombre portée", "Ombre décalée en bas à droite, couleur et décalage réglables."],
+    ], [4.2, 12.8]))
+    s.append(box("Polices et machine de diffusion", "Le projet mémorise le nom de la police, pas le fichier. Installer les "
+                 "mêmes polices sur la machine de diffusion que sur la machine de préparation, sinon une police de remplacement "
+                 "est utilisée.", "warn"))
+    s += H2("6.2 Formes et panneau couleur")
+    s.append(fig("05_prop_forme.png", "propriétés d'un rectangle : panneau couleur RGB et opacité", width=0.55))
+    s.append(P("Chaque couleur se règle avec le <b>panneau couleur</b> :"))
+    s.append(bullets([
+        "<b>Nuancier</b> (carré de couleur) : ouvre le sélecteur complet (RGB, TSV, pipette, couleurs personnalisées, canal alpha).",
+        "<b>R, G, B</b> : composantes de 0 à 255. <b>Code hexadécimal</b> : #RRGGBB, validé par Entrée.",
+        "<b>Opacité</b> : de 0 % (totalement transparent) à 100 % (opaque). C'est la transparence de la couleur, qui se retrouve "
+        "dans le signal KEY (une opacité de 50 % donne un gris à 50 % sur le KEY).",
+    ]))
+    s.append(P("Rectangle : <b>rayon des angles</b> pour des coins arrondis. Ellipse : bouton <b>Rendre circulaire</b> "
+               "(hauteur = largeur). Ligne : couleur et épaisseur."))
+    s += H2("6.3 Position, taille et calque")
+    s.append(bullets([
+        "X, Y, largeur, hauteur en pixels ; <b>rotation</b> en degrés autour du centre.",
+        "<b>Opacité calque</b> : transparence globale de l'élément, qui s'ajoute à celle des couleurs.",
+        "<b>Centrer horizontalement</b> : place l'élément au milieu de l'image.",
+        "<b>Visible</b> : masque l'élément sans le supprimer. <b>Verrouillé</b> : empêche de le déplacer à la souris.",
+    ]))
+    s += H2("6.4 Calques")
+    s.append(fig("07_prop_calques.png", "onglet Calques : le haut de la liste est au premier plan", width=0.55))
+    s.append(P("La liste présente les éléments du premier plan (en haut) à l'arrière-plan (en bas). Les boutons ▲ et ▼, "
+               "<b>Premier plan</b> et <b>Arrière-plan</b> changent l'ordre d'empilement (raccourcis Ctrl+Maj+Haut / Bas)."))
+
+    # ------------------------------------------------------------------ 7
+    s += H1("7. Importer des médias")
+    s.append(fig("10_medias_creation.png", "titre contenant une vidéo MOV avec alpha et une séquence TGA"))
+    s.append(table([
+        ["Bouton", "Formats", "Détails"],
+        ["+ PNG/TGA", "PNG, TGA (8, 24, 32 bits, RLE), TIFF, WebP, JPEG, BMP",
+         "La couche alpha est conservée. L'image est placée au centre, à sa taille d'origine (réduite si elle dépasse l'image de sortie)."],
+        ["+ Séq. TGA", "Séquences TGA, PNG ou TIFF numérotées",
+         "Choisir <b>une seule</b> image : toute la séquence est détectée (ex. logo_0000.tga, logo_0001.tga...). "
+         "Cadence réglable (par défaut celle du projet), lecture en boucle ou tenue sur la dernière image."],
+        ["+ MOV", "MOV, MP4, MKV, AVI, WebM, MXF",
+         "Décodage FFmpeg. Pour l'alpha : <b>ProRes 4444</b>, <b>QuickTime Animation</b> ou <b>PNG</b> en MOV. "
+         "Lecture en boucle ou non. Le son n'est pas lu."],
+    ], [2.6, 4.4, 10.0]))
+    s.append(fig("11_prop_media.png", "propriétés d'une vidéo : informations de format, ajustement, boucle", width=0.55))
+    s.append(bullets([
+        "<b>Infos</b> : résolution, cadence, durée, codec et format de pixel (un format « yuva » ou « argb » confirme la présence d'alpha).",
+        "<b>Ajustement</b> : <i>Contenir</i> (proportions conservées), <i>Remplir</i> (rognage), <i>Étirer</i> (déformation).",
+        "<b>Taille d'origine</b> : redonne au cadre la taille native du média. <b>Changer...</b> : remplace le fichier.",
+        "Dans la fenêtre de création, vidéos et séquences affichent leur première image ; elles sont lues à l'antenne à partir du PLAY.",
+    ]))
+    s.append(box("Exporter une vidéo avec alpha", [
+        "Depuis le logiciel de montage ou d'animation, exporter en <b>QuickTime ProRes 4444</b> en activant l'export de la "
+        "couche alpha, à la résolution et à la cadence du projet SynthéGen.",
+        "Pour une séquence TGA : 32 bits (RGBA), numérotation continue avec un nombre fixe de chiffres."], "tip"))
+    s.append(P("Les chemins des médias sont enregistrés en absolu et en relatif au fichier projet. En copiant ensemble le "
+               "dossier du projet et ses médias, le projet s'ouvre sur une autre machine sans relier les fichiers."))
+
+    # ------------------------------------------------------------------ 8
+    s += H1("8. Réglages du titre")
+    s.append(fig("06_prop_titre.png", "onglet Titre : transitions et sortie automatique", width=0.55))
+    s.append(table([
+        ["Réglage", "Effet"],
+        ["Nom du titre", "Nom affiché dans le chutier, sur le Stream Deck et dans la visu des sorties."],
+        ["Transition entrée / sortie", "Cut, Fondu, Glissé depuis la gauche, la droite, le bas ou le haut."],
+        ["Durée", "En images (frames). À 25 i/s : 12 images = 0,48 s ; 25 images = 1 s."],
+        ["Sortie auto après", "Le titre sort seul après la durée indiquée (en secondes). « Manuelle » = reste jusqu'à OUT ou au titre suivant."],
+        ["Notes", "Notes de conduite pour l'opérateur, jamais diffusées."],
+    ], [4.2, 12.8]))
+    s.append(P("Quand un nouveau titre remplace celui à l'antenne, la sortie de l'ancien et l'entrée du nouveau se déroulent "
+               "en même temps (enchaînement croisé)."))
+
+    # ------------------------------------------------------------------ 9
+    s += H1("9. Passer à l'antenne")
+    s += H2("9.1 Principe")
+    s.append(P("Le titre <b>en attente</b> (NEXT, vert) est celui sélectionné dans le chutier. <b>PLAY</b> l'envoie à l'antenne "
+               "(PGM, rouge). Le titre en attente est aussi celui affiché dans la fenêtre de création."))
+    s += H2("9.2 Commandes")
+    s.append(table([
+        ["Commande", "Effet", "Clavier", "Stream Deck"],
+        ["PLAY", "Envoie le titre en attente à l'antenne. Si le titre à l'antenne est en pause, reprend la lecture.", "F1", "Touche 1"],
+        ["PAUSE", "Fige vidéos, séquences et décompte de sortie auto. Nouvel appui : reprise.", "F2", "Touche 2"],
+        ["RETURN", "Titre précédent du dossier.", "F3, Page préc.", "Touche 3"],
+        ["NEXT", "Titre suivant du dossier.", "F4, Page suiv.", "Touche 4"],
+        ["FOLDER NEXT", "Dossier suivant (le premier titre passe en attente, l'antenne n'est pas modifiée). Boucle au premier dossier.", "F5", "Touche 5"],
+        ["Dossier précédent", "Dossier précédent.", "Maj+F5", "Configurable"],
+        ["OUT", "Sortie du titre à l'antenne avec sa transition de sortie.", "F8", "Touche 6"],
+        ["Tout effacer", "Coupe immédiatement tout ce qui est à l'antenne (sans transition).", "Maj+F8", "-"],
+    ], [2.8, 8.6, 2.6, 3.0]))
+    s.append(P("Les touches Page précédente / Page suivante permettent d'utiliser une télécommande de présentation (pointeur "
+               "type « clicker ») pour RETURN et NEXT."))
+    s += H2("9.3 Mode PowerPoint")
+    s.append(P("Activé par défaut (<i>Paramètres &gt; Comportement</i>). Quand un titre est à l'antenne, <b>NEXT</b> et "
+               "<b>RETURN</b> envoient <b>directement</b> le titre suivant ou précédent à l'antenne, comme dans une présentation. "
+               "Quand rien n'est à l'antenne, ils déplacent seulement le titre en attente."))
+    s.append(P("Désactivé, NEXT et RETURN ne font que déplacer le titre en attente : il faut ensuite PLAY. Ce mode est plus sûr "
+               "quand l'opérateur prépare le titre suivant pendant qu'un autre est à l'antenne."))
+    s.append(P("En fin et en début de dossier, NEXT et RETURN restent sur le dernier ou le premier titre (pas de bouclage)."))
+    s += H2("9.4 Édition en direct ou copie figée")
+    s.append(P("Activée par défaut : le titre à l'antenne et le titre modifié dans la fenêtre de création sont le même objet, toute "
+               "modification est diffusée immédiatement. Désactivée (<i>Paramètres &gt; Comportement</i>), une copie du titre est "
+               "figée au moment du PLAY : on peut retoucher le titre sans effet à l'antenne jusqu'au prochain PLAY. La saisie live "
+               "agit toujours sur ce qui est diffusé."))
+
+    # ------------------------------------------------------------------ 10
+    s += H1("10. Saisie live (génération des caractères en direct)")
+    s.append(fig("09_saisie_live.png", "saisie live : un champ par élément texte du titre ciblé", width=0.6))
+    s.append(steps([
+        "Choisir la <b>cible</b> : <i>Titre à l'antenne (PGM)</i> ou <i>Titre suivant (NEXT)</i>.",
+        "Chaque élément texte du titre apparaît avec son nom (ex. NOM, FONCTION).",
+        "<b>Direct à chaque frappe</b> coché : chaque caractère tapé part immédiatement à l'antenne.",
+        "Décoché : le texte part à la validation (Entrée) ou avec le bouton <b>Envoyer</b>. Recommandé pour corriger un nom à "
+        "l'antenne sans montrer la frappe.",
+    ]))
+    s.append(box("Bonne pratique", "Préparer le titre suivant avec la cible <i>Titre suivant (NEXT)</i>, puis PLAY. "
+                 "L'option <i>Ajuster à la largeur</i> du texte évite qu'un nom long déborde du bandeau.", "tip"))
+
+    # ------------------------------------------------------------------ 11
+    s += H1("11. Les sorties KEY / FILL et NDI")
+    s += H2("11.1 Visu des sorties")
+    s.append(fig("08_sorties.png", "visu des sorties : état d'antenne, FILL, KEY, PROGRAMME et commandes"))
+    s.append(bullets([
+        "Pavé d'état : <b>À L'ANTENNE</b> (rouge), <b>EN PAUSE</b> (orange), <b>HORS ANTENNE</b> (gris).",
+        "<b>FILL</b> : signal couleur sur noir. <b>KEY</b> : transparence en niveaux de gris. <b>PROGRAMME</b> : rendu final sur damier.",
+        "Ligne <b>Sorties</b> : écrans actifs et flux NDI avec le nombre de récepteurs connectés.",
+    ]))
+    s += H2("11.2 Paramètres des sorties")
+    s.append(fig("12_param_sorties.png", "Sorties > Paramètres : format, type de FILL, écrans, NDI", width=0.62))
+    s.append(table([
+        ["Paramètre", "Description"],
+        ["Résolution", "1920x1080, 1280x720, 3840x2160, 1080x1920 (vertical), 1024x576, 720x576."],
+        ["Cadence", "23,976 / 24 / 25 / 29,97 / 30 / 50 / 59,94 / 60 i/s. Détermine la durée des transitions et la lecture des médias."],
+        ["Type de fill", "Shaped (prémultiplié) ou unshaped (non prémultiplié). Voir 11.3."],
+        ["Écran FILL / Écran KEY", "Écran recevant chaque signal en plein écran. Choisir des écrans autres que celui de l'interface."],
+        ["NDI", "Activation, nom de la source, mode : 1 flux avec alpha, 2 flux FILL + KEY, ou les 3."],
+    ], [4.2, 12.8]))
+    s += H2("11.3 FILL shaped ou unshaped : accorder le keyer")
+    s.append(table([
+        ["Réglage SynthéGen", "Réglage du keyer du mélangeur", "Résultat si mal accordé"],
+        ["Shaped (prémultiplié), par défaut", "Shaped / premultiplied / « key multiplié »",
+         "Unshaped au mélangeur : bords et zones semi-transparentes trop sombres (halo noir)."],
+        ["Unshaped (non prémultiplié)", "Unshaped / linear / non prémultiplié",
+         "Shaped au mélangeur : bords et zones semi-transparentes trop claires ou délavées."],
+    ], [4.6, 5.6, 6.8]))
+    s.append(P("Pour vérifier : afficher un rectangle gris à 50 % d'opacité sur une image fixe et comparer au même gris "
+               "obtenu dans un autre outil ; aucun liseré ne doit apparaître sur les bords d'un texte blanc antialiasé."))
+    s += H2("11.4 Sorties écran")
+    s.append(P("Chaque sortie occupe un écran entier, sans bordure ni curseur. Chaîne type : sortie de la carte graphique "
+               "(HDMI ou DisplayPort) vers un convertisseur HDMI/SDI, puis entrées FILL et KEY du mélangeur."))
+    s.append(box("Niveaux vidéo : point de contrôle essentiel", [
+        "Le KEY doit atteindre <b>100 % (blanc)</b> pour un élément opaque et <b>0 % (noir)</b> pour le transparent. "
+        "Si la carte graphique envoie une plage limitée (16-235) alors que le convertisseur attend une pleine plage, ou "
+        "l'inverse, le KEY plafonne à environ 92 % (le synthé paraît légèrement transparent) ou les noirs sont écrasés.",
+        "Régler la sortie de la carte graphique en <b>RGB pleine plage (0-255)</b> et contrôler au moniteur de forme d'onde "
+        "du mélangeur ou d'un analyseur."], "warn"))
+    s.append(P("Les deux sorties sont rafraîchies au même moment par le logiciel, mais la synchronisation à l'image près entre "
+               "deux sorties de carte graphique n'est pas garantie, ni le verrouillage sur la référence de la régie (genlock). "
+               "Vérifier l'absence de décalage KEY / FILL avec un élément en mouvement (voir le protocole de test)."))
+    s += H2("11.5 Sortie NDI")
+    s.append(table([
+        ["Mode", "Flux émis", "Usage"],
+        ["1 flux avec alpha", "« SyntheGen »", "Mélangeurs et logiciels NDI qui gèrent l'alpha (une seule source à ajouter)."],
+        ["2 flux FILL + KEY", "« SyntheGen FILL » et « SyntheGen KEY »", "Mélangeurs ou convertisseurs NDI vers SDI qui reçoivent key et fill séparément."],
+        ["Les 3 flux", "Les trois", "Polyvalent ; triple la bande passante réseau."],
+    ], [3.6, 5.6, 7.8]))
+    s.append(P("Le nom de la source NDI est celui choisi dans les paramètres (« SyntheGen » par défaut), précédé du nom de "
+               "l'ordinateur dans la liste des sources des récepteurs."))
+
+    # ------------------------------------------------------------------ 12
+    s += H1("12. Pilotage par Stream Deck")
+    s.append(fig("16_streamdeck.png", "affectation par défaut sur un Stream Deck 15 touches (PLAY rouge : titre à l'antenne)", width=0.55))
+    s.append(steps([
+        "<b>Fermer le logiciel Elgato Stream Deck</b> (y compris dans la zone de notification) : il bloque l'accès au périphérique.",
+        "Brancher le Stream Deck en USB, puis lancer SynthéGen (ou <i>Sorties &gt; Relancer le contrôle</i>).",
+        "La barre d'état affiche le modèle détecté, par exemple « Stream Deck Original (15 touches) ».",
+    ]))
+    s.append(table([
+        ["Touche", "Action par défaut", "Affichage"],
+        ["1", "PLAY", "Rouge quand un titre est à l'antenne ; nom du titre en attente en bas de la touche."],
+        ["2", "PAUSE", "Orange quand la lecture est en pause."],
+        ["3", "RETURN", "-"],
+        ["4", "NEXT", "-"],
+        ["5", "FOLDER NEXT", "Nom du dossier courant en bas de la touche."],
+        ["6", "OUT", "-"],
+    ], [2, 4, 11]))
+    s.append(fig("13_param_controle.png", "Paramètres > Contrôle : API HTTP et affectation des 15 touches", width=0.62))
+    s.append(P("Chaque touche (1 à 15) peut recevoir PLAY, PAUSE, RETURN, NEXT, FOLDER NEXT, OUT, FOLDER PREV ou rien. "
+               "La luminosité est réglable. Les 15 premières touches sont affectables (sur un modèle 6 touches, "
+               "seules les touches 1 à 6 existent) ; la numérotation suit l'ordre de lecture (gauche à droite, haut en bas)."))
+    s.append(box("Garder le logiciel Elgato ou utiliser Bitfocus Companion",
+                 "Si le logiciel Elgato doit rester ouvert (autres usages du Stream Deck), désactiver le Stream Deck dans "
+                 "SynthéGen et piloter par l'API HTTP (chapitre 13) avec Bitfocus Companion ou toute action capable "
+                 "d'envoyer une requête HTTP."))
+
+    # ------------------------------------------------------------------ 13
+    s += H1("13. Télécommande web et API HTTP")
+    s.append(P("SynthéGen intègre un petit serveur web (port <b>8765</b> par défaut). Depuis un téléphone, une tablette ou un "
+               "autre ordinateur du même réseau, ouvrir <b>http://&lt;adresse IP de la machine&gt;:8765/</b> affiche une "
+               "télécommande qui se met à jour chaque seconde."))
+    s.append(fig("15_telecommande_web.png", "télécommande web (navigateur d'un téléphone ou d'une tablette)", width=0.36))
+    s.append(table([
+        ["Adresse (GET ou POST)", "Effet"],
+        ["/api/play, /api/pause, /api/out", "PLAY, PAUSE, OUT"],
+        ["/api/next, /api/return", "NEXT, RETURN"],
+        ["/api/folder_next, /api/folder_previous", "Dossier suivant, précédent"],
+        ["/api/status", "État en JSON : titre à l'antenne, en attente, dossier, pause, format"],
+        ["/api/text?name=NOM&amp;value=Jean%20DUPONT", "Change le texte NOM du titre à l'antenne (ajouter &amp;target=cue pour le titre suivant)"],
+        ["/api/cue?folder=0&amp;title=2", "Met en attente le 3e titre du 1er dossier (numérotation à partir de 0)"],
+    ], [7.2, 9.8]))
+    s.append(H3("Exemple avec Bitfocus Companion"))
+    s.append(P("Ajouter une connexion « Generic HTTP », puis sur chaque bouton une action <i>GET</i> vers "
+               "<b>http://192.168.1.20:8765/api/next</b> (remplacer par l'adresse de la machine SynthéGen)."))
+    s.append(box("Sécurité", "L'API n'a pas d'authentification. Ne l'activer que sur un réseau de régie maîtrisé, ou "
+                 "décocher <i>Accessible depuis le réseau</i> pour la limiter à la machine locale. Le pare-feu Windows peut "
+                 "demander une autorisation au premier lancement.", "warn"))
+
+    # ------------------------------------------------------------------ 14
+    s += H1("14. Projets et fichiers")
+    s.append(table([
+        ["Action", "Menu", "Raccourci"],
+        ["Nouveau projet (un dossier, un bandeau)", "Fichier > Nouveau projet", "Ctrl+N"],
+        ["Ouvrir un projet .synthe", "Fichier > Ouvrir...", "Ctrl+O"],
+        ["Enregistrer", "Fichier > Enregistrer", "Ctrl+S"],
+        ["Enregistrer sous", "Fichier > Enregistrer sous...", "Ctrl+Maj+S"],
+        ["Projet de démonstration", "Fichier > Projet de démonstration", "-"],
+    ], [7, 6.5, 3.5]))
+    s.append(bullets([
+        "Le fichier <b>.synthe</b> est un fichier texte (JSON) : format, dossiers, titres, éléments, transitions.",
+        "Les médias ne sont pas copiés dans le projet : les ranger dans un sous-dossier du projet et copier l'ensemble.",
+        "Un astérisque dans la barre de titre signale des modifications non enregistrées ; la fermeture propose d'enregistrer.",
+        "Format et cadence sont enregistrés dans le projet ; écrans, NDI, Stream Deck et comportement sont des réglages "
+        "de la machine (dossier de configuration de l'utilisateur).",
+    ]))
+    s.append(fig("14_param_comportement.png", "Paramètres > Comportement", width=0.62))
+
+    # ------------------------------------------------------------------ 15
+    s += H1("15. Raccourcis clavier")
+    s.append(table([
+        ["Raccourci", "Action", "Raccourci", "Action"],
+        ["F1", "PLAY", "Ctrl+Z / Ctrl+Y", "Annuler / rétablir"],
+        ["F2", "PAUSE", "Ctrl+D", "Dupliquer l'élément"],
+        ["F3 / Page préc.", "RETURN", "Suppr", "Supprimer l'élément"],
+        ["F4 / Page suiv.", "NEXT", "Flèches (Maj)", "Déplacer de 1 px (10 px)"],
+        ["F5", "FOLDER NEXT", "Ctrl+Maj+Haut / Bas", "Premier plan / arrière-plan"],
+        ["Maj+F5", "Dossier précédent", "Échap", "Outil Sélection, désélection"],
+        ["F8", "OUT", "Ctrl+,", "Paramètres"],
+        ["Maj+F8", "Tout effacer (cut)", "Ctrl+N / O / S", "Nouveau / Ouvrir / Enregistrer"],
+    ], [3.2, 3.9, 4.4, 5.5]))
+    s.append(P("Les commandes d'antenne (F1 à F8, Page préc. / suiv.) fonctionnent quelle que soit la fenêtre active de SynthéGen."))
+
+    # ------------------------------------------------------------------ 16
+    s += H1("16. Dépannage")
+    s.append(table([
+        ["Symptôme", "Cause probable", "Solution"],
+        ["Windows bloque l'installeur", "Exécutable non signé (SmartScreen)", "Informations complémentaires > Exécuter quand même."],
+        ["« Stream Deck : non connecté »", "Logiciel Elgato ouvert, câble, port USB", "Fermer le logiciel Elgato, rebrancher, Sorties > Relancer le contrôle. Le détail de l'erreur s'affiche en survolant la barre d'état."],
+        ["Source NDI absente sur le récepteur", "NDI désactivé, pare-feu, réseau différent", "Activer NDI dans les paramètres, autoriser SynthéGen dans le pare-feu, vérifier le sous-réseau."],
+        ["Synthé un peu transparent au mélangeur", "Plage de niveaux limitée / pleine mal accordée", "Carte graphique en RGB pleine plage ; vérifier le KEY à 100 % à la forme d'onde."],
+        ["Halo sombre ou clair autour des textes", "Fill shaped / unshaped différent du keyer", "Accorder le réglage (11.3)."],
+        ["Décalage entre KEY et FILL", "Sorties de carte graphique non synchrones", "Utiliser les flux NDI ou un mélangeur qui resynchronise ; voir le protocole de test."],
+        ["Vidéo MOV sans transparence", "Codec sans alpha (H.264, ProRes 422)", "Réexporter en ProRes 4444 ou Animation avec alpha. Vérifier « yuva » ou « argb » dans Infos."],
+        ["Saccades à l'antenne", "Machine chargée, cadence élevée, médias lourds", "Fermer les autres logiciels, réduire le nombre de flux NDI, vérifier avec le protocole de test."],
+        ["Police différente à l'antenne", "Police absente de la machine", "Installer la police, rouvrir le projet."],
+        ["Écran de sortie recouvre l'interface", "Sortie affectée à l'écran principal", "Choisir un autre écran dans les paramètres (un avertissement s'affiche)."],
+        ["Port 8765 indisponible", "Autre logiciel sur ce port", "Changer le port dans Paramètres > Contrôle."],
+    ], [4.2, 4.6, 8.2]))
+
+    # ------------------------------------------------------------------ 17
+    s += H1("17. Annexe : rappels techniques")
+    s.append(table([
+        ["Sujet", "Rappel"],
+        ["Zones de sécurité (EBU R 95)", "Action : 93 % de l'image (3,5 % de marge de chaque côté). Graphisme : 90 % (5 % de marge)."],
+        ["Durées en images", "Durée (s) = nombre d'images / cadence. À 25 i/s : 1 image = 40 ms ; à 50 i/s : 20 ms."],
+        ["Alpha prémultiplié", "Couleur prémultipliée = couleur x alpha / 255. Un blanc à 50 % devient un gris 128 dans le FILL shaped."],
+        ["KEY", "Luminance du KEY = alpha : 255 (100 %) opaque, 0 transparent. En SDI 10 bits plage légale : blanc 940, noir 64."],
+        ["Plages RGB", "Pleine plage : 0-255. Plage limitée (vidéo) : 16-235. Un écart entre émetteur et récepteur fausse le KEY."],
+        ["NDI et alpha", "SynthéGen envoie le flux avec alpha en BGRA non prémultiplié, format prévu par le SDK NDI."],
+        ["Fichier de réglages", "Dossier de configuration de l'utilisateur (Windows : sous %LOCALAPPDATA%), fichier settings.json."],
+    ], [4.4, 12.6]))
+    return s
