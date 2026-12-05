@@ -44,18 +44,9 @@ def make_font(el: Element, size: float) -> QFont:
     return f
 
 
-def text_path(el: Element) -> QPainterPath:
-    """Construit le chemin vectoriel du texte (multi-lignes, alignements, autofit)."""
-    text = expand_tokens(el.text)
-    lines = text.split("\n") if text else [""]
-    size = el.font_size
+def _build_text_path(el: Element, lines, size: float) -> QPainterPath:
     font = make_font(el, size)
     fm = QFontMetricsF(font)
-    widest = max((fm.horizontalAdvance(line) for line in lines), default=0.0)
-    if el.autofit and widest > el.w > 0:
-        size = max(4.0, size * el.w / widest)
-        font = make_font(el, size)
-        fm = QFontMetricsF(font)
     line_h = fm.height()
     block_h = line_h * len(lines)
     if el.valign == "top":
@@ -74,6 +65,29 @@ def text_path(el: Element) -> QPainterPath:
         else:
             x = el.x
         path.addText(QPointF(x, y0 + i * line_h + fm.ascent()), font, line)
+    return path
+
+
+def text_path(el: Element) -> QPainterPath:
+    """Construit le chemin vectoriel du texte (multi-lignes, alignements, autofit)."""
+    text = expand_tokens(el.text)
+    lines = text.split("\n") if text else [""]
+    size = el.font_size
+    if el.autofit and el.w > 0:
+        fm = QFontMetricsF(make_font(el, size))
+        widest = max((fm.horizontalAdvance(line) for line in lines), default=0.0)
+        if widest > el.w:
+            size = max(4.0, size * el.w / widest)
+    path = _build_text_path(el, lines, size)
+    if el.autofit and el.w > 0:
+        # l'encre réelle peut dépasser l'avance typographique (approche, italique) :
+        # on mesure le tracé et on réduit encore si nécessaire
+        for _ in range(3):
+            ink = path.boundingRect().width()
+            if ink <= el.w or size <= 4.0:
+                break
+            size = max(4.0, size * el.w / ink * 0.995)
+            path = _build_text_path(el, lines, size)
     return path
 
 
