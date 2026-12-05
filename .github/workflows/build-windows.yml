@@ -28,7 +28,7 @@ jobs:
 
       - name: Tests
         env:
-          QT_QPA_PLATFORM: offscreen
+          QT_QPA_PLATFORM: windows   # rendu natif (offscreen n'a pas de polices sous Windows)
         run: python -m pytest -q -k "not mov and not import_elements and not full_scenario"
 
       - name: Version
