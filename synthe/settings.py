@@ -1,0 +1,74 @@
+"""Réglages machine (sorties, contrôle, comportement), stockés en JSON dans le profil utilisateur."""
+from __future__ import annotations
+
+import json
+import os
+from dataclasses import asdict, dataclass, field, fields
+
+from PySide6.QtCore import QStandardPaths
+
+# Actions pilotables (Stream Deck, HTTP, clavier)
+ACTIONS = {
+    "play": "PLAY",
+    "pause": "PAUSE",
+    "return": "RETURN",
+    "next": "NEXT",
+    "folder_next": "FOLDER NEXT",
+    "out": "OUT",
+    "folder_previous": "FOLDER PREV",
+    "none": "(aucune)",
+}
+
+DEFAULT_STREAMDECK_KEYS = {
+    "0": "play",
+    "1": "pause",
+    "2": "return",
+    "3": "next",
+    "4": "folder_next",
+    "5": "out",
+}
+
+
+@dataclass
+class AppSettings:
+    # Sorties
+    shaped_fill: bool = True            # fill prémultiplié (shaped) ou non (unshaped)
+    screen_fill: str = ""               # nom de l'écran recevant le FILL ("" = désactivé)
+    screen_key: str = ""                # nom de l'écran recevant le KEY
+    ndi_enabled: bool = False
+    ndi_name: str = "SyntheGen"
+    ndi_mode: str = "both"              # alpha | keyfill | both
+    # Contrôle
+    http_enabled: bool = True
+    http_port: int = 8765
+    http_lan: bool = True               # écoute sur le réseau (sinon 127.0.0.1)
+    streamdeck_enabled: bool = True
+    streamdeck_brightness: int = 60
+    streamdeck_keys: dict = field(default_factory=lambda: dict(DEFAULT_STREAMDECK_KEYS))
+    # Comportement
+    navigate_takes: bool = True         # NEXT/RETURN passent directement à l'antenne
+    live_edit: bool = True              # les modifications du titre à l'antenne sont immédiates
+    show_safe_areas: bool = True
+    last_project: str = ""
+
+    @staticmethod
+    def config_path() -> str:
+        base = QStandardPaths.writableLocation(
+            QStandardPaths.StandardLocation.AppConfigLocation) or os.path.expanduser("~/.synthegen")
+        os.makedirs(base, exist_ok=True)
+        return os.path.join(base, "settings.json")
+
+    @classmethod
+    def load(cls) -> "AppSettings":
+        path = cls.config_path()
+        try:
+            with open(path, "r", encoding="utf-8") as fh:
+                data = json.load(fh)
+            names = {f.name for f in fields(cls)}
+            return cls(**{k: v for k, v in data.items() if k in names})
+        except Exception:
+            return cls()
+
+    def save(self) -> None:
+        with open(self.config_path(), "w", encoding="utf-8") as fh:
+            json.dump(asdict(self), fh, ensure_ascii=False, indent=2)

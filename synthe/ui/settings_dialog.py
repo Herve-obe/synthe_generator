@@ -1,0 +1,190 @@
+"""Paramètres : format, sorties KEY/FILL (écrans, NDI), contrôle (HTTP, Stream Deck), comportement."""
+from __future__ import annotations
+
+from PySide6.QtGui import QGuiApplication
+from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFormLayout,
+                               QGroupBox, QLabel, QLineEdit, QSpinBox, QTabWidget, QVBoxLayout,
+                               QWidget, QGridLayout)
+
+from ..control.streamdeck_control import STREAMDECK_LIB, STREAMDECK_ERROR
+from ..outputs.ndi_output import NDI_AVAILABLE, NDI_ERROR
+from ..outputs.screen_output import screen_label
+from ..settings import ACTIONS, AppSettings
+
+RESOLUTIONS = [(1920, 1080), (1280, 720), (3840, 2160), (1080, 1920), (1024, 576), (720, 576)]
+FRAMERATES = [23.976, 24.0, 25.0, 29.97, 30.0, 50.0, 59.94, 60.0]
+
+
+class SettingsDialog(QDialog):
+    def __init__(self, parent, settings: AppSettings, project):
+        super().__init__(parent)
+        self.setWindowTitle("Paramètres")
+        self.settings = settings
+        self.project = project
+        self.resize(620, 560)
+        lay = QVBoxLayout(self)
+        tabs = QTabWidget()
+        lay.addWidget(tabs)
+
+        # ---------------------------------------------------- format & sorties
+        w = QWidget()
+        v = QVBoxLayout(w)
+        g = QGroupBox("Format du projet")
+        f = QFormLayout(g)
+        self.res = QComboBox()
+        res_list = list(RESOLUTIONS)
+        if (project.width, project.height) not in res_list:
+            res_list.append((project.width, project.height))
+        for rw, rh in res_list:
+            self.res.addItem(f"{rw} x {rh}", f"{rw}x{rh}")
+        self.res.setCurrentIndex(max(0, self.res.findData(f"{project.width}x{project.height}")))
+        f.addRow("Résolution", self.res)
+        self.fps = QComboBox()
+        for r in FRAMERATES:
+            self.fps.addItem(f"{r:g} i/s", r)
+        idx = self.fps.findData(project.fps)
+        if idx < 0:
+            self.fps.addItem(f"{project.fps:g} i/s", project.fps)
+            idx = self.fps.count() - 1
+        self.fps.setCurrentIndex(idx)
+        f.addRow("Cadence", self.fps)
+        v.addWidget(g)
+
+        g = QGroupBox("Signal FILL")
+        f = QFormLayout(g)
+        self.shaped = QComboBox()
+        self.shaped.addItem("Shaped / prémultiplié (keyer en mode shaped)", True)
+        self.shaped.addItem("Unshaped / non prémultiplié (keyer en mode linear)", False)
+        self.shaped.setCurrentIndex(0 if settings.shaped_fill else 1)
+        f.addRow("Type de fill", self.shaped)
+        v.addWidget(g)
+
+        g = QGroupBox("Sorties écran (GPU -> convertisseur HDMI/SDI -> mélangeur)")
+        f = QFormLayout(g)
+        self.scr_fill = QComboBox()
+        self.scr_key = QComboBox()
+        for cb, cur in ((self.scr_fill, settings.screen_fill), (self.scr_key, settings.screen_key)):
+            cb.addItem("Désactivée", "")
+            for s in QGuiApplication.screens():
+                cb.addItem(screen_label(s), s.name())
+            i = cb.findData(cur)
+            cb.setCurrentIndex(max(0, i))
+        f.addRow("Écran FILL", self.scr_fill)
+        f.addRow("Écran KEY", self.scr_key)
+        f.addRow(QLabel("Astuce : régler les écrans de sortie à la résolution et à la cadence du projet."))
+        v.addWidget(g)
+
+        g = QGroupBox("NDI")
+        f = QFormLayout(g)
+        self.ndi_on = QCheckBox("Activer la sortie NDI")
+        self.ndi_on.setChecked(settings.ndi_enabled)
+        f.addRow(self.ndi_on)
+        self.ndi_name = QLineEdit(settings.ndi_name)
+        f.addRow("Nom de la source", self.ndi_name)
+        self.ndi_mode = QComboBox()
+        self.ndi_mode.addItem("1 flux avec alpha (fill + key intégrés)", "alpha")
+        self.ndi_mode.addItem("2 flux séparés : « nom FILL » et « nom KEY »", "keyfill")
+        self.ndi_mode.addItem("Les 3 flux (alpha + FILL + KEY)", "both")
+        self.ndi_mode.setCurrentIndex(max(0, self.ndi_mode.findData(settings.ndi_mode)))
+        f.addRow("Mode", self.ndi_mode)
+        if not NDI_AVAILABLE:
+            lab = QLabel(f"NDI indisponible : {NDI_ERROR}")
+            lab.setWordWrap(True)
+            f.addRow(lab)
+            self.ndi_on.setEnabled(False)
+        v.addWidget(g)
+        v.addStretch(1)
+        tabs.addTab(w, "Format et sorties")
+
+        # ---------------------------------------------------- contrôle
+        w = QWidget()
+        v = QVBoxLayout(w)
+        g = QGroupBox("API HTTP (Companion, Stream Deck, télécommande web)")
+        f = QFormLayout(g)
+        self.http_on = QCheckBox("Activer")
+        self.http_on.setChecked(settings.http_enabled)
+        f.addRow(self.http_on)
+        self.http_port = QSpinBox()
+        self.http_port.setRange(1024, 65535)
+        self.http_port.setValue(settings.http_port)
+        f.addRow("Port", self.http_port)
+        self.http_lan = QCheckBox("Accessible depuis le réseau (sinon cette machine uniquement)")
+        self.http_lan.setChecked(settings.http_lan)
+        f.addRow(self.http_lan)
+        v.addWidget(g)
+
+        g = QGroupBox("Stream Deck (USB direct)")
+        gl = QGridLayout(g)
+        self.sd_on = QCheckBox("Activer (fermer le logiciel Elgato Stream Deck)")
+        self.sd_on.setChecked(settings.streamdeck_enabled)
+        gl.addWidget(self.sd_on, 0, 0, 1, 4)
+        gl.addWidget(QLabel("Luminosité"), 1, 0)
+        self.sd_bright = QSpinBox()
+        self.sd_bright.setRange(0, 100)
+        self.sd_bright.setSuffix(" %")
+        self.sd_bright.setValue(settings.streamdeck_brightness)
+        gl.addWidget(self.sd_bright, 1, 1)
+        self.sd_keys = []
+        for i in range(15):
+            cb = QComboBox()
+            for k, label in ACTIONS.items():
+                cb.addItem(label, k)
+            cb.setCurrentIndex(max(0, cb.findData(settings.streamdeck_keys.get(str(i), "none"))))
+            r, c = divmod(i, 5)
+            gl.addWidget(QLabel(f"Touche {i + 1}"), 2 + r * 2, c)
+            gl.addWidget(cb, 3 + r * 2, c)
+            self.sd_keys.append(cb)
+        if not STREAMDECK_LIB:
+            lab = QLabel(f"Bibliothèque Stream Deck indisponible : {STREAMDECK_ERROR}")
+            lab.setWordWrap(True)
+            gl.addWidget(lab, 9, 0, 1, 5)
+        v.addWidget(g)
+        v.addStretch(1)
+        tabs.addTab(w, "Contrôle")
+
+        # ---------------------------------------------------- comportement
+        w = QWidget()
+        f = QFormLayout(w)
+        self.nav = QCheckBox("NEXT / RETURN envoient directement le titre à l'antenne "
+                             "quand un titre est déjà à l'antenne (mode PowerPoint)")
+        self.nav.setChecked(settings.navigate_takes)
+        f.addRow(self.nav)
+        self.live = QCheckBox("Édition en direct : toute modification du titre à l'antenne "
+                              "est diffusée immédiatement")
+        self.live.setChecked(settings.live_edit)
+        f.addRow(self.live)
+        self.safe = QCheckBox("Afficher les zones de sécurité (93 % / 90 %)")
+        self.safe.setChecked(settings.show_safe_areas)
+        f.addRow(self.safe)
+        tabs.addTab(w, "Comportement")
+
+        bb = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
+        bb.accepted.connect(self.accept)
+        bb.rejected.connect(self.reject)
+        lay.addWidget(bb)
+
+    def apply(self) -> bool:
+        """Écrit les valeurs dans settings/projet. Retourne True si le format a changé."""
+        s = self.settings
+        rw, rh = (int(v) for v in self.res.currentData().split("x"))
+        fps = float(self.fps.currentData())
+        fmt_changed = (rw, rh, fps) != (self.project.width, self.project.height, self.project.fps)
+        self.project.width, self.project.height, self.project.fps = rw, rh, fps
+        s.shaped_fill = bool(self.shaped.currentData())
+        s.screen_fill = self.scr_fill.currentData()
+        s.screen_key = self.scr_key.currentData()
+        s.ndi_enabled = self.ndi_on.isChecked()
+        s.ndi_name = self.ndi_name.text().strip() or "SyntheGen"
+        s.ndi_mode = self.ndi_mode.currentData()
+        s.http_enabled = self.http_on.isChecked()
+        s.http_port = self.http_port.value()
+        s.http_lan = self.http_lan.isChecked()
+        s.streamdeck_enabled = self.sd_on.isChecked()
+        s.streamdeck_brightness = self.sd_bright.value()
+        s.streamdeck_keys = {str(i): cb.currentData() for i, cb in enumerate(self.sd_keys)
+                             if cb.currentData() != "none"}
+        s.navigate_takes = self.nav.isChecked()
+        s.live_edit = self.live.isChecked()
+        s.show_safe_areas = self.safe.isChecked()
+        s.save()
+        return fmt_changed

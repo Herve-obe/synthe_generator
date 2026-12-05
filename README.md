@@ -1,0 +1,121 @@
+# SyntheGen : générateur de caractères KEY / FILL
+
+Logiciel de création et de diffusion de synthés (titrages) en direct pour l'événementiel :
+sorties **KEY et FILL**, **NDI**, ingest **PNG / TGA / séquences TGA / MOV avec alpha**,
+pilotage **Stream Deck**. Python + Qt (PySide6), multiplateforme (Windows, macOS, Linux).
+
+## Couverture du cahier des charges
+
+| Exigence | Implémentation |
+|---|---|
+| Deux canaux de sortie key et fill | 2 sorties plein écran (FILL, KEY) sur les écrans de votre choix + flux NDI « FILL » et « KEY » séparés. Fill **shaped** (prémultiplié) ou **unshaped** au choix |
+| Ingest PNG avec alpha | `+ Image PNG/TGA` (Pillow, alpha conservé) |
+| Ingest séquence d'images TGA | `+ Séquence TGA` : choisir une image, toute la séquence numérotée est détectée (`nom_0001.tga`...). TGA RLE, 24/32 bits. Cadence, boucle, cache et préchargement |
+| Ingest .MOV avec alpha | `+ Vidéo MOV` : décodage FFmpeg (PyAV) en RGBA : ProRes 4444, QuickTime Animation, PNG-in-MOV... Boucle ou tenue sur la dernière image |
+| Génération des caractères en live | Panneau **Saisie live** : les champs texte du titre à l'antenne (ou du suivant) se modifient à chaque frappe. Champs dynamiques `{HEURE}`, `{HM}`, `{DATE}`. API HTTP `/api/text` |
+| Création graphique de base | Outils Texte, Rectangle (coins arrondis), Ellipse / Cercle (Maj), Ligne, Triangle. Panneau couleur **R, G, B + opacité (transparence) + hexa**, contour, ombre, rotation, opacité de calque |
+| Gestion du NDI | 1 flux avec alpha et/ou 2 flux séparés `<nom> FILL` + `<nom> KEY`. Runtime NDI embarqué (cyndilib) |
+| Pilotage Stream Deck (next, pause, play, return, folder next) | USB direct, touches illustrées avec l'état (PLAY rouge à l'antenne, PAUSE orange) + OUT. Affectation des 15 touches configurable. Alternative : API HTTP (Bitfocus Companion) |
+| Chutier type PowerPoint | Dossiers + vignettes des titres, glisser-déposer pour réordonner, badges **PGM** (rouge) et **NEXT** (vert) |
+| Fenêtre de création principale | Canevas WYSIWYG (même moteur que l'antenne), poignées, aimantation au centre, zones de sécurité 93 % / 90 %, annuler / rétablir |
+| Fenêtre de visu des sorties key et fill | Moniteurs **FILL**, **KEY** et **PROGRAMME** (sur damier), état d'antenne, état des sorties, boutons de transport. Détachable en fenêtre flottante |
+
+## Installation
+
+### Windows
+1. Installer Python 3.10 à 3.13 depuis python.org (cocher **Add python.exe to PATH**).
+2. Double-cliquer `install_windows.bat`.
+3. Lancer avec `lancer_windows.bat`.
+4. (Optionnel) `build_exe_windows.bat` crée un exécutable autonome dans `dist\SyntheGen\`.
+
+### macOS / Linux
+```bash
+./install_linux_macos.sh
+```
+```bash
+.venv/bin/python main.py
+```
+
+### Stream Deck en USB direct
+- **Fermer le logiciel Elgato Stream Deck** (il garde l'accès exclusif au périphérique).
+- Windows : la bibliothèque `streamdeck` a besoin de `hidapi.dll` (publiée par le projet libusb/hidapi sur GitHub), à placer à côté de `python.exe` ou dans le PATH. Linux : paquet `libhidapi-libusb0`. Voir la doc : https://python-elgato-streamdeck.readthedocs.io/
+- Touches par défaut : 1 PLAY, 2 PAUSE, 3 RETURN, 4 NEXT, 5 FOLDER NEXT, 6 OUT (modifiable dans *Sorties > Paramètres > Contrôle*).
+
+Si vous préférez garder le logiciel Elgato ou Bitfocus Companion, utilisez l'API HTTP (ci-dessous).
+
+## Utilisation
+
+1. **Chutier** (gauche) : créer des dossiers (ex. « Intervenants », « Habillage ») et des titres (`+ Bandeau` = gabarit bas d'écran prêt à l'emploi).
+2. **Fenêtre de création** (centre) : dessiner, importer, régler dans **Propriétés** (droite : Élément / Titre / Calques). Le **nom** d'un élément texte (ex. `NOM`, `FONCTION`) sert de champ pour la saisie live et l'API.
+3. Onglet **Titre** : transitions d'entrée/sortie (cut, fondu, glissés) en images, sortie automatique après N secondes.
+4. **Antenne** : cliquer un titre le met en attente (NEXT, vert), **PLAY** l'envoie à l'antenne (PGM, rouge).
+
+| Commande | Effet | Clavier |
+|---|---|---|
+| PLAY | Envoie le titre en attente à l'antenne ; après PAUSE, reprend | F1 |
+| PAUSE | Fige vidéos, séquences et sortie auto (bascule) | F2 |
+| RETURN | Titre précédent du dossier | F3 / Page préc. |
+| NEXT | Titre suivant du dossier | F4 / Page suiv. |
+| FOLDER NEXT | Dossier suivant (son 1er titre passe en attente) | F5 |
+| OUT | Sortie du titre (transition de sortie) | F8 |
+
+Les touches Page préc./Page suiv. permettent d'utiliser une télécommande de présentation.
+
+**Mode PowerPoint** (par défaut, réglable dans *Comportement*) : quand un titre est à l'antenne, NEXT / RETURN envoient directement le titre suivant / précédent. Désactivé, ils ne font que changer le titre en attente.
+
+**Édition en direct** (par défaut) : modifier le titre à l'antenne dans la fenêtre de création modifie la sortie immédiatement (bandeau rouge « À L'ANTENNE » sur le canevas). Désactivée, le titre est figé au moment du PLAY ; la saisie live agit toujours sur l'antenne.
+
+## Sorties
+
+Réglages : *Sorties > Paramètres des sorties et du contrôle* (Ctrl+,).
+
+- **Format** : 1920x1080, 1280x720, 3840x2160, 1080x1920 (vertical), 720x576... ; 23,976 à 60 i/s.
+- **Écrans FILL / KEY** : chaque sortie occupe un écran entier (sortie GPU vers convertisseur HDMI/SDI, puis entrées fill et key du mélangeur). Régler ces écrans à la résolution et à la cadence du projet.
+- **NDI** : `<nom>` (BGRA avec alpha non prémultiplié), `<nom> FILL`, `<nom> KEY`.
+- **Fill shaped / unshaped** : le réglage du keyer du mélangeur doit correspondre (shaped = prémultiplié ; unshaped = linear / non prémultiplié). KEY : blanc = opaque, noir = transparent.
+
+## API HTTP (Companion, Stream Deck via requête HTTP, tablette)
+
+Port par défaut 8765 (désactivable, limitable à la machine locale). Ouvrir `http://<ip>:8765/` dans un navigateur donne une **télécommande web**.
+
+```text
+GET|POST /api/play | /api/pause | /api/next | /api/return | /api/folder_next | /api/folder_previous | /api/out
+GET      /api/status                         état JSON (antenne, suivant, dossier, pause)
+GET|POST /api/text?name=NOM&value=Jean%20DUPONT   texte live (target=cue pour le titre suivant)
+GET|POST /api/cue?folder=0&title=2           mise en attente (index à partir de 0)
+```
+
+Bitfocus Companion : module « Generic HTTP », action GET vers `http://<ip>:8765/api/next`, etc.
+L'API n'a pas d'authentification : à n'utiliser que sur un réseau de régie maîtrisé.
+
+## Fichiers projet
+
+`.synthe` = JSON lisible. Les chemins des médias sont enregistrés en absolu **et** en relatif au projet : on peut déplacer le dossier projet + médias sur une autre machine.
+
+## Limites connues (à valider sur site)
+
+- **Synchronisation key/fill par écrans** : les deux fenêtres sont rafraîchies au même moment mais rien ne garantit le verrouillage de phase entre deux sorties GPU, ni avec la référence (genlock / black burst) de la régie. Pour un key/fill SDI synchronisé à l'image près, utiliser les deux flux NDI vers un convertisseur ou un mélangeur NDI, ou ajouter une sortie SDI type DeckLink (non incluse, SDK propriétaire Blackmagic).
+- **Performances mesurées** (conteneur Linux sans GPU, 1080p25, titre + MOV ProRes 4444 + séquence TGA, 2 écrans + 3 flux NDI) : médiane 19,7 ms, 95e centile 36,2 ms par image pour un budget de 40 ms. À 50 / 60 i/s (budget 20 / 16,7 ms), tester sur la machine cible avant exploitation.
+- Le son des vidéos n'est pas lu (générateur de caractères).
+- Testé sous Linux (tests automatisés + scénario interface). Non testé ici sous Windows / macOS, ni avec un Stream Deck physique (testé avec le périphérique factice de la bibliothèque).
+
+## Développement
+
+```bash
+pip install -r requirements-dev.txt
+```
+```bash
+python -m pytest
+```
+
+Architecture :
+```text
+synthe/model.py        projet > dossiers > titres > éléments (JSON)
+synthe/media.py        ingest PNG/TGA, séquences, MOV alpha (PyAV), cache
+synthe/renderer.py     moteur de rendu unique (éditeur, vignettes, antenne)
+synthe/frames.py       extraction KEY / FILL (shaped / unshaped / alpha)
+synthe/playout.py      antenne : PLAY/PAUSE/NEXT/RETURN/FOLDER NEXT/OUT, transitions
+synthe/outputs/        sorties écran plein écran, NDI
+synthe/control/        API HTTP + télécommande web, Stream Deck USB
+synthe/ui/             chutier, fenêtre de création, propriétés, visu sorties, saisie live
+```

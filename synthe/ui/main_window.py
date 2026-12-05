@@ -1,0 +1,480 @@
+"""Fenêtre principale : chutier (gauche), fenêtre de création (centre),
+propriétés (droite), visu des sorties KEY/FILL et saisie live (bas)."""
+from __future__ import annotations
+
+import os
+
+from PySide6.QtCore import QByteArray, QSettings, Qt, QTimer
+from PySide6.QtGui import QAction, QActionGroup, QKeySequence, QShortcut
+from PySide6.QtWidgets import (QDockWidget, QFileDialog, QLabel, QMainWindow, QMessageBox,
+                               QTabWidget, QToolBar, QVBoxLayout, QWidget)
+
+from .. import APP_NAME, __version__
+from ..control.http_api import CommandBridge, HttpControl, connect_bridge
+from ..control.streamdeck_control import StreamDeckControl
+from ..media import StaticMediaResolver
+from ..model import Project, demo_project
+from ..outputs.ndi_output import NdiOutput
+from ..outputs.screen_output import ScreenOutput
+from ..playout import Playout
+from ..settings import AppSettings
+from .bin_panel import BinPanel
+from .canvas import EditorCanvas
+from .document import Document
+from .live_text import LiveTextPanel
+from .media_import import import_media
+from .monitors import OutputMonitor
+from .properties import ElementPanel, LayersPanel, TitlePanel
+from .settings_dialog import SettingsDialog
+
+FILE_FILTER = "Projet SynthéGen (*.synthe);;JSON (*.json)"
+
+
+class MainWindow(QMainWindow):
+    def __init__(self, settings: AppSettings, project: Project = None):
+        super().__init__()
+        self.settings = settings
+        project = project or self._initial_project()
+        self.static = StaticMediaResolver()
+        self.doc = Document(project)
+        self.playout = Playout(project, settings, self.static)
+        self.bridge = CommandBridge()
+        connect_bridge(self.bridge, self.on_remote_command)
+        self.http = None
+        self.streamdeck = None
+        self.ndi = None
+        self.screens = {}
+        self.control_status = {"http": "désactivée", "streamdeck": "désactivé"}
+
+        self.resize(1600, 980)
+        self.setDockNestingEnabled(True)
+
+        # ---------- fenêtre de création (centrale)
+        central = QWidget()
+        cl = QVBoxLayout(central)
+        cl.setContentsMargins(0, 0, 0, 0)
+        self.canvas = EditorCanvas(self.doc, self.static, settings)
+        self.tools_bar = self._build_tools_bar()
+        cl.addWidget(self.tools_bar)
+        cl.addWidget(self.canvas, 1)
+        self.setCentralWidget(central)
+
+        # ---------- docks
+        self.bin = BinPanel(self.doc, self.static)
+        self.dock_bin = self._dock("Chutier", self.bin, Qt.DockWidgetArea.LeftDockWidgetArea)
+
+        self.element_panel = ElementPanel(self.doc, self.static)
+        self.title_panel = TitlePanel(self.doc)
+        self.layers_panel = LayersPanel(self.doc)
+        tabs = QTabWidget()
+        tabs.addTab(self.element_panel, "Élément")
+        tabs.addTab(self.title_panel, "Titre")
+        tabs.addTab(self.layers_panel, "Calques")
+        self.prop_tabs = tabs
+        self.dock_props = self._dock("Propriétés", tabs, Qt.DockWidgetArea.RightDockWidgetArea)
+
+        self.monitor = OutputMonitor()
+        self.dock_mon = self._dock("Sorties KEY / FILL", self.monitor,
+                                   Qt.DockWidgetArea.BottomDockWidgetArea)
+        self.live = LiveTextPanel(self.doc, self.playout)
+        self.dock_live = self._dock("Saisie live", self.live, Qt.DockWidgetArea.BottomDockWidgetArea)
+        self.splitDockWidget(self.dock_mon, self.dock_live, Qt.Orientation.Horizontal)
+        QTimer.singleShot(0, self._default_dock_sizes)
+
+        self._build_menus()
+        self._build_shortcuts()
+
+        # ---------- câblage
+        self.bin.title_cued.connect(self.playout.cue)
+        self.bin.take_requested.connect(self._take_id)
+        self.monitor.command.connect(lambda a: self.playout.execute(a))
+        self.canvas.request_text_edit.connect(self._focus_text)
+        self.doc.title_changed.connect(lambda _id: self.playout.mark_dirty())
+        self.doc.modified_changed.connect(lambda _m: self._update_title_bar())
+        self.doc.project_replaced.connect(self._project_replaced)
+        self.playout.state_changed.connect(self._playout_state)
+        self.playout.content_changed.connect(self.doc.title_changed.emit)
+        self.playout.frame_ready.connect(self.monitor.show_frame)
+        self._status_timer = QTimer(self)
+        self._status_timer.timeout.connect(self._refresh_outputs_status)
+        self._status_timer.start(1000)
+        self.status_lbl = QLabel()
+        self.statusBar().addPermanentWidget(self.status_lbl)
+
+        self._restore_layout()
+        self.apply_outputs()
+        self.apply_controls()
+        self.playout.start()
+        self._playout_state()
+        self._update_title_bar()
+
+    # ================================================================ construction
+    def _initial_project(self) -> Project:
+        last = self.settings.last_project
+        if last and os.path.exists(last):
+            try:
+                return Project.load(last)
+            except Exception:
+                pass
+        return demo_project()
+
+    def _default_dock_sizes(self):
+        if QSettings(APP_NAME, APP_NAME).value("state") is not None:
+            return  # disposition sauvegardée par l'utilisateur
+        self.resizeDocks([self.dock_bin, self.dock_props], [260, 400], Qt.Orientation.Horizontal)
+        self.resizeDocks([self.dock_mon], [330], Qt.Orientation.Vertical)
+        self.resizeDocks([self.dock_mon, self.dock_live], [1100, 400], Qt.Orientation.Horizontal)
+
+    def _dock(self, title, widget, area) -> QDockWidget:
+        d = QDockWidget(title, self)
+        d.setObjectName(title)
+        d.setWidget(widget)
+        d.setFeatures(QDockWidget.DockWidgetFeature.DockWidgetMovable
+                      | QDockWidget.DockWidgetFeature.DockWidgetFloatable
+                      | QDockWidget.DockWidgetFeature.DockWidgetClosable)
+        self.addDockWidget(area, d)
+        return d
+
+    def _build_tools_bar(self) -> QToolBar:
+        tb = QToolBar("Outils de création")
+        tb.setObjectName("tools")
+        group = QActionGroup(self)
+        self.tool_actions = {}
+        for tool, label, tip in (("select", "Sélection", "Sélection / déplacement (Échap)"),
+                                 ("text", "Texte", "Cliquer dans l'image pour créer un texte"),
+                                 ("rect", "Rectangle", "Glisser pour dessiner (Maj = carré)"),
+                                 ("ellipse", "Ellipse / Cercle", "Glisser pour dessiner (Maj = cercle)"),
+                                 ("line", "Ligne", "Glisser pour tracer (Maj = horizontale/verticale)"),
+                                 ("triangle", "Triangle", "Glisser pour dessiner")):
+            a = QAction(label, self)
+            a.setToolTip(tip)
+            a.setCheckable(True)
+            a.triggered.connect(lambda _=False, t=tool: self.canvas.set_tool(t))
+            group.addAction(a)
+            tb.addAction(a)
+            self.tool_actions[tool] = a
+        self.tool_actions["select"].setChecked(True)
+        self.canvas.tool_changed.connect(lambda t: self.tool_actions[t].setChecked(True))
+        tb.addSeparator()
+        for mtype, label in (("image", "Image PNG/TGA"), ("sequence", "Séquence TGA"),
+                             ("video", "Vidéo MOV")):
+            a = QAction(f"+ {label}", self)
+            a.triggered.connect(lambda _=False, m=mtype: import_media(self, self.doc, m))
+            tb.addAction(a)
+        tb.addSeparator()
+        bg = QAction("Fond : damier", self)
+        bg.triggered.connect(self._cycle_background)
+        self._bg_action = bg
+        tb.addAction(bg)
+        return tb
+
+    def _cycle_background(self):
+        order = ["checker", "black", "grey"]
+        names = {"checker": "damier", "black": "noir", "grey": "gris"}
+        nxt = order[(order.index(self.canvas.background) + 1) % 3]
+        self.canvas.background = nxt
+        self._bg_action.setText(f"Fond : {names[nxt]}")
+        self.canvas.update()
+
+    def _build_menus(self):
+        mb = self.menuBar()
+        m = mb.addMenu("&Fichier")
+        m.addAction("Nouveau projet", self.new_project, QKeySequence.StandardKey.New)
+        m.addAction("Ouvrir...", self.open_project, QKeySequence.StandardKey.Open)
+        m.addAction("Enregistrer", self.save_project, QKeySequence.StandardKey.Save)
+        m.addAction("Enregistrer sous...", self.save_project_as, QKeySequence.StandardKey.SaveAs)
+        m.addSeparator()
+        m.addAction("Projet de démonstration", lambda: self._replace_project(demo_project()))
+        m.addSeparator()
+        m.addAction("Quitter", self.close, QKeySequence.StandardKey.Quit)
+
+        m = mb.addMenu("&Édition")
+        m.addAction("Annuler", self.doc.undo, QKeySequence.StandardKey.Undo)
+        m.addAction("Rétablir", self.doc.redo, QKeySequence.StandardKey.Redo)
+        m.addSeparator()
+        m.addAction("Dupliquer l'élément", self.doc.duplicate_selected, QKeySequence("Ctrl+D"))
+        m.addAction("Supprimer l'élément", self.doc.delete_selected)
+        m.addSeparator()
+        m.addAction("Premier plan", lambda: self.doc.move_selected("top"), QKeySequence("Ctrl+Shift+Up"))
+        m.addAction("Arrière-plan", lambda: self.doc.move_selected("bottom"), QKeySequence("Ctrl+Shift+Down"))
+
+        m = mb.addMenu("&Antenne")
+        for action, label, key in (("play", "PLAY", "F1"), ("pause", "PAUSE", "F2"),
+                                   ("return", "RETURN (précédent)", "F3"), ("next", "NEXT (suivant)", "F4"),
+                                   ("folder_next", "FOLDER NEXT (dossier suivant)", "F5"),
+                                   ("folder_previous", "Dossier précédent", "Shift+F5"),
+                                   ("out", "OUT (sortie du titre)", "F8")):
+            a = m.addAction(label, lambda a=action: self.playout.execute(a))
+            a.setShortcut(QKeySequence(key))
+            a.setShortcutContext(Qt.ShortcutContext.ApplicationShortcut)
+        m.addSeparator()
+        m.addAction("Tout effacer (cut)", lambda: self.playout.execute("clear"), QKeySequence("Shift+F8"))
+
+        m = mb.addMenu("&Sorties")
+        m.addAction("Paramètres des sorties et du contrôle...", self.open_settings, QKeySequence("Ctrl+,"))
+        m.addAction("Relancer les sorties", self.apply_outputs)
+        m.addAction("Relancer le contrôle (HTTP / Stream Deck)", self.apply_controls)
+
+        m = mb.addMenu("Fe&nêtres")
+        for d in (self.dock_bin, self.dock_props, self.dock_mon, self.dock_live):
+            m.addAction(d.toggleViewAction())
+        m.addSeparator()
+        m.addAction("Détacher la visu des sorties", lambda: self.dock_mon.setFloating(True))
+
+        m = mb.addMenu("&Aide")
+        m.addAction("À propos", self._about)
+
+    def _build_shortcuts(self):
+        # Télécommandes de présentation (PageUp / PageDown) : RETURN / NEXT
+        for key, action in (("PgDown", "next"), ("PgUp", "return")):
+            sc = QShortcut(QKeySequence(key), self)
+            sc.setContext(Qt.ShortcutContext.ApplicationShortcut)
+            sc.activated.connect(lambda a=action: self.playout.execute(a))
+
+    # ================================================================ sorties
+    def _close_outputs(self):
+        if self.ndi in self.playout.sinks:
+            self.playout.sinks.remove(self.ndi)
+        if self.ndi:
+            self.ndi.close()
+            self.ndi = None
+        for w in self.screens.values():
+            if w in self.playout.sinks:
+                self.playout.sinks.remove(w)
+            w.close()
+            w.deleteLater()
+        self.screens = {}
+
+    def apply_outputs(self):
+        self._close_outputs()
+        s, p = self.settings, self.doc.project
+        errors = []
+        own_screen = self.screen().name() if self.screen() else ""
+        for kind, name in (("fill", s.screen_fill), ("key", s.screen_key)):
+            if name:
+                if name == own_screen:
+                    errors.append(f"Attention : la sortie {kind.upper()} recouvre l'écran de l'interface")
+                try:
+                    w = ScreenOutput(kind, name)
+                    self.screens[kind] = w
+                    self.playout.sinks.append(w)
+                except Exception as exc:
+                    errors.append(f"Écran {kind.upper()} : {exc}")
+        if s.ndi_enabled:
+            try:
+                self.ndi = NdiOutput(s.ndi_name, s.ndi_mode, p.width, p.height, p.fps)
+                self.playout.sinks.append(self.ndi)
+            except Exception as exc:
+                errors.append(f"NDI : {exc}")
+        self.playout.mark_dirty()
+        if errors:
+            self.statusBar().showMessage(" | ".join(errors), 15000)
+        self._refresh_outputs_status()
+
+    def apply_controls(self):
+        s = self.settings
+        if self.http:
+            self.http.close()
+            self.http = None
+        if self.streamdeck:
+            self.streamdeck.close()
+            self.streamdeck = None
+        self.control_status = {"http": "désactivée", "streamdeck": "désactivé"}
+        if s.http_enabled:
+            host = "0.0.0.0" if s.http_lan else "127.0.0.1"
+            try:
+                self.http = HttpControl(self.bridge, lambda: dict(self.playout.status), host, s.http_port)
+                self.http.start()
+                self.control_status["http"] = f"port {s.http_port}"
+            except Exception as exc:
+                self.control_status["http"] = f"erreur ({exc})"
+        if s.streamdeck_enabled:
+            try:
+                self.streamdeck = StreamDeckControl(self.bridge, s.streamdeck_keys,
+                                                    s.streamdeck_brightness)
+                self.control_status["streamdeck"] = self.streamdeck.start()
+                self.streamdeck.refresh(self.playout.status)
+            except Exception as exc:
+                self.streamdeck = None
+                self.control_status["streamdeck"] = "non connecté"
+                self.status_lbl.setToolTip(f"Stream Deck : {exc}")
+        self._refresh_outputs_status()
+
+    def _outputs_text(self) -> str:
+        parts = []
+        for kind in ("fill", "key"):
+            w = self.screens.get(kind)
+            parts.append(f"Écran {kind.upper()} : {w.screen_name if w else 'off'}")
+        if self.ndi:
+            parts.append(f"NDI : {', '.join(self.ndi.stream_names())} "
+                         f"({self.ndi.connections()} connexion(s))")
+        else:
+            parts.append("NDI : off")
+        return " | ".join(parts)
+
+    def _refresh_outputs_status(self):
+        self.monitor.show_status(self.playout.status, self._outputs_text())
+        p = self.doc.project
+        self.status_lbl.setText(
+            f"{p.width}x{p.height} @ {p.fps:g} i/s  |  Fill {'shaped' if self.settings.shaped_fill else 'unshaped'}"
+            f"  |  HTTP : {self.control_status['http']}  |  Stream Deck : {self.control_status['streamdeck']}")
+
+    # ================================================================ antenne
+    def _playout_state(self):
+        st = self.playout.status
+        self.bin.set_state(st["folder_index"], st["title_index"], st["program_id"], st["cued_id"])
+        self.canvas.on_air_id = st["program_id"]
+        self.canvas.update()
+        # le titre en attente devient le titre édité (comportement PowerPoint)
+        if st["cued_id"] and st["cued_id"] != self.doc.current_title_id:
+            self.doc.set_current_title(st["cued_id"])
+        elif not st["cued_id"]:
+            self.doc.set_current_title(None)
+        if self.streamdeck:
+            self.streamdeck.refresh(st)
+        self._refresh_outputs_status()
+
+    def _take_id(self, title_id: str):
+        self.playout.cue_title_id(title_id)
+        self.playout.play()
+
+    def on_remote_command(self, action: str, params: dict):
+        """Commandes reçues du Stream Deck / de l'API HTTP (thread interface)."""
+        if action == "text":
+            name = params.get("name") or params.get("element") or ""
+            ok = self.playout.set_live_text(name, params.get("value", ""),
+                                            "cue" if params.get("target") == "cue" else "program")
+            if not ok:
+                self.statusBar().showMessage(f"API : champ texte « {name} » introuvable", 5000)
+            return
+        if action == "cue":
+            try:
+                self.playout.cue(int(params.get("folder", self.playout.cue_folder)),
+                                 int(params.get("title", 0)))
+            except ValueError:
+                pass
+            return
+        self.playout.execute(action)
+
+    def _focus_text(self):
+        self.prop_tabs.setCurrentWidget(self.element_panel)
+        QTimer.singleShot(0, self.element_panel.focus_text)
+
+    # ================================================================ projet
+    def _update_title_bar(self):
+        p = self.doc.project
+        name = os.path.basename(p.path) if p.path else p.name
+        self.setWindowTitle(f"{APP_NAME} {__version__} - {name}{' *' if self.doc.modified else ''}")
+
+    def _project_replaced(self):
+        self.playout.set_project(self.doc.project)
+        self.static.invalidate()
+        self.apply_outputs()
+        self._update_title_bar()
+
+    def _replace_project(self, project: Project):
+        if not self._confirm_discard():
+            return
+        self.doc.set_project(project)
+
+    def _confirm_discard(self) -> bool:
+        if not self.doc.modified:
+            return True
+        r = QMessageBox.question(self, "Projet modifié", "Enregistrer les modifications ?",
+                                 QMessageBox.StandardButton.Save | QMessageBox.StandardButton.Discard
+                                 | QMessageBox.StandardButton.Cancel)
+        if r == QMessageBox.StandardButton.Save:
+            return self.save_project()
+        return r == QMessageBox.StandardButton.Discard
+
+    def new_project(self):
+        p = Project(name="Nouveau projet", width=self.doc.project.width,
+                    height=self.doc.project.height, fps=self.doc.project.fps)
+        from ..model import Folder, make_lower_third
+        p.folders = [Folder(name="Dossier 1", titles=[make_lower_third("Bandeau 1", w=p.width, h=p.height)])]
+        self._replace_project(p)
+
+    def open_project(self):
+        if not self._confirm_discard():
+            return
+        path, _ = QFileDialog.getOpenFileName(self, "Ouvrir un projet", "", FILE_FILTER)
+        if not path:
+            return
+        try:
+            p = Project.load(path)
+        except Exception as exc:
+            QMessageBox.warning(self, "Ouverture impossible", str(exc))
+            return
+        self.doc.set_project(p)
+        self.settings.last_project = path
+        self.settings.save()
+
+    def save_project(self) -> bool:
+        if not self.doc.project.path:
+            return self.save_project_as()
+        try:
+            self.doc.project.save(self.doc.project.path)
+        except Exception as exc:
+            QMessageBox.warning(self, "Enregistrement impossible", str(exc))
+            return False
+        self.doc.set_modified(False)
+        self.settings.last_project = self.doc.project.path
+        self.settings.save()
+        self.statusBar().showMessage(f"Enregistré : {self.doc.project.path}", 4000)
+        return True
+
+    def save_project_as(self) -> bool:
+        path, _ = QFileDialog.getSaveFileName(self, "Enregistrer le projet", "projet.synthe", FILE_FILTER)
+        if not path:
+            return False
+        if not os.path.splitext(path)[1]:
+            path += ".synthe"
+        self.doc.project.path = path
+        self.doc.project.name = os.path.splitext(os.path.basename(path))[0]
+        return self.save_project()
+
+    def open_settings(self):
+        dlg = SettingsDialog(self, self.settings, self.doc.project)
+        if dlg.exec():
+            fmt_changed = dlg.apply()
+            if fmt_changed:
+                self.doc.set_modified(True)
+                self.playout.start()  # nouvelle cadence
+                self.bin.reload()
+            self.apply_outputs()
+            self.apply_controls()
+            self.canvas.update()
+
+    def _about(self):
+        QMessageBox.about(self, APP_NAME,
+                          f"<b>{APP_NAME} {__version__}</b><br>Générateur de caractères : sorties KEY/FILL "
+                          "(écrans, NDI), ingest PNG/TGA/séquences/MOV alpha, pilotage Stream Deck et HTTP.<br><br>"
+                          "Raccourcis : F1 PLAY, F2 PAUSE, F3 RETURN, F4 NEXT, F5 FOLDER NEXT, F8 OUT, "
+                          "PageUp/PageDown = RETURN/NEXT.<br>"
+                          "Champs dynamiques dans les textes : {HEURE}, {HM}, {DATE}.")
+
+    # ================================================================ fermeture
+    def _restore_layout(self):
+        qs = QSettings(APP_NAME, APP_NAME)
+        geo, state = qs.value("geometry"), qs.value("state")
+        if isinstance(geo, QByteArray):
+            self.restoreGeometry(geo)
+        if isinstance(state, QByteArray):
+            self.restoreState(state)
+
+    def closeEvent(self, ev):
+        if not self._confirm_discard():
+            ev.ignore()
+            return
+        qs = QSettings(APP_NAME, APP_NAME)
+        qs.setValue("geometry", self.saveGeometry())
+        qs.setValue("state", self.saveState())
+        self.playout.stop()
+        self.playout.clear()
+        self._close_outputs()
+        if self.http:
+            self.http.close()
+        if self.streamdeck:
+            self.streamdeck.close()
+        self.settings.save()
+        ev.accept()

@@ -1,0 +1,11 @@
+# Interface et rendu
+PySide6-Essentials>=6.6
+numpy>=1.26
+# Ingest PNG / TGA (toutes variantes, RLE)
+Pillow>=10.0
+# Ingest vidéo .MOV avec alpha (FFmpeg embarqué)
+av>=12.0
+# NDI (runtime NDI embarqué pour Windows, macOS, Linux)
+cyndilib>=0.1.4
+# Stream Deck en USB direct
+streamdeck>=0.9.5
