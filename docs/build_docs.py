@@ -10,6 +10,7 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.dirname(HERE))
 
 from doclib import build  # noqa: E402
+import concurrence  # noqa: E402
 import manuel  # noqa: E402
 import protocole  # noqa: E402
 import suggestions  # noqa: E402
@@ -20,6 +21,7 @@ DOCS = [
     ("SyntheGen_Protocole_de_test.pdf", "Protocole de test", "Protocole de test et points à vérifier", protocole.story),
     ("SyntheGen_Suggestions_ameliorations.pdf", "Suggestions et améliorations", "Suggestions et améliorations",
      suggestions.story),
+    ("SyntheGen_Etude_concurrentielle.pdf", "Étude concurrentielle", "Étude concurrentielle", concurrence.story),
 ]
 
 if __name__ == "__main__":
