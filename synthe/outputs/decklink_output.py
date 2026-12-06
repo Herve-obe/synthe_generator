@@ -482,7 +482,7 @@ class DeckLinkOutput:
         self.api = api or get_api()
         if self.api is None:
             raise RuntimeError(f"DeckLink indisponible : {_API_ERROR}")
-        if mode not in ("keyer", "two"):
+        if mode not in ("keyer", "two", "fill"):
             raise ValueError(f"mode DeckLink inconnu : {mode}")
         self.mode = mode
         self.width, self.height, self.fps = width, height, fps
@@ -542,6 +542,9 @@ class DeckLinkOutput:
             # BGRA avec alpha : la carte sort le FILL (RVB) et le KEY (alpha)
             src = fs.premultiplied() if fs.shaped_fill else fs.straight_bgra()
             return {"main": src}
+        if self.mode == "fill":
+            # une seule sortie, image composée sur noir (preview, moniteur de contrôle)
+            return {"fill": fs.premultiplied_over_black()}
         return {"fill": fs.fill_bgra(), "key": fs.key_bgra()}
 
     def _black(self):
@@ -549,6 +552,8 @@ class DeckLinkOutput:
         if self.mode == "keyer":
             return {"main": a}
         a[..., 3] = 255
+        if self.mode == "fill":
+            return {"fill": a}
         return {"fill": a, "key": a}
 
     # ---------------------------------------------------------------- thread
@@ -559,7 +564,10 @@ class DeckLinkOutput:
             dev.enable(self.video_mode)
             dev.set_external_keyer(True)
         else:
-            for role, info in (("fill", self.fill_info), ("key", self.key_info)):
+            roles = [("fill", self.fill_info)]
+            if self.mode == "two":
+                roles.append(("key", self.key_info))
+            for role, info in roles:
                 dev = self.api.open(info.index)
                 self._devs.append((role, dev))
                 dev.enable(self.video_mode)
@@ -646,6 +654,8 @@ class DeckLinkOutput:
         vm = MODE_LABELS.get(self.video_mode, self.video_mode)
         if self.mode == "keyer":
             where = f"{self.fill_info.name} (keyer externe)"
+        elif self.mode == "fill":
+            where = f"{self.fill_info.name} (image seule)"
         else:
             where = f"FILL {self.fill_info.name}, KEY {self.key_info.name}"
         ref = {None: "", True: ", réf. verrouillée", False: ", réf. NON verrouillée"}[self.reference]

@@ -60,9 +60,9 @@ class LiveTextPanel(QWidget):
                                                     == "program" else " en attente"))
         else:
             self.title_lbl.setText(f"<b>{title.name}</b>")
-            texts = title.text_elements()
+            texts = title.field_elements()
             if not texts:
-                form.addRow(QLabel("Ce titre ne contient pas de texte."))
+                form.addRow(QLabel("Ce titre ne contient ni texte ni QR code."))
             for el in texts:
                 if "\n" in el.text:
                     w = QPlainTextEdit(el.text)
@@ -73,7 +73,7 @@ class LiveTextPanel(QWidget):
                     w.textEdited.connect(lambda txt, e=el: self._typed(e, txt))
                     w.returnPressed.connect(lambda e=el, ww=w: self._apply(e, ww.text()))
                 self._fields[el.id] = w
-                form.addRow(el.name, w)
+                form.addRow(el.name + (" (QR)" if el.type == "qrcode" else ""), w)
         self.scroll.setWidget(root)
         self.send.setVisible(not self.instant.isChecked())
 
@@ -89,13 +89,14 @@ class LiveTextPanel(QWidget):
             self.doc.checkpoint(f"live:{el.id}", title)
         el.text = text
         self.playout.mark_dirty()
+        self.playout.note_live_edit(title, el, self.target.currentData())
         self.doc.notify(title)
 
     def apply_all(self):
         title = self._target_title()
         if title is None:
             return
-        for el in title.text_elements():
+        for el in title.field_elements():
             w = self._fields.get(el.id)
             if w is not None:
                 self._apply(el, w.toPlainText() if isinstance(w, QPlainTextEdit) else w.text())
@@ -107,7 +108,7 @@ class LiveTextPanel(QWidget):
         title = self._target_title()
         if title is None:
             return
-        for el in title.text_elements():
+        for el in title.field_elements():
             w = self._fields.get(el.id)
             if w is None or w.hasFocus():
                 continue
@@ -119,5 +120,5 @@ class LiveTextPanel(QWidget):
                 else:
                     w.setText(el.text)
                 w.blockSignals(False)
-        if len(self._fields) != len(title.text_elements()):
+        if len(self._fields) != len(title.field_elements()):
             self.refresh(force=True)

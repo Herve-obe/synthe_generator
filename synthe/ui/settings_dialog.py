@@ -1,4 +1,5 @@
-"""Paramètres : format, sorties KEY/FILL (écrans, NDI), contrôle (HTTP, Stream Deck), comportement."""
+"""Paramètres : format, sorties KEY/FILL (écrans, NDI, SDI), preview, contrôle (HTTP, Stream Deck),
+comportement."""
 from __future__ import annotations
 
 from PySide6.QtGui import QGuiApplication
@@ -154,6 +155,39 @@ class SettingsDialog(QDialog):
         self.fps.currentIndexChanged.connect(self._dl_modes)
         self._dl_modes()
 
+        # ---------------------------------------------------- preview (PVW)
+        w = QWidget()
+        v = QVBoxLayout(w)
+        g = QGroupBox("Sortie preview (PVW) : le titre en attente, sur fond noir")
+        f = QFormLayout(g)
+        self.pvw_screen = QComboBox()
+        self.pvw_screen.addItem("Désactivée", "")
+        for sc in QGuiApplication.screens():
+            self.pvw_screen.addItem(screen_label(sc), sc.name())
+        self.pvw_screen.setCurrentIndex(max(0, self.pvw_screen.findData(settings.pvw_screen)))
+        f.addRow("Écran PVW", self.pvw_screen)
+        self.pvw_ndi = QCheckBox("Flux NDI « <nom de la source> PVW »")
+        self.pvw_ndi.setChecked(settings.pvw_ndi)
+        self.pvw_ndi.setEnabled(NDI_AVAILABLE)
+        f.addRow(self.pvw_ndi)
+        self.pvw_dl = QComboBox()
+        self.pvw_dl.addItem("Désactivée", "")
+        for d in self.dl_devices:
+            self.pvw_dl.addItem(d.name, d.name)
+        if settings.pvw_decklink and self.pvw_dl.findData(settings.pvw_decklink) < 0:
+            self.pvw_dl.addItem(f"{settings.pvw_decklink} (absente)", settings.pvw_decklink)
+        self.pvw_dl.setCurrentIndex(max(0, self.pvw_dl.findData(settings.pvw_decklink)))
+        f.addRow("Sortie SDI PVW", self.pvw_dl)
+        lab = QLabel("Le PVW montre ce que PLAY enverra à l'antenne : le titre en attente (cadre vert du "
+                     "chutier), image fixe, minuteurs vivants. Utile pour un moniteur de régie ou "
+                     "l'entrée preview d'un mélangeur. La sortie SDI PVW doit être une sortie DeckLink "
+                     "libre (pas celle du programme) et utilise le mode vidéo de l'onglet SDI.")
+        lab.setWordWrap(True)
+        f.addRow(lab)
+        v.addWidget(g)
+        v.addStretch(1)
+        tabs.addTab(w, "Preview (PVW)")
+
         # ---------------------------------------------------- contrôle
         w = QWidget()
         v = QVBoxLayout(w)
@@ -214,6 +248,15 @@ class SettingsDialog(QDialog):
         self.safe = QCheckBox("Afficher les zones de sécurité (93 % / 90 %)")
         self.safe.setChecked(settings.show_safe_areas)
         f.addRow(self.safe)
+        self.autosave = QSpinBox()
+        self.autosave.setRange(0, 3600)
+        self.autosave.setSingleStep(15)
+        self.autosave.setSuffix(" s")
+        self.autosave.setSpecialValueText("désactivée")
+        self.autosave.setValue(settings.autosave_interval)
+        self.autosave.setToolTip("Copie de secours du projet en cours, proposée au redémarrage "
+                                 "après un plantage. Le fichier projet n'est pas modifié.")
+        f.addRow("Sauvegarde de secours toutes les", self.autosave)
         tabs.addTab(w, "Comportement")
 
         bb = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
@@ -283,5 +326,9 @@ class SettingsDialog(QDialog):
         s.navigate_takes = self.nav.isChecked()
         s.live_edit = self.live.isChecked()
         s.show_safe_areas = self.safe.isChecked()
+        s.autosave_interval = self.autosave.value()
+        s.pvw_screen = self.pvw_screen.currentData() or ""
+        s.pvw_ndi = self.pvw_ndi.isChecked()
+        s.pvw_decklink = self.pvw_dl.currentData() or ""
         s.save()
         return fmt_changed

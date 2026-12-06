@@ -67,10 +67,10 @@ def story(version):
         "Dérouler les sections dans l'ordre : chaque section suppose les précédentes validées.",
         "Pour chaque test : réaliser l'action, comparer au résultat attendu, cocher <b>OK</b> ou <b>NOK</b>. "
         "Test non réalisé : laisser vide et l'indiquer en remarque (NT).",
-        "Tout NOK fait l'objet d'une <b>fiche d'anomalie</b> (section 21), avec si possible une capture ou une photo "
+        "Tout NOK fait l'objet d'une <b>fiche d'anomalie</b> (section 22), avec si possible une capture ou une photo "
         "et le fichier projet utilisé.",
-        "Les tests de la section 16 (endurance) et 19 (répétition générale) se font en dernier, sur la configuration définitive.",
-        "Durée indicative : une demi-journée pour les sections 3 à 15, plus l'endurance (2 h, sans surveillance continue).",
+        "Les tests de la section 17 (endurance) et 20 (répétition générale) se font en dernier, sur la configuration définitive.",
+        "Durée indicative : une demi-journée pour les sections 3 à 16, plus l'endurance (2 h, sans surveillance continue).",
     ]))
     s.append(box("Gravité des anomalies", [
         "<b>Bloquant</b> : empêche l'exploitation (plantage, sortie noire, mauvais titre à l'antenne). "
@@ -178,7 +178,7 @@ def story(version):
     # ------------------------------------------------------------------ 7
     s += H1("7. Antenne et commandes")
     s.append(P("Réaliser ces tests à la souris (boutons de la visu), puis vérifier les mêmes commandes au clavier (F1 à F8) "
-               "et, en section 13, au Stream Deck."))
+               "et, en section 14, au Stream Deck."))
     s.append(tests("F", [
         (1, "Sélectionner un titre, PLAY.", "Titre à l'antenne : cadre rouge PGM, pavé « À L'ANTENNE », visible sur FILL / KEY."),
         (2, "Mode PowerPoint actif, titre à l'antenne : NEXT.", "Le titre suivant passe directement à l'antenne."),
@@ -282,8 +282,63 @@ def story(version):
         (16, "SDI, écrans et NDI actifs en même temps.", "Les trois sorties identiques ; pas d'images manquées."),
     ]))
 
-    # ------------------------------------------------------------------ 13
-    s += H1("13. Stream Deck")
+    # ------------------------------------------------------------------ 13 (v1.2)
+    s += H1("13. Fonctions de la version 1.2")
+    s.append(P("Préparer un titre de test contenant un texte, un minuteur (canal A, compte à rebours de 2 min, alerte à "
+               "30 s) et un QR code pointant vers une adresse connue. Avoir un téléphone pour lire le QR code."))
+    s += H2("13.1 Minuteurs")
+    s.append(tests("R", [
+        (1, "PLAY du titre, puis F9.", "Le compte à rebours démarre ; la visu et les sorties défilent seconde par seconde."),
+        (2, "F9 à nouveau, attendre 10 s, F9.", "Pause : l'affichage est figé, puis reprend sans saut."),
+        (3, "Laisser descendre sous 30 s, puis jusqu'à zéro.", "Couleur d'alerte sous 30 s ; couleur de fin à zéro ; puis -00:01, -00:02... (dépassement)."),
+        (4, "Maj+F9.", "Retour à 02:00."),
+        (5, "Chronométrer 5 min avec une horloge de référence (téléphone, horloge de régie).", "Écart inférieur à 1 s (noter l'écart)."),
+        (6, "Mettre le même canal A dans un second titre, passer de l'un à l'autre à l'antenne.", "Le décompte continue sans remise à zéro."),
+        (7, "Cocher « Départ automatique au PLAY », OUT puis PLAY.", "Le minuteur repart de la durée complète au PLAY."),
+        (8, "Mode horloge et mode chronomètre.", "Heure de la machine ; temps écoulé depuis le départ."),
+    ]))
+    s += H2("13.2 QR code")
+    s.append(tests("S", [
+        (1, "Lire le QR code sur l'écran de sortie (ou le retour du mélangeur) avec 2 téléphones différents.", "L'adresse attendue s'ouvre."),
+        (2, "Modifier le contenu dans la saisie live (champ « (QR) »).", "Le QR code change à l'antenne ; la nouvelle adresse est lue."),
+        (3, "Réduire la taille jusqu'à l'échec de lecture depuis la position du public.", "Noter la taille minimale lisible (px) en remarque."),
+        (4, "KEY du QR code à la forme d'onde.", "Fond opaque à 100 % (si fond opaque), aucun liseré."),
+    ]))
+    s += H2("13.3 Mires de contrôle")
+    s.append(tests("T", [
+        (1, "Sorties > Mire de contrôle > Barres EBU.", "Toutes les sorties (écrans, SDI, NDI) affichent les barres ; pavé « MIRE ACTIVE »."),
+        (2, "Vecteurscope et forme d'onde du FILL sur les barres.", "Barres à 75 % dans leurs cibles, blanc à 100 %, noir à 0 %."),
+        (3, "Rampe de KEY : forme d'onde du KEY.", "11 paliers réguliers de 0 à 100 % (environ 10 % par palier)."),
+        (4, "Rampe de KEY : image après le keyer du mélangeur, sur un fond connu.", "Transparences progressives, sans saut ; accord shaped / unshaped validé."),
+        (5, "Grille : cadres 93 % et 90 % sur le moniteur du mélangeur et l'écran de salle.", "Cadres entièrement visibles ; noter un recadrage éventuel."),
+        (6, "Mire > Aucune (programme).", "Retour immédiat à l'antenne en cours."),
+    ]))
+    s += H2("13.4 Sortie preview (PVW)")
+    s.append(tests("U", [
+        (1, "Paramètres > Preview (PVW) : écran, NDI ou sortie SDI libre.", "La sortie PVW affiche le titre en attente, sur noir."),
+        (2, "Cliquer un autre titre dans le chutier.", "Le PVW change immédiatement."),
+        (3, "PLAY puis NEXT (mode PowerPoint désactivé).", "Le PGM montre le titre diffusé, le PVW le titre suivant."),
+        (4, "SDI PVW : choisir la même sortie que le programme.", "Message « sortie déjà utilisée par le programme », pas de plantage."),
+    ]))
+    s += H2("13.5 Import d'un tableau CSV / Excel")
+    s.append(tests("V", [
+        (1, "Fichier .xlsx de 20 intervenants (NOM, FONCTION), gabarit bandeau, importer.", "20 bandeaux, noms corrects, accents corrects."),
+        (2, "Même liste exportée en CSV depuis Excel (séparateur point-virgule).", "Résultat identique au .xlsx."),
+        (3, "Corriger une fonction et ajouter une ligne dans le fichier, puis Resynchroniser.", "Correction appliquée, nouveau titre ajouté, titre en attente à sa place."),
+        (4, "Colonne PHOTO avec des noms de fichiers d'images du même dossier.", "Chaque bandeau affiche la bonne photo ; cellule vide = pas de cadre."),
+        (5, "Ouvrir un ancien fichier .xls.", "Message demandant un .xlsx ou un CSV, pas de plantage."),
+    ]))
+    s += H2("13.6 Sauvegarde de secours et journal")
+    s.append(tests("W", [
+        (1, "Modifier le projet sans enregistrer, attendre 70 s, fermer SynthéGen par le Gestionnaire des tâches (Fin de tâche).", "Au relancement : proposition de restaurer, avec l'heure de la copie."),
+        (2, "Accepter la restauration.", "Modifications retrouvées ; projet marqué modifié ; Ctrl+S enregistre au bon emplacement."),
+        (3, "Fermer normalement puis relancer.", "Aucune proposition de restauration."),
+        (4, "Aide > Ouvrir le dossier des journaux, ouvrir le journal du jour.", "PLAY, OUT, textes saisis, minuteurs, mires présents avec l'heure."),
+        (5, "Débrancher le câble d'une sortie ou couper un récepteur NDI pendant l'antenne.", "Une seule ligne d'erreur dans le journal (pas une par image) si la sortie remonte une erreur."),
+    ]))
+
+    # ------------------------------------------------------------------ 14
+    s += H1("14. Stream Deck")
     s.append(tests("K", [
         (1, "Logiciel Elgato fermé, Stream Deck branché, lancer SynthéGen.", "Barre d'état : modèle du Stream Deck ; touches illustrées."),
         (2, "Touches PLAY, PAUSE, RETURN, NEXT, FOLDER NEXT, OUT.", "Chaque touche déclenche la bonne commande."),
@@ -292,21 +347,25 @@ def story(version):
         (5, "Débrancher puis rebrancher le Stream Deck, Sorties > Relancer le contrôle.", "Pilotage rétabli."),
         (6, "Logiciel Elgato ouvert en même temps.", "SynthéGen indique « non connecté », sans plantage."),
         (7, "Appuis rapides et répétés (20 appuis).", "Aucun appui perdu, aucun blocage."),
+        (8, "Affecter MINUT. A, RAZ A et MIRE à trois touches.", "MINUT. A démarre / arrête et affiche le temps (vert, orange, rouge) ; MIRE bascule les barres."),
     ]))
 
     # ------------------------------------------------------------------ 13
-    s += H1("14. API HTTP, télécommande web, Companion")
+    s += H1("15. API HTTP, télécommande web, Companion")
     s.append(tests("L", [
-        (1, "Depuis un téléphone : http://&lt;IP&gt;:8765/", "Télécommande affichée ; état mis à jour chaque seconde."),
+        (1, "Depuis un téléphone : http://&lt;IP&gt;:8765/", "Télécommande affichée ; état mis à jour deux fois par seconde."),
         (2, "Boutons de la télécommande web.", "Commandes exécutées."),
         (3, "Navigateur : /api/text?name=NOM&amp;value=Test%20direct", "Le texte NOM du titre à l'antenne change."),
         (4, "/api/status", "JSON conforme à l'état réel."),
         (5, "Bitfocus Companion, module Generic HTTP, action GET /api/next (si utilisé).", "Commande exécutée depuis Companion."),
         (6, "Décocher « Accessible depuis le réseau ».", "La télécommande n'est plus joignable depuis un autre appareil."),
+        (7, "Télécommande : formulaire « À l'antenne », modifier un champ, ENVOYER TOUT.", "Le texte change à l'antenne ; le formulaire suit le changement de titre."),
+        (8, "Télécommande : minuteur A Départ / pause, +1 min, RAZ.", "Commandes exécutées ; temps affiché identique à l'antenne."),
+        (9, "/api/pattern?name=bars puis /api/pattern?name=off", "Barres sur les sorties, puis retour au programme."),
     ]))
 
     # ------------------------------------------------------------------ 14
-    s += H1("15. Projets et sauvegarde")
+    s += H1("16. Projets et sauvegarde")
     s.append(tests("M", [
         (1, "Enregistrer sous (Ctrl+Maj+S), fermer, rouvrir le projet.", "Tous les dossiers, titres, réglages et médias retrouvés."),
         (2, "Double-clic sur un fichier .synthe dans l'explorateur.", "SynthéGen s'ouvre avec ce projet (si association cochée)."),
@@ -316,7 +375,7 @@ def story(version):
     ]))
 
     # ------------------------------------------------------------------ 15
-    s += H1("16. Performances et endurance")
+    s += H1("17. Performances et endurance")
     s.append(P("Ouvrir le Gestionnaire des tâches (onglet Performances et Détails) pendant ces tests."))
     s.append(tests("N", [
         (1, "Titre lourd à l'antenne (MOV 1080p alpha + séquence TGA + textes), NDI 3 flux, 2 écrans, à la cadence du projet.", "Lecture fluide sur les moniteurs du mélangeur ; noter l'utilisation processeur."),
@@ -327,17 +386,17 @@ def story(version):
     ]))
 
     # ------------------------------------------------------------------ 16
-    s += H1("17. Robustesse")
+    s += H1("18. Robustesse")
     s.append(tests("O", [
         (1, "Fichier média supprimé pendant que son titre est à l'antenne.", "Pas de plantage ; le média disparaît ou reste figé."),
         (2, "Ouvrir un fichier qui n'est pas un projet SynthéGen.", "Message d'erreur clair, pas de plantage."),
-        (3, "Couper l'alimentation de la machine (simulation de panne), redémarrer.", "Le dernier projet enregistré s'ouvre ; noter les pertes éventuelles."),
+        (3, "Couper l'alimentation de la machine (simulation de panne), redémarrer.", "Restauration proposée (copie de moins de 60 s) ; noter les pertes éventuelles."),
         (4, "Mise en veille de l'écran de contrôle principal.", "Sorties KEY / FILL et NDI non affectées."),
         (5, "Lancer un autre logiciel gourmand (navigateur avec vidéo) pendant l'antenne.", "Noter l'impact éventuel sur la fluidité."),
     ]))
 
     # ------------------------------------------------------------------ 17
-    s += H1("18. Points de vigilance avant exploitation")
+    s += H1("19. Points de vigilance avant exploitation")
     s.append(table([
         ["Point", "À vérifier", "Fait"],
         ["Niveaux", "KEY à 100 % sur un blanc opaque, 0 % ailleurs (forme d'onde).", CheckBox("v")],
@@ -353,12 +412,13 @@ def story(version):
         ["Pilotage", "Stream Deck ou télécommande testés juste avant le direct.", CheckBox("v")],
         ["Secours", "Copie du projet et des médias sur clé USB ; procédure de repli connue (voir ci-dessous).", CheckBox("v")],
         ["Sauvegarde", "Projet enregistré après les dernières corrections.", CheckBox("v")],
+        ["Mire", "Mire arrêtée (pavé d'état différent de « MIRE ACTIVE ») ; minuteurs remis à zéro.", CheckBox("v")],
     ], [2.8, 13.2, 1.0], style_extra=[("ALIGN", (2, 1), (2, -1), "CENTER"), ("VALIGN", (2, 1), (2, -1), "MIDDLE")]))
     s.append(H3("Procédure de repli à définir avec la régie"))
     s.append(TextField("repli", height=60, multiline=True))
 
     # ------------------------------------------------------------------ 18
-    s += H1("19. Répétition générale en conditions réelles")
+    s += H1("20. Répétition générale en conditions réelles")
     s.append(tests("P", [
         (1, "Dérouler la conduite complète de l'événement avec la régie.", "Tous les synthés passent au bon moment, au bon endroit."),
         (2, "Corriger un nom à l'antenne (saisie live, mode Envoyer).", "Correction propre, sans frappe visible."),
@@ -368,11 +428,13 @@ def story(version):
     ]))
 
     # ------------------------------------------------------------------ 19
-    s += H1("20. Synthèse et décision")
+    s += H1("21. Synthèse et décision")
     rows = [["Domaine", "Tests", "OK", "Réserves", "NOK", "Commentaire"]]
     for dom, ref in (("Installation", "A"), ("Interface et chutier", "B"), ("Création", "C"), ("Couleurs", "D"),
                      ("Médias", "E"), ("Antenne", "F"), ("Transitions", "G"), ("Saisie live", "H"),
-                     ("Sorties écran KEY / FILL", "I"), ("NDI", "J"), ("SDI DeckLink", "Q"), ("Stream Deck", "K"), ("API HTTP", "L"),
+                     ("Sorties écran KEY / FILL", "I"), ("NDI", "J"), ("SDI DeckLink", "Q"), ("Minuteurs", "R"),
+                     ("QR code", "S"), ("Mires", "T"), ("Preview PVW", "U"), ("Import tableau", "V"),
+                     ("Secours et journal", "W"), ("Stream Deck", "K"), ("API HTTP", "L"),
                      ("Projets", "M"), ("Performances", "N"), ("Robustesse", "O"), ("Répétition", "P")):
         rows.append([dom, ref, CheckBox("s"), CheckBox("s"), CheckBox("s"), TextField("syn", height=16)])
     s.append(table(rows, [4.4, 1.2, 1.0, 1.9, 1.1, 7.4],
@@ -388,7 +450,7 @@ def story(version):
 
     # ------------------------------------------------------------------ 20
     s.append(PageBreak())
-    s += H1("21. Fiches d'anomalie")
+    s += H1("22. Fiches d'anomalie")
     s.append(P("Une fiche par anomalie. Joindre si possible le fichier projet (.synthe), les médias concernés et une capture "
                "ou une photo de l'écran. Ces fiches permettent de reproduire et corriger le problème."))
     for n in range(1, 5):

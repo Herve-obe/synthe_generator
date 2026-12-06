@@ -2,11 +2,14 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
 
 import numpy as np
 import pytest
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+# réglages, journaux et sauvegardes de secours des tests : jamais dans le profil réel
+os.environ["SYNTHEGEN_CONFIG_DIR"] = tempfile.mkdtemp(prefix="synthegen-tests-")
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from PySide6.QtWidgets import QApplication  # noqa: E402

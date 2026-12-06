@@ -6,6 +6,7 @@
 """
 from __future__ import annotations
 
+import os
 from typing import Dict
 
 from PySide6.QtCore import QRect, QSize, Qt, QTimer, Signal
@@ -15,6 +16,8 @@ from PySide6.QtWidgets import (QAbstractItemView, QHBoxLayout, QInputDialog, QLa
                                QPushButton, QSplitter, QStyle, QStyledItemDelegate, QVBoxLayout,
                                QWidget)
 
+from .. import journal
+from ..datasource import resync
 from ..model import Folder, make_empty_title, make_lower_third
 from ..renderer import render_thumbnail
 from .document import Document
@@ -279,7 +282,39 @@ class BinPanel(QWidget):
         m.addAction("Nouveau dossier", self.add_folder)
         m.addAction("Renommer", self.rename_folder)
         m.addAction("Supprimer", self.delete_folder)
+        m.addSeparator()
+        m.addAction("Importer un tableau (CSV / Excel)...", self.import_table)
+        f = self.current_folder()
+        if f is not None and f.source:
+            m.addAction(f"Resynchroniser avec {os.path.basename(f.source.get('path', ''))}",
+                        self.resync_folder)
         m.exec(self.folders.mapToGlobal(pos))
+
+    def import_table(self):
+        from .data_import import DataImportDialog
+        dlg = DataImportDialog(self, self.doc.project, self.doc.current_title_id)
+        if dlg.exec() and dlg.folder is not None:
+            self.doc.project.folders.append(dlg.folder)
+            self.doc.notify_structure()
+            self.folders.setCurrentRow(len(self.doc.project.folders) - 1)
+            journal.event("IMPORT", f"{len(dlg.folder.titles)} titre(s) depuis "
+                          f"{dlg.folder.source.get('path') or dlg.path.text()}")
+
+    def resync_folder(self):
+        f = self.current_folder()
+        if f is None or not f.source:
+            return
+        try:
+            before, after = resync(f)
+        except Exception as exc:  # noqa: BLE001
+            QMessageBox.warning(self, "Resynchronisation impossible", str(exc))
+            return
+        self.doc.notify_structure()
+        for t in f.titles:
+            self.doc.title_changed.emit(t.id)
+        journal.event("IMPORT", f"dossier « {f.name} » resynchronisé : {before} -> {after} titre(s)")
+        QMessageBox.information(self, "Resynchronisation",
+                                f"Dossier « {f.name} » : {before} titre(s) avant, {after} maintenant.")
 
     # ------------------------------------------------------------ actions titres
     def add_title(self, kind: str):

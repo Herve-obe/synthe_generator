@@ -13,7 +13,7 @@ from ..renderer import draw_checker, paint_title
 from .document import Document
 
 HANDLE = 7  # demi-taille des poignées (pixels écran)
-TOOLS = ("select", "text", "rect", "ellipse", "line", "triangle")
+TOOLS = ("select", "text", "rect", "ellipse", "line", "triangle", "timer", "qrcode")
 
 
 class EditorCanvas(QWidget):
@@ -192,6 +192,12 @@ class EditorCanvas(QWidget):
         if tool == "text":
             return Element(type="text", name="Texte", x=x, y=y, w=700, h=90, text="Texte",
                            font_size=60)
+        if tool == "timer":
+            return Element(type="timer", name="Minuteur", x=x, y=y, w=360, h=130, font_size=110,
+                           bold=True, align="center", font_family="Arial")
+        if tool == "qrcode":
+            return Element(type="qrcode", name="QR code", x=x, y=y, w=300, h=300,
+                           text="https://", fill=[0, 0, 0, 255])
         el = Element(type=tool, x=x, y=y, w=1, h=1)
         if tool == "rect":
             el.name, el.fill = "Rectangle", [0, 90, 180, 230]

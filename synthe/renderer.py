@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import datetime
 import math
+from functools import lru_cache
 from typing import Callable, Optional
 
 from PySide6.QtCore import QPointF, QRectF, Qt
@@ -68,21 +69,34 @@ def _build_text_path(el: Element, lines, size: float) -> QPainterPath:
     return path
 
 
-def text_path(el: Element) -> QPainterPath:
+def element_text(el: Element) -> str:
+    """Texte réellement affiché (jetons {HEURE}... développés, valeur du minuteur)."""
+    if el.type == "timer":
+        from .timers import timer_display
+        return timer_display(el)[0]
+    return expand_tokens(el.text)
+
+
+def text_path(el: Element, text: Optional[str] = None) -> QPainterPath:
     """Construit le chemin vectoriel du texte (multi-lignes, alignements, autofit)."""
-    text = expand_tokens(el.text)
+    if text is None:
+        text = element_text(el)
     lines = text.split("\n") if text else [""]
     size = el.font_size
     if el.autofit and el.w > 0:
         fm = QFontMetricsF(make_font(el, size))
-        widest = max((fm.horizontalAdvance(line) for line in lines), default=0.0)
+        measured = lines
+        if el.type == "timer":
+            # minuteur : on mesure "88:88" pour que la taille ne varie pas chaque seconde
+            measured = ["".join("8" if ch.isdigit() else ch for ch in line) for line in lines]
+        widest = max((fm.horizontalAdvance(line) for line in measured), default=0.0)
         if widest > el.w:
             size = max(4.0, size * el.w / widest)
     path = _build_text_path(el, lines, size)
     if el.autofit and el.w > 0:
         # l'encre réelle peut dépasser l'avance typographique (approche, italique) :
         # on mesure le tracé et on réduit encore si nécessaire
-        for _ in range(3):
+        for _ in range(3 if el.type != "timer" else 0):
             ink = path.boundingRect().width()
             if ink <= el.w or size <= 4.0:
                 break
@@ -140,8 +154,15 @@ def paint_element(p: QPainter, el: Element, t: float, resolver: Optional[Resolve
         lp.setCapStyle(Qt.PenCapStyle.FlatCap)
         p.setPen(lp)
         p.drawLine(QPointF(el.x, el.y), QPointF(el.x + el.w, el.y + el.h))
-    elif el.type == "text":
-        path = text_path(el)
+    elif el.type in ("text", "timer"):
+        fill = el.fill
+        if el.type == "timer":
+            from .timers import timer_display
+            text, state = timer_display(el)
+            fill = {"warn": el.warn_color, "end": el.end_color}.get(state, el.fill)
+            path = text_path(el, text)
+        else:
+            path = text_path(el)
         if el.shadow:
             p.save()
             p.translate(el.shadow_offset, el.shadow_offset)
@@ -154,7 +175,9 @@ def paint_element(p: QPainter, el: Element, t: float, resolver: Optional[Resolve
             sp = QPen(qcolor(el.stroke), el.stroke_width * 2)
             sp.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
             p.strokePath(path, sp)
-        p.fillPath(path, qcolor(el.fill))
+        p.fillPath(path, qcolor(fill))
+    elif el.type == "qrcode":
+        paint_qrcode(p, el, rect)
     elif el.type in ("image", "sequence", "video"):
         img = resolver(el, t) if resolver else None
         if img is not None and not img.isNull():
@@ -168,6 +191,79 @@ def paint_element(p: QPainter, el: Element, t: float, resolver: Optional[Resolve
                 p.setBrush(Qt.BrushStyle.NoBrush)
                 p.drawRect(rect)
     p.restore()
+
+
+@lru_cache(maxsize=64)
+def qr_matrix(data: str):
+    """Matrice du QR code (tuple de lignes de booléens), mise en cache par contenu.
+    Retourne None si le contenu est vide ou si segno est absent."""
+    if not data:
+        return None
+    try:
+        import segno
+    except ImportError:
+        return None
+    try:
+        qr = segno.make(data, error="m", micro=False)
+    except Exception:
+        return None
+    return tuple(tuple(bool(v) for v in row) for row in qr.matrix)
+
+
+def paint_qrcode(p: QPainter, el: Element, rect: QRectF) -> None:
+    """QR code carré centré dans la boîte, avec zone de silence de 2 modules."""
+    matrix = qr_matrix(expand_tokens(el.text).strip())
+    side = min(el.w, el.h)
+    box = QRectF(el.x + (el.w - side) / 2, el.y + (el.h - side) / 2, side, side)
+    if el.back_color[3] > 0:
+        p.fillRect(box, qcolor(el.back_color))
+    if matrix is None:
+        # contenu vide : cadre barré, visible seulement dans l'éditeur en pratique
+        pen = QPen(qcolor(el.fill), max(1.0, side / 60))
+        p.setPen(pen)
+        p.setBrush(Qt.BrushStyle.NoBrush)
+        p.drawRect(box)
+        p.drawLine(box.topLeft(), box.bottomRight())
+        return
+    n = len(matrix)
+    quiet = 2
+    module = side / (n + 2 * quiet)
+    path = QPainterPath()
+    ox, oy = box.x() + quiet * module, box.y() + quiet * module
+    for r, row in enumerate(matrix):
+        c = 0
+        while c < n:
+            if row[c]:
+                start = c
+                while c < n and row[c]:
+                    c += 1
+                # +0,02 module de recouvrement : pas de filets clairs à l'antialiasing
+                path.addRect(QRectF(ox + start * module, oy + r * module,
+                                    (c - start) * module + 0.02 * module, module + 0.02 * module))
+            else:
+                c += 1
+    p.save()
+    p.setRenderHint(QPainter.RenderHint.Antialiasing, False)
+    p.fillPath(path, qcolor(el.fill))
+    p.restore()
+
+
+def dynamic_signature(title: Title):
+    """Ce qui change dans le temps pour un titre : None si le titre doit être rendu
+    à chaque image (vidéo, séquence), sinon un tuple comparable (textes affichés et
+    états des minuteurs). Évite de recalculer une image 1080p identique 25 fois par seconde."""
+    sig = []
+    for el in title.elements:
+        if not el.visible:
+            continue
+        if el.type in ("sequence", "video"):
+            return None
+        if el.type == "timer":
+            from .timers import timer_display
+            sig.append(timer_display(el))
+        elif el.type == "text" and "{" in el.text:
+            sig.append(expand_tokens(el.text))
+    return tuple(sig)
 
 
 def paint_title(p: QPainter, title: Title, t: float, resolver: Optional[Resolver]) -> None:

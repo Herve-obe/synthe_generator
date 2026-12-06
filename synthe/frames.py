@@ -55,6 +55,13 @@ class FrameSet:
             self._straight = qimage_bgra(img)
         return self._straight
 
+    def premultiplied_over_black(self) -> np.ndarray:
+        """Image composée sur fond noir, opaque (preview). Le prémultiplié EST la
+        composition sur noir : il suffit de forcer l'alpha."""
+        a = self.premultiplied().copy()
+        a[..., 3] = 255
+        return a
+
     def fill_bgra(self) -> np.ndarray:
         """FILL opaque (alpha forcé à 255)."""
         if self._fill is None:

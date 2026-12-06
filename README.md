@@ -20,6 +20,18 @@ pilotage **Stream Deck**. Python + Qt (PySide6), multiplateforme (Windows, macOS
 | Fenêtre de création principale | Canevas WYSIWYG (même moteur que l'antenne), poignées, aimantation au centre, zones de sécurité 93 % / 90 %, annuler / rétablir |
 | Fenêtre de visu des sorties key et fill | Moniteurs **FILL**, **KEY** et **PROGRAMME** (sur damier), état d'antenne, état des sorties, boutons de transport. Détachable en fenêtre flottante |
 
+## Nouveautés 1.2
+
+| Fonction | Résumé |
+|---|---|
+| Minuteurs | Élément **Minuteur** : compte à rebours, chronomètre, horloge. 4 canaux (A à D) partagés entre titres, couleurs d'alerte et de fin, dépassement négatif, départ automatique au PLAY. F9 / Maj+F9, touches Stream Deck, télécommande web, `/api/timer` |
+| QR code | Élément **QR code** (segno, correction M), contenu modifiable en direct comme un texte |
+| Mires | *Sorties > Mire de contrôle* : barres EBU 100/0/75/0, rampe de KEY 0 à 100 % par pas de 10 %, grille et zones de sécurité, blanc 100 %. Remplacent le programme sur toutes les sorties |
+| Preview (PVW) | Titre en attente sur un écran, un flux NDI `<nom> PVW` ou une sortie SDI DeckLink libre |
+| Import CSV / Excel | Clic droit sur les dossiers : un titre par ligne à partir d'un gabarit (colonnes associées aux noms d'éléments), resynchronisation du dossier avec le fichier |
+| Formulaire web | La télécommande web affiche les champs du titre à l'antenne ou en attente, les minuteurs et les mires |
+| Secours et journal | Copie de secours toutes les 60 s et reprise après plantage ; journal d'exploitation quotidien (PLAY, OUT, textes, minuteurs, mires, erreurs de sortie) dans *Aide > Ouvrir le dossier des journaux* |
+
 ## Installation
 
 ### Windows : installeur (recommandé)
@@ -62,6 +74,7 @@ Si vous préférez garder le logiciel Elgato ou Bitfocus Companion, utilisez l'A
 | NEXT | Titre suivant du dossier | F4 / Page suiv. |
 | FOLDER NEXT | Dossier suivant (son 1er titre passe en attente) | F5 |
 | OUT | Sortie du titre (transition de sortie) | F8 |
+| Minuteur A | Départ / pause ; Maj : remise à zéro | F9 / Maj+F9 |
 
 Les touches Page préc./Page suiv. permettent d'utiliser une télécommande de présentation.
 
@@ -76,7 +89,9 @@ Réglages : *Sorties > Paramètres des sorties et du contrôle* (Ctrl+,).
 - **Format** : 1920x1080, 1280x720, 3840x2160, 1080x1920 (vertical), 720x576... ; 23,976 à 60 i/s.
 - **Écrans FILL / KEY** : chaque sortie occupe un écran entier (sortie GPU vers convertisseur HDMI/SDI, puis entrées fill et key du mélangeur). Régler ces écrans à la résolution et à la cadence du projet.
 - **SDI DeckLink** : mode *keyer externe* (une sortie, la carte sort FILL et KEY sur deux connecteurs, synchrones) ou *deux sorties* (FILL et KEY sur deux sorties DeckLink, synchrones seulement si elles partagent la même référence). Accès par l'API COM du pilote Desktop Video (comtypes), lecture planifiée cadencée par la carte. Modes 576i50, 720p, 1080i/p, 2160p selon le format du projet. Test sans carte : `SYNTHEGEN_DECKLINK_SIMULATION=1`.
-- **NDI** : `<nom>` (BGRA avec alpha non prémultiplié), `<nom> FILL`, `<nom> KEY`.
+- **NDI** : `<nom>` (BGRA avec alpha non prémultiplié), `<nom> FILL`, `<nom> KEY`, et `<nom> PVW` (preview) si activé.
+- **Preview (PVW)** : titre en attente composé sur noir, vers un écran, un flux NDI ou une sortie DeckLink libre (onglet *Preview (PVW)*).
+- **Mires** : *Sorties > Mire de contrôle*, ou `/api/pattern?name=bars|key_ramp|grid|white|off`.
 - **Fill shaped / unshaped** : le réglage du keyer du mélangeur doit correspondre (shaped = prémultiplié ; unshaped = linear / non prémultiplié). KEY : blanc = opaque, noir = transparent.
 
 ## API HTTP (Companion, Stream Deck via requête HTTP, tablette)
@@ -88,6 +103,10 @@ GET|POST /api/play | /api/pause | /api/next | /api/return | /api/folder_next | /
 GET      /api/status                         état JSON (antenne, suivant, dossier, pause)
 GET|POST /api/text?name=NOM&value=Jean%20DUPONT   texte live (target=cue pour le titre suivant)
 GET|POST /api/cue?folder=0&title=2           mise en attente (index à partir de 0)
+GET      /api/fields?target=program|cue      champs modifiables (textes, QR codes) du titre
+GET|POST /api/timer?ch=A&action=toggle       minuteur : start, pause, toggle, reset, restart,
+                                             add&value=60, duration&value=300
+GET|POST /api/pattern?name=bars              mire : bars, key_ramp, grid, white, off
 ```
 
 Bitfocus Companion : module « Generic HTTP », action GET vers `http://<ip>:8765/api/next`, etc.
@@ -100,7 +119,9 @@ L'API n'a pas d'authentification : à n'utiliser que sur un réseau de régie ma
 ## Limites connues (à valider sur site)
 
 - **Synchronisation key/fill par écrans** : les deux fenêtres sont rafraîchies au même moment mais rien ne garantit le verrouillage de phase entre deux sorties GPU, ni avec la référence (genlock / black burst) de la régie. Pour un key/fill SDI synchronisé à l'image près, utiliser la sortie SDI DeckLink (mode keyer externe).
-- **Sortie SDI DeckLink** : développée sans carte (logique validée sur cartes simulées, autotest Windows sans pilote). À valider sur la carte réelle avec le protocole de test, section 12.
+- **Sortie SDI DeckLink** (programme et PVW) : développée sans carte (logique validée sur cartes simulées, autotest Windows sans pilote). À valider sur la carte réelle avec le protocole de test, section 12.
+- **Fonctions 1.2** : validées par tests automatisés et scénario d'interface sous Linux ; lecture des QR codes par téléphone, niveaux des mires au moniteur de forme d'onde et touches de minuteur sur Stream Deck réel à confirmer (protocole, section 13).
+- **Minuteurs** : horloge interne du PC, pas de synchronisation sur un timecode externe.
 - **Performances mesurées** (conteneur Linux sans GPU, 1080p25, titre + MOV ProRes 4444 + séquence TGA, 2 écrans + 3 flux NDI) : médiane 19,7 ms, 95e centile 36,2 ms par image pour un budget de 40 ms. À 50 / 60 i/s (budget 20 / 16,7 ms), tester sur la machine cible avant exploitation.
 - Le son des vidéos n'est pas lu (générateur de caractères).
 - Testé sous Linux (tests automatisés + scénario interface). Non testé ici sous Windows / macOS, ni avec un Stream Deck physique (testé avec le périphérique factice de la bibliothèque).
@@ -120,7 +141,12 @@ synthe/model.py        projet > dossiers > titres > éléments (JSON)
 synthe/media.py        ingest PNG/TGA, séquences, MOV alpha (PyAV), cache
 synthe/renderer.py     moteur de rendu unique (éditeur, vignettes, antenne)
 synthe/frames.py       extraction KEY / FILL (shaped / unshaped / alpha)
-synthe/playout.py      antenne : PLAY/PAUSE/NEXT/RETURN/FOLDER NEXT/OUT, transitions
+synthe/playout.py      antenne : PLAY/PAUSE/NEXT/RETURN/FOLDER NEXT/OUT, transitions, PVW, mires
+synthe/timers.py       canaux de minuteur A à D
+synthe/patterns.py     mires de contrôle
+synthe/datasource.py   import CSV / Excel, resynchronisation
+synthe/autosave.py     sauvegarde de secours, reprise après plantage
+synthe/journal.py      journal d'exploitation et journal technique
 synthe/outputs/        sorties écran plein écran, SDI DeckLink, NDI
 synthe/control/        API HTTP + télécommande web, Stream Deck USB
 synthe/ui/             chutier, fenêtre de création, propriétés, visu sorties, saisie live

@@ -16,6 +16,12 @@ ACTIONS = {
     "folder_next": "FOLDER NEXT",
     "out": "OUT",
     "folder_previous": "FOLDER PREV",
+    # v1.2 : minuteurs (canaux A et B), mire
+    "timer_toggle_a": "MINUT. A (départ/pause)",
+    "timer_reset_a": "MINUT. A (remise à zéro)",
+    "timer_toggle_b": "MINUT. B (départ/pause)",
+    "timer_reset_b": "MINUT. B (remise à zéro)",
+    "pattern_toggle": "MIRE (barres)",
     "none": "(aucune)",
 }
 
@@ -43,6 +49,10 @@ class AppSettings:
     decklink_fill: str = ""             # nom de la sortie DeckLink (FILL, ou les deux en mode keyer)
     decklink_key: str = ""              # nom de la sortie DeckLink KEY (mode two)
     decklink_video_mode: str = "auto"   # code FourCC du mode vidéo (Hi50, Hp25...) ou auto
+    # Sortie preview (PVW) : le titre en attente, pour un écran de contrôle ou une régie
+    pvw_screen: str = ""                # écran recevant le PVW ("" = désactivé)
+    pvw_ndi: bool = False               # flux NDI "<nom> PVW"
+    pvw_decklink: str = ""              # sortie DeckLink dédiée au PVW (fill opaque) ou ""
     # Contrôle
     http_enabled: bool = True
     http_port: int = 8765
@@ -54,14 +64,20 @@ class AppSettings:
     navigate_takes: bool = True         # NEXT/RETURN passent directement à l'antenne
     live_edit: bool = True              # les modifications du titre à l'antenne sont immédiates
     show_safe_areas: bool = True
+    autosave_interval: int = 60         # sauvegarde de secours (s), 0 = désactivée
     last_project: str = ""
 
     @staticmethod
-    def config_path() -> str:
-        base = QStandardPaths.writableLocation(
+    def config_dir() -> str:
+        """Dossier de configuration (SYNTHEGEN_CONFIG_DIR le remplace, pour les tests)."""
+        base = os.environ.get("SYNTHEGEN_CONFIG_DIR") or QStandardPaths.writableLocation(
             QStandardPaths.StandardLocation.AppConfigLocation) or os.path.expanduser("~/.synthegen")
         os.makedirs(base, exist_ok=True)
-        return os.path.join(base, "settings.json")
+        return base
+
+    @classmethod
+    def config_path(cls) -> str:
+        return os.path.join(cls.config_dir(), "settings.json")
 
     @classmethod
     def load(cls) -> "AppSettings":

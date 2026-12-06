@@ -26,7 +26,17 @@ COLORS = {
     "play": (40, 40, 40), "pause": (40, 40, 40), "next": (25, 60, 110),
     "return": (25, 60, 110), "folder_next": (60, 40, 100), "folder_previous": (60, 40, 100),
     "out": (60, 60, 60),
+    "timer_toggle_a": (20, 80, 60), "timer_reset_a": (20, 60, 50),
+    "timer_toggle_b": (20, 80, 60), "timer_reset_b": (20, 60, 50),
+    "pattern_toggle": (60, 60, 60),
 }
+# libellés courts pour les touches (les libellés longs sont pour les menus)
+KEY_LABELS = {
+    "timer_toggle_a": "MINUT. A", "timer_reset_a": "RAZ A",
+    "timer_toggle_b": "MINUT. B", "timer_reset_b": "RAZ B",
+    "pattern_toggle": "MIRE",
+}
+STATE_COLORS = {"normal": (20, 120, 70), "warn": (200, 120, 0), "end": (190, 20, 20)}
 
 
 class StreamDeckControl:
@@ -39,6 +49,7 @@ class StreamDeckControl:
         self.deck = None
         self.status: dict = {}
         self._lock = threading.Lock()
+        self._timer_shown: Dict[int, tuple] = {}
 
     def start(self) -> str:
         decks = DeviceManager().enumerate()
@@ -110,7 +121,36 @@ class StreamDeckControl:
                     color = (200, 130, 0)
                 elif action in ("folder_next", "folder_previous"):
                     sub = st.get("folder") or ""
-                self.deck.set_key_image(key, self._key_image(ACTIONS.get(action, action), color, sub))
+                elif action == "pattern_toggle" and st.get("pattern"):
+                    color = (190, 20, 20)
+                elif action.startswith("timer_"):
+                    self._timer_shown.pop(key, None)
+                    self._draw_timer(key, action, st.get("timers") or {})
+                    continue
+                self.deck.set_key_image(key, self._key_image(
+                    KEY_LABELS.get(action, ACTIONS.get(action, action)), color, sub))
+
+    def _draw_timer(self, key: int, action: str, timers: dict):
+        ch = timers.get(action[-1].upper()) or {}
+        disp, state, running = ch.get("display", ""), ch.get("state", "normal"), ch.get("running")
+        shown = (disp, state, running)
+        if self._timer_shown.get(key) == shown:
+            return
+        self._timer_shown[key] = shown
+        color = STATE_COLORS.get(state, (20, 120, 70)) if running else (40, 40, 40)
+        if action.startswith("timer_reset"):
+            color = (20, 60, 50)
+        sub = disp + ("" if running else " II")
+        self.deck.set_key_image(key, self._key_image(KEY_LABELS.get(action, action), color, sub))
+
+    def refresh_timers(self, timers: dict):
+        """Mise à jour légère, chaque seconde : seules les touches de minuteur sont redessinées."""
+        if self.deck is None:
+            return
+        with self._lock:
+            for key, action in self.key_map.items():
+                if action.startswith("timer_") and key < self.deck.key_count():
+                    self._draw_timer(key, action, timers)
 
     def close(self):
         if self.deck:

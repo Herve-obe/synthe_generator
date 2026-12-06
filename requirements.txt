@@ -11,3 +11,6 @@ cyndilib>=0.1.4
 streamdeck>=0.9.5
 # Cartes Blackmagic DeckLink (SDI KEY/FILL) : API COM du pilote Desktop Video
 comtypes>=1.4; sys_platform == "win32"
+# v1.2 : QR codes (pur Python) et import Excel .xlsx
+segno>=1.6
+openpyxl>=3.1

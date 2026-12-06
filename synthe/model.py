@@ -24,7 +24,21 @@ ELEMENT_TYPES = (
     "image",     # image fixe PNG / TGA (alpha)
     "sequence",  # séquence d'images TGA / PNG
     "video",     # vidéo .MOV avec alpha (ProRes 4444, Animation, PNG...)
+    "timer",     # minuteur : compte à rebours, chronomètre ou horloge (v1.2)
+    "qrcode",    # QR code généré à partir du texte (v1.2)
 )
+
+# Éléments qui se dessinent comme du texte (police, alignement, contour, ombre)
+TEXT_LIKE_TYPES = ("text", "timer")
+
+TIMER_MODES = ("countdown", "countup", "clock")
+TIMER_MODE_LABELS = {
+    "countdown": "Compte à rebours",
+    "countup": "Chronomètre",
+    "clock": "Horloge",
+}
+TIMER_FORMATS = ("auto", "mm:ss", "hh:mm:ss", "ss")
+TIMER_CHANNELS = ("A", "B", "C", "D")
 
 MEDIA_TYPES = ("image", "sequence", "video")
 SHAPE_TYPES = ("rect", "ellipse", "line", "triangle")
@@ -87,6 +101,18 @@ class Element:
     fit: str = "contain"     # stretch | contain | cover
     loop: bool = True
     fps: float = 25.0        # cadence des séquences d'images
+    # Minuteur (type "timer")
+    timer_mode: str = "countdown"     # countdown | countup | clock
+    timer_duration: float = 300.0     # durée du compte à rebours (s)
+    timer_format: str = "auto"        # auto | mm:ss | hh:mm:ss | ss
+    timer_channel: str = "A"          # canal partagé A à D (pilotage commun)
+    timer_warn: float = 60.0          # seuil d'alerte (s restantes, 0 = aucun)
+    warn_color: List[int] = field(default_factory=lambda: [255, 170, 0, 255])
+    end_color: List[int] = field(default_factory=lambda: [230, 30, 30, 255])
+    timer_overrun: bool = True        # affiche le dépassement (-00:12) après zéro
+    timer_autostart: bool = False     # remise à zéro + départ au PLAY du titre
+    # QR code (type "qrcode") : contenu dans "text", modules en "fill"
+    back_color: List[int] = field(default_factory=lambda: [255, 255, 255, 255])
 
     @classmethod
     def from_dict(cls, data: dict) -> "Element":
@@ -118,6 +144,8 @@ def default_name(etype: str) -> str:
         "image": "Image",
         "sequence": "Séquence",
         "video": "Vidéo",
+        "timer": "Minuteur",
+        "qrcode": "QR code",
     }.get(etype, etype)
 
 
@@ -200,9 +228,19 @@ class Title:
                 continue
             if e.type in ("sequence", "video"):
                 return True
-            if e.type == "text" and ("{HEURE}" in e.text or "{DATE}" in e.text):
+            if e.type == "text" and ("{HEURE}" in e.text or "{HM}" in e.text
+                                     or "{DATE}" in e.text):
+                return True
+            if e.type == "timer":
                 return True
         return False
+
+    def timer_elements(self) -> List[Element]:
+        return [e for e in self.elements if e.type == "timer"]
+
+    def field_elements(self) -> List[Element]:
+        """Éléments remplissables en direct : textes et QR codes."""
+        return [e for e in self.elements if e.type in ("text", "qrcode")]
 
 
 @dataclass
@@ -211,6 +249,9 @@ class Folder:
     name: str = "Dossier"
     id: str = field(default_factory=new_id)
     titles: List[Title] = field(default_factory=list)
+    # Source de données (import CSV / Excel) pour resynchroniser le dossier :
+    # {"path", "sheet", "template", "mapping", "name_column"}
+    source: dict = field(default_factory=dict)
 
     @classmethod
     def from_dict(cls, data: dict) -> "Folder":
@@ -218,11 +259,15 @@ class Folder:
             name=data.get("name", "Dossier"),
             id=data.get("id") or new_id(),
             titles=[Title.from_dict(t) for t in data.get("titles", [])],
+            source=dict(data.get("source") or {}),
         )
 
     def to_dict(self) -> dict:
-        return {"name": self.name, "id": self.id,
-                "titles": [t.to_dict() for t in self.titles]}
+        d = {"name": self.name, "id": self.id,
+             "titles": [t.to_dict() for t in self.titles]}
+        if self.source:
+            d["source"] = copy.deepcopy(self.source)
+        return d
 
 
 @dataclass

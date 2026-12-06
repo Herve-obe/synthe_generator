@@ -59,7 +59,11 @@ def main(argv=None) -> int:
     app.setStyle("Fusion")
     app.setPalette(dark_palette())
 
+    from . import __version__, journal
+    from .autosave import AutoSaver
     from .ui.main_window import MainWindow  # import après QApplication
+    journal.setup_logging()
+    journal.event("SESSION", f"démarrage {APP_NAME} {__version__}")
     settings = AppSettings.load()
     project = None
     if args.project:
@@ -67,9 +71,45 @@ def main(argv=None) -> int:
             project = Project.load(args.project)
         except Exception as exc:
             print(f"Impossible d'ouvrir {args.project} : {exc}", file=sys.stderr)
-    win = MainWindow(settings, project)
+    saver = AutoSaver()
+    recovered = _offer_recovery(saver)
+    if recovered is not None:
+        project = recovered
+    saver.begin()
+    win = MainWindow(settings, project, autosaver=saver)
+    if recovered is not None:
+        win.doc.set_modified(True)
     win.show()
     return app.exec()
+
+
+def _offer_recovery(saver):
+    """Session précédente mal terminée : proposer la sauvegarde de secours."""
+    from PySide6.QtWidgets import QMessageBox
+    from . import journal
+    rec = saver.pending_recovery()
+    if rec is None:
+        return None
+    journal.event("SESSION", f"session du {rec.crashed_at} mal terminée, secours du {rec.saved_at}")
+    where = rec.original_path or "projet jamais enregistré"
+    r = QMessageBox.question(
+        None, "Reprise après incident",
+        f"{APP_NAME} ne s'est pas fermé normalement (session ouverte le {rec.crashed_at}).\n\n"
+        f"Une sauvegarde de secours du projet « {rec.name} » existe ({rec.saved_at}).\n"
+        f"Fichier d'origine : {where}\n\n"
+        "Restaurer cette sauvegarde ? (le fichier d'origine n'est pas modifié tant que vous "
+        "n'enregistrez pas)",
+        QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
+    if r != QMessageBox.StandardButton.Yes:
+        saver.discard()
+        return None
+    try:
+        p = saver.load(rec)
+        journal.event("SESSION", "sauvegarde de secours restaurée")
+        return p
+    except Exception as exc:  # noqa: BLE001
+        QMessageBox.warning(None, "Restauration impossible", str(exc))
+        return None
 
 
 def selftest(report_path: str) -> int:
@@ -192,7 +232,30 @@ def selftest(report_path: str) -> int:
         return f"{len(devs)} sortie(s) : " + ", ".join(
             f"{d.name}{' [keyer externe]' if d.external_keying else ''}" for d in devs)
 
-    for name, fn in (("Rendu", render), ("Images", images), ("Vidéo", video),
+    def v12():
+        from .datasource import read_table
+        from .model import Element, Title
+        from .patterns import PATTERNS, render_pattern
+        from .renderer import qr_matrix, render_title
+        m = qr_matrix("https://example.com")
+        assert m is not None and len(m) >= 21, "segno absent"
+        t = Title(elements=[Element(type="timer", timer_duration=90, w=300, h=100),
+                            Element(type="qrcode", text="selftest", x=400, w=200, h=200)])
+        img = render_title(t, 640, 360)
+        assert img.pixelColor(500, 100).alpha() == 255
+        for name in PATTERNS:
+            render_pattern(name, 320, 180)
+        import openpyxl
+        wb = openpyxl.Workbook()
+        wb.active.append(["NOM", "FONCTION"])
+        wb.active.append(["Marie", "DG"])
+        path = os.path.join(tmp, "t.xlsx")
+        wb.save(path)
+        headers, rows = read_table(path)
+        assert headers == ["NOM", "FONCTION"] and rows == [["Marie", "DG"]], (headers, rows)
+        return f"QR code {len(m)}x{len(m)}, minuteur, {len(PATTERNS)} mires, lecture Excel"
+
+    for name, fn in (("Rendu", render), ("Images", images), ("Vidéo", video), ("v1.2", v12),
                      ("NDI", ndi), ("Stream Deck", streamdeck), ("COM", com),
                      ("DeckLink (simulation)", decklink_sim), ("DeckLink (pilote)", decklink)):
         check(name, fn)

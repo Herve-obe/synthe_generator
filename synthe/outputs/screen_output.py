@@ -28,7 +28,7 @@ class ScreenOutput(QWidget):
     def __init__(self, kind: str, screen_name: str):
         super().__init__(None, Qt.WindowType.FramelessWindowHint | Qt.WindowType.Tool
                          | Qt.WindowType.WindowStaysOnTopHint)
-        assert kind in ("fill", "key")
+        assert kind in ("fill", "key", "pvw")
         self.kind = kind
         self.screen_name = screen_name
         self.setWindowTitle(f"Sortie {kind.upper()}")
@@ -52,7 +52,10 @@ class ScreenOutput(QWidget):
         if frameset.serial == self._serial:
             return
         self._serial = frameset.serial
-        arr = frameset.fill_bgra() if self.kind == "fill" else frameset.key_bgra()
+        if self.kind == "pvw":
+            arr = frameset.premultiplied_over_black()   # preview : titre sur fond noir
+        else:
+            arr = frameset.fill_bgra() if self.kind == "fill" else frameset.key_bgra()
         self._image = bgra_to_qimage(arr)
         self.update()
 

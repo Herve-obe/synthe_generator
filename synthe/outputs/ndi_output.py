@@ -73,6 +73,8 @@ class NdiOutput:
             if self.mode in ("keyfill", "both"):
                 self._senders.append(("fill", self._make_sender(f"{self.name} FILL")))
                 self._senders.append(("key", self._make_sender(f"{self.name} KEY")))
+            if self.mode == "pvw":   # preview : image opaque composée sur noir
+                self._senders.append(("pvw", self._make_sender(f"{self.name} PVW")))
         except Exception as exc:
             self.error = f"Création des flux NDI impossible : {exc}"
             self._ready.set()
@@ -90,6 +92,8 @@ class NdiOutput:
                     data = fs.straight_bgra()
                 elif kind == "fill":
                     data = fs.fill_bgra()
+                elif kind == "pvw":
+                    data = fs.premultiplied_over_black()
                 else:
                     data = fs.key_bgra()
                 try:
@@ -123,6 +127,8 @@ class NdiOutput:
             names.append(self.name)
         if self.mode in ("keyfill", "both"):
             names += [f"{self.name} FILL", f"{self.name} KEY"]
+        if self.mode == "pvw":
+            names.append(f"{self.name} PVW")
         return names
 
     def close(self):

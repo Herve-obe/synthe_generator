@@ -134,7 +134,9 @@ class OutputMonitor(QWidget):
         self.lbl_next.setText(f"<b>{st.get('cued') or '-'}</b>")
         self.lbl_folder.setText(st.get("folder") or "-")
         self.lbl_outputs.setText(outputs_text)
-        if st.get("on_air"):
+        if st.get("pattern"):
+            txt, col = "MIRE ACTIVE", "#8a1a8a"
+        elif st.get("on_air"):
             txt, col = ("EN PAUSE" if st.get("paused") else "À L'ANTENNE"), (
                 "#c77800" if st.get("paused") else "#c4161c")
         else:

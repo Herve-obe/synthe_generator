@@ -11,14 +11,15 @@ from PySide6.QtWidgets import (QCheckBox, QComboBox, QDoubleSpinBox, QFileDialog
                                QScrollArea, QSpinBox, QVBoxLayout, QWidget)
 
 from ..media import find_sequence, probe_video
-from ..model import TRANSITION_LABELS, TRANSITIONS, default_name
+from ..model import (TIMER_CHANNELS, TIMER_MODE_LABELS, TRANSITION_LABELS, TRANSITIONS,
+                     default_name)
 from .document import Document
 from .widgets import ColorEditor
 
 TYPE_LABELS = {
     "text": "Texte", "rect": "Rectangle", "ellipse": "Ellipse / cercle", "line": "Ligne",
     "triangle": "Triangle", "image": "Image (PNG/TGA)", "sequence": "Séquence d'images",
-    "video": "Vidéo (MOV alpha)",
+    "video": "Vidéo (MOV alpha)", "timer": "Minuteur", "qrcode": "QR code",
 }
 
 
@@ -104,7 +105,8 @@ class ElementPanel(QScrollArea):
             # Le texte ne diffère que s'il a été modifié ailleurs (saisie live, API) :
             # on le met à jour même si le champ a le focus, en conservant le curseur.
             el = self.doc.selected()
-            if el is not None and el.type == "text" and self._text_edit.toPlainText() != el.text:
+            if (el is not None and el.type in ("text", "qrcode")
+                    and self._text_edit.toPlainText() != el.text):
                 pos = self._text_edit.textCursor().position()
                 self._text_edit.blockSignals(True)
                 self._text_edit.setPlainText(el.text)
@@ -145,16 +147,60 @@ class ElementPanel(QScrollArea):
         gen.addRow("Nom", name)
         lay.addLayout(gen)
 
-        # ---- texte
-        if el.type == "text":
-            box = QGroupBox("Texte")
+        # ---- minuteur
+        if el.type == "timer":
+            box = QGroupBox("Minuteur")
+            f = QFormLayout(box)
+            self._bind_combo(f, "Mode", el, "timer_mode", list(TIMER_MODE_LABELS.items()))
+            self._bind_combo(f, "Canal", el, "timer_channel",
+                             [(c, f"{c} (piloté par MINUT. {c}, API ch={c})") for c in TIMER_CHANNELS])
+            dur = _spin(1, 359999, 0, 30, " s")
+            dur.setToolTip("Durée du compte à rebours en secondes (300 s = 5 min)")
+            self._bind_spin(f, "Durée", el, "timer_duration", dur)
+            self._bind_combo(f, "Format", el, "timer_format",
+                             [("auto", "Automatique (mm:ss, hh:mm:ss au-delà d'1 h)"),
+                              ("mm:ss", "mm:ss (horloge : HH:MM)"), ("hh:mm:ss", "hh:mm:ss"),
+                              ("ss", "secondes seules")])
+            self._bind_spin(f, "Alerte à", el, "timer_warn", _spin(0, 3600, 0, 10, " s restantes"))
+            self._bind_color(f, "Couleur alerte", el, "warn_color")
+            self._bind_color(f, "Couleur fin", el, "end_color")
+            self._bind_check(f, "Afficher le dépassement (-00:12)", el, "timer_overrun")
+            self._bind_check(f, "Départ automatique au PLAY", el, "timer_autostart")
+            hint = QLabel("Pilotage : touches Stream Deck MINUT. A/B, télécommande web, "
+                          "menu Antenne > Minuteurs, ou /api/timer?ch=A&action=toggle.")
+            hint.setWordWrap(True)
+            f.addRow(hint)
+            lay.addWidget(box)
+
+        # ---- QR code
+        if el.type == "qrcode":
+            box = QGroupBox("QR code")
             f = QFormLayout(box)
             te = QPlainTextEdit(el.text)
-            te.setFixedHeight(70)
-            te.setToolTip("Champs dynamiques : {HEURE}, {HM}, {DATE}")
+            te.setFixedHeight(60)
+            te.setToolTip("Adresse web, texte, Wi-Fi (WIFI:T:WPA;S:reseau;P:motdepasse;;)...")
             te.textChanged.connect(lambda: self._edit(el, "text", te.toPlainText()))
             self._text_edit = te
-            f.addRow(te)
+            f.addRow("Contenu", te)
+            self._bind_color(f, "Modules", el, "fill")
+            self._bind_color(f, "Fond", el, "back_color")
+            hint = QLabel("Correction d'erreur M (15 %), marge de 2 modules. Garder un fort "
+                          "contraste (modules foncés sur fond clair) pour la lecture par téléphone.")
+            hint.setWordWrap(True)
+            f.addRow(hint)
+            lay.addWidget(box)
+
+        # ---- texte
+        if el.type in ("text", "timer"):
+            box = QGroupBox("Texte" if el.type == "text" else "Apparence")
+            f = QFormLayout(box)
+            if el.type == "text":
+                te = QPlainTextEdit(el.text)
+                te.setFixedHeight(70)
+                te.setToolTip("Champs dynamiques : {HEURE}, {HM}, {DATE}")
+                te.textChanged.connect(lambda: self._edit(el, "text", te.toPlainText()))
+                self._text_edit = te
+                f.addRow(te)
             font = QFontComboBox()
             font.setCurrentFont(QFont(el.font_family))
             font.currentFontChanged.connect(lambda fo: self._edit(el, "font_family", fo.family()))

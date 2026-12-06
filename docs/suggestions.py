@@ -81,7 +81,12 @@ def story(version):
         ["Pas de texte défilant (crawl / roll)", "Pas de générique ni de bandeau défilant", "Vidéo pré-calculée"],
         ["Annuler / rétablir limité au contenu des titres", "Suppression de titre ou de dossier non annulable",
          "Confirmation demandée avant suppression ; enregistrer souvent"],
-        ["Pas de sauvegarde automatique", "Perte possible des modifications non enregistrées", "Ctrl+S régulier"],
+        ["Fonctions 1.2 (minuteurs, QR code, mires, PVW, import, secours) testées sans matériel de régie",
+         "Lecture des QR codes, niveaux des mires et sortie SDI PVW à confirmer sur site", "Protocole de test, section 13"],
+        ["Minuteurs sur l'horloge interne du PC", "Pas de synchronisation sur un timecode ou une horloge de régie",
+         "Caler le départ à la main ; contrôler l'écart en répétition (test R5)"],
+        ["Preview (PVW) en image fixe", "Les vidéos et séquences du titre en attente ne sont pas jouées en PVW",
+         "Suffisant pour valider contenu et position"],
         ["Son des vidéos non lu", "Pas d'audio dans les synthés", "Audio séparé sur la console"],
         ["Rendu sur processeur (pas d'accélération graphique)", "Marge réduite à 50 / 60 i/s avec des médias lourds",
          "Limiter les flux NDI, alléger les médias"],
@@ -94,7 +99,7 @@ def story(version):
          "Synthés sans keyer libre au mélangeur, ou en bout de chaîne.", "M"),
         (2, "Réglages de référence et de profil", "Choix du profil de la carte et calage de phase de la référence depuis SynthéGen.",
          "Mise en service sans passer par Desktop Video Setup.", "M"),
-        (3, "Sortie preview (PVW)", "Troisième sortie montrant le titre en attente, pour un moniteur de prévisualisation régie.",
+        (3, "Sortie preview (PVW) : réalisé en 1.2", "Troisième sortie montrant le titre en attente, pour un moniteur de prévisualisation régie.",
          "Le réalisateur voit le prochain synthé avant le PLAY.", "M"),
         (4, "Plusieurs couches d'antenne", "Couches indépendantes (habillage permanent, bandeaux, plein écran) avec PLAY / OUT séparés.",
          "Habillage permanent + bandeaux sans dupliquer les éléments.", "E"),
@@ -117,12 +122,12 @@ def story(version):
     s.append(ideas("A", [
         (1, "Animations par élément", "Entrée décalée de chaque élément (fondu, glissé, échelle) avec délai.", "Bandeaux plus dynamiques sans vidéo pré-calculée.", "M"),
         (2, "Texte défilant (crawl / roll)", "Bandeau défilant horizontal et générique vertical, vitesse réglable.", "Informations pratiques, remerciements, générique.", "M"),
-        (3, "Compte à rebours et chronomètre", "Champs {DECOMPTE} et {CHRONO} pilotables (démarrer, arrêter, remettre à zéro).", "Temps de parole, reprise après une pause.", "F"),
+        (3, "Compte à rebours et chronomètre : réalisé en 1.2", "Élément minuteur sur 4 canaux pilotables (démarrer, arrêter, remettre à zéro, ajouter du temps).", "Temps de parole, reprise après une pause.", "F"),
         (4, "Transitions supplémentaires", "Volet (wipe), zoom, transitions personnalisées par vidéo alpha.", "Plus de choix d'habillage.", "M"),
     ]))
     s += H2("3.4 Données et préparation")
     s.append(ideas("D", [
-        (1, "Import d'une liste d'intervenants", "Fichier CSV ou Excel (nom, fonction) transformé en bandeaux à partir d'un gabarit.",
+        (1, "Import d'une liste d'intervenants : réalisé en 1.2", "Fichier CSV ou Excel (nom, fonction) transformé en bandeaux à partir d'un gabarit.",
          "Préparation de dizaines de bandeaux en une opération.", "F"),
         (2, "Données externes en direct", "Lier des champs à une feuille de calcul en ligne ou à un fichier JSON surveillé.", "Résultats, scores, votes mis à jour sans saisie.", "M"),
         (3, "Conducteur", "Liste ordonnée de passages avec horaires et notes, pilotée par NEXT.", "Suivi de la conduite de l'événement.", "M"),
@@ -139,10 +144,10 @@ def story(version):
     ]))
     s += H2("3.6 Fiabilité et confort")
     s.append(ideas("F", [
-        (1, "Sauvegarde automatique et récupération", "Sauvegarde toutes les N minutes, proposition de récupération après un arrêt brutal.", "Aucune perte de préparation.", "F"),
+        (1, "Sauvegarde automatique et récupération : réalisé en 1.2", "Sauvegarde toutes les N minutes, proposition de récupération après un arrêt brutal.", "Aucune perte de préparation.", "F"),
         (2, "Mode exploitation verrouillé", "Interface d'antenne seule, création bloquée pendant le direct.", "Supprime les manipulations accidentelles.", "F"),
         (3, "Annuler pour le chutier", "Annuler suppression, déplacement, renommage de titres et dossiers.", "Sécurité en préparation.", "M"),
-        (4, "Journal d'antenne", "Historique horodaté des PLAY / OUT (export CSV).", "Traçabilité, conformité aux demandes du client.", "F"),
+        (4, "Journal d'antenne : réalisé en 1.2", "Historique horodaté des PLAY / OUT, textes, minuteurs (fichier texte à tabulations, ouvrable dans un tableur).", "Traçabilité, conformité aux demandes du client.", "F"),
         (5, "Médias manquants", "Liste des médias introuvables à l'ouverture avec relink.", "Diagnostic immédiat en arrivant en régie.", "F"),
     ]))
     s += H2("3.7 Performances, distribution, divers")

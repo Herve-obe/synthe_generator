@@ -10,6 +10,8 @@ from PySide6.QtWidgets import (QDockWidget, QFileDialog, QLabel, QMainWindow, QM
                                QTabWidget, QToolBar, QVBoxLayout, QWidget)
 
 from .. import APP_NAME, __version__
+from .. import journal
+from ..autosave import AutoSaver
 from ..control.http_api import CommandBridge, HttpControl, connect_bridge
 from ..control.streamdeck_control import StreamDeckControl
 from ..media import StaticMediaResolver
@@ -17,6 +19,7 @@ from ..model import Project, demo_project
 from ..outputs.decklink_output import DeckLinkOutput
 from ..outputs.ndi_output import NdiOutput
 from ..outputs.screen_output import ScreenOutput
+from ..patterns import PATTERNS
 from ..playout import Playout
 from ..settings import AppSettings
 from .bin_panel import BinPanel
@@ -32,7 +35,8 @@ FILE_FILTER = "Projet SynthéGen (*.synthe);;JSON (*.json)"
 
 
 class MainWindow(QMainWindow):
-    def __init__(self, settings: AppSettings, project: Project = None):
+    def __init__(self, settings: AppSettings, project: Project = None,
+                 autosaver: AutoSaver = None):
         super().__init__()
         self.settings = settings
         project = project or self._initial_project()
@@ -45,7 +49,9 @@ class MainWindow(QMainWindow):
         self.streamdeck = None
         self.ndi = None
         self.decklink = None
+        self.pvw_outputs = []
         self.screens = {}
+        self.autosaver = autosaver
         self.control_status = {"http": "désactivée", "streamdeck": "désactivé"}
 
         self.resize(1600, 980)
@@ -100,6 +106,14 @@ class MainWindow(QMainWindow):
         self._status_timer = QTimer(self)
         self._status_timer.timeout.connect(self._refresh_outputs_status)
         self._status_timer.start(1000)
+        # sauvegarde de secours : seulement si le projet a changé depuis la dernière
+        self._autosave_dirty = False
+        for sig in (self.doc.title_changed, self.doc.structure_changed):
+            sig.connect(self._mark_autosave)
+        self.doc.modified_changed.connect(lambda m: m and self._mark_autosave())
+        self._autosave_timer = QTimer(self)
+        self._autosave_timer.timeout.connect(self.autosave)
+        self._apply_autosave_interval()
         self.status_lbl = QLabel()
         self.statusBar().addPermanentWidget(self.status_lbl)
 
@@ -147,7 +161,11 @@ class MainWindow(QMainWindow):
                                  ("rect", "Rectangle", "Glisser pour dessiner (Maj = carré)"),
                                  ("ellipse", "Ellipse", "Ellipse ou cercle : glisser pour dessiner (Maj = cercle)"),
                                  ("line", "Ligne", "Glisser pour tracer (Maj = horizontale/verticale)"),
-                                 ("triangle", "Triangle", "Glisser pour dessiner")):
+                                 ("triangle", "Triangle", "Glisser pour dessiner"),
+                                 ("timer", "Minuteur", "Compte à rebours, chronomètre ou horloge "
+                                                       "(cliquer pour placer)"),
+                                 ("qrcode", "QR code", "QR code généré à partir d'un texte ou d'une "
+                                                       "adresse (cliquer pour placer)")):
             a = QAction(label, self)
             a.setToolTip(tip)
             a.setCheckable(True)
@@ -215,8 +233,29 @@ class MainWindow(QMainWindow):
         m.addSeparator()
         m.addAction("Tout effacer (cut)", lambda: self.playout.execute("clear"), QKeySequence("Shift+F8"))
 
+        m.addSeparator()
+        tm = m.addMenu("Minuteurs")
+        for ch in ("A", "B", "C", "D"):
+            for act, label, key in (("toggle", "départ / pause", "F9" if ch == "A" else ""),
+                                    ("reset", "remise à zéro", "Shift+F9" if ch == "A" else "")):
+                a = tm.addAction(f"Minuteur {ch} : {label}",
+                                 lambda a=act, c=ch: self.playout.timer_command(a, c))
+                if key:
+                    a.setShortcut(QKeySequence(key))
+                    a.setShortcutContext(Qt.ShortcutContext.ApplicationShortcut)
+            tm.addSeparator()
+
         m = mb.addMenu("&Sorties")
         m.addAction("Paramètres des sorties et du contrôle...", self.open_settings, QKeySequence("Ctrl+,"))
+        pm = m.addMenu("Mire de contrôle")
+        self.pattern_actions = {}
+        group = QActionGroup(self)
+        for key, label in [(None, "Aucune (programme)")] + list(PATTERNS.items()):
+            a = pm.addAction(label, lambda k=key: self.playout.set_pattern(k))
+            a.setCheckable(True)
+            a.setChecked(key is None)
+            group.addAction(a)
+            self.pattern_actions[key] = a
         m.addAction("Relancer les sorties", self.apply_outputs)
         m.addAction("Relancer le contrôle (HTTP / Stream Deck)", self.apply_controls)
 
@@ -227,6 +266,7 @@ class MainWindow(QMainWindow):
         m.addAction("Détacher la visu des sorties", lambda: self.dock_mon.setFloating(True))
 
         m = mb.addMenu("&Aide")
+        m.addAction("Ouvrir le dossier des journaux", self._open_logs)
         m.addAction("À propos", self._about)
 
     def _build_shortcuts(self):
@@ -238,6 +278,16 @@ class MainWindow(QMainWindow):
 
     # ================================================================ sorties
     def _close_outputs(self):
+        for out in self.pvw_outputs:
+            if out in self.playout.preview_sinks:
+                self.playout.preview_sinks.remove(out)
+            try:
+                out.close()
+                if isinstance(out, QWidget):
+                    out.deleteLater()
+            except Exception:  # noqa: BLE001
+                pass
+        self.pvw_outputs = []
         for attr in ("ndi", "decklink"):
             out = getattr(self, attr)
             if out in self.playout.sinks:
@@ -280,7 +330,33 @@ class MainWindow(QMainWindow):
                 self.playout.sinks.append(self.decklink)
             except Exception as exc:
                 errors.append(f"SDI DeckLink : {exc}")
+        # ---- preview (PVW) : titre en attente
+        if s.pvw_screen:
+            try:
+                w = ScreenOutput("pvw", s.pvw_screen)
+                self.pvw_outputs.append(w)
+            except Exception as exc:
+                errors.append(f"Écran PVW : {exc}")
+        if s.pvw_ndi:
+            try:
+                self.pvw_outputs.append(NdiOutput(s.ndi_name, "pvw", p.width, p.height, p.fps))
+            except Exception as exc:
+                errors.append(f"NDI PVW : {exc}")
+        if s.pvw_decklink:
+            used = {s.decklink_fill, s.decklink_key} if s.decklink_enabled else set()
+            if s.pvw_decklink in used:
+                errors.append("SDI PVW : sortie déjà utilisée par le programme")
+            else:
+                try:
+                    self.pvw_outputs.append(DeckLinkOutput("fill", s.pvw_decklink, "",
+                                                           s.decklink_video_mode, p.width,
+                                                           p.height, p.fps))
+                except Exception as exc:
+                    errors.append(f"SDI PVW : {exc}")
+        self.playout.preview_sinks.extend(self.pvw_outputs)
         self.playout.mark_dirty()
+        for e in errors:
+            journal.event("ERREUR", e)
         if errors:
             self.statusBar().showMessage(" | ".join(errors), 15000)
         self._refresh_outputs_status()
@@ -297,7 +373,8 @@ class MainWindow(QMainWindow):
         if s.http_enabled:
             host = "0.0.0.0" if s.http_lan else "127.0.0.1"
             try:
-                self.http = HttpControl(self.bridge, lambda: dict(self.playout.status), host, s.http_port)
+                self.http = HttpControl(self.bridge, self.playout.live_status, host, s.http_port,
+                                        fields_provider=self.playout.fields)
                 self.http.start()
                 self.control_status["http"] = f"port {s.http_port}"
             except Exception as exc:
@@ -328,10 +405,25 @@ class MainWindow(QMainWindow):
             parts.append(self.decklink.outputs_text())
         elif self.settings.decklink_enabled:
             parts.append("SDI : en défaut (voir Sorties > Relancer les sorties)")
+        if self.pvw_outputs:
+            names = []
+            for o in self.pvw_outputs:
+                if isinstance(o, ScreenOutput):
+                    names.append(f"écran {o.screen_name}")
+                elif isinstance(o, NdiOutput):
+                    names.append(f"NDI {o.name} PVW")
+                else:
+                    names.append(f"SDI {o.fill_info.name}")
+            parts.append("PVW : " + ", ".join(names))
         return " | ".join(parts)
 
     def _refresh_outputs_status(self):
         self.monitor.show_status(self.playout.status, self._outputs_text())
+        if self.streamdeck:
+            try:
+                self.streamdeck.refresh_timers(self.playout.timer_status())
+            except Exception:  # noqa: BLE001
+                pass
         p = self.doc.project
         self.status_lbl.setText(
             f"{p.width}x{p.height} @ {p.fps:g} i/s  |  Fill {'shaped' if self.settings.shaped_fill else 'unshaped'}"
@@ -348,8 +440,11 @@ class MainWindow(QMainWindow):
             self.doc.set_current_title(st["cued_id"])
         elif not st["cued_id"]:
             self.doc.set_current_title(None)
+        a = self.pattern_actions.get(st.get("pattern"))
+        if a is not None and not a.isChecked():
+            a.setChecked(True)
         if self.streamdeck:
-            self.streamdeck.refresh(st)
+            self.streamdeck.refresh(dict(st, timers=self.playout.timer_status()))
         self._refresh_outputs_status()
 
     def _take_id(self, title_id: str):
@@ -371,6 +466,20 @@ class MainWindow(QMainWindow):
                                  int(params.get("title", 0)))
             except ValueError:
                 pass
+            return
+        if action == "timer":
+            value = params.get("value")
+            try:
+                value = float(value) if value not in (None, "") else None
+            except ValueError:
+                value = None
+            if not self.playout.timer_command(params.get("action", "toggle"),
+                                              params.get("ch", "A"), value):
+                self.statusBar().showMessage("API : commande de minuteur invalide", 5000)
+            return
+        if action == "pattern":
+            name = params.get("name", "off")
+            self.playout.set_pattern(None if name in ("", "off", "none") else name)
             return
         self.playout.execute(action)
 
@@ -461,7 +570,36 @@ class MainWindow(QMainWindow):
                 self.bin.reload()
             self.apply_outputs()
             self.apply_controls()
+            self._apply_autosave_interval()
             self.canvas.update()
+
+    # ================================================================ secours et journaux
+    def _mark_autosave(self, *_):
+        self._autosave_dirty = True
+
+    def _apply_autosave_interval(self):
+        sec = int(self.settings.autosave_interval or 0)
+        if sec > 0 and self.autosaver is not None:
+            self._autosave_timer.start(sec * 1000)
+        else:
+            self._autosave_timer.stop()
+
+    def autosave(self) -> bool:
+        if self.autosaver is None or not self._autosave_dirty:
+            return False
+        try:
+            self.autosaver.save(self.doc.project)
+            self._autosave_dirty = False
+            return True
+        except Exception as exc:  # noqa: BLE001
+            journal.log.warning("sauvegarde de secours impossible : %s", exc)
+            self.statusBar().showMessage(f"Sauvegarde de secours impossible : {exc}", 8000)
+            return False
+
+    def _open_logs(self):
+        from PySide6.QtCore import QUrl
+        from PySide6.QtGui import QDesktopServices
+        QDesktopServices.openUrl(QUrl.fromLocalFile(journal.logs_dir()))
 
     def _about(self):
         QMessageBox.about(self, APP_NAME,
@@ -469,6 +607,7 @@ class MainWindow(QMainWindow):
                           "(écrans, NDI), ingest PNG/TGA/séquences/MOV alpha, pilotage Stream Deck et HTTP.<br><br>"
                           "Raccourcis : F1 PLAY, F2 PAUSE, F3 RETURN, F4 NEXT, F5 FOLDER NEXT, F8 OUT, "
                           "PageUp/PageDown = RETURN/NEXT.<br>"
+                          "F9 / Maj+F9 : minuteur A départ-pause / remise à zéro.<br>"
                           "Champs dynamiques dans les textes : {HEURE}, {HM}, {DATE}.")
 
     # ================================================================ fermeture
@@ -489,10 +628,14 @@ class MainWindow(QMainWindow):
         qs.setValue("state", self.saveState())
         self.playout.stop()
         self.playout.clear()
+        self.playout.flush_journal(force=True)
         self._close_outputs()
         if self.http:
             self.http.close()
         if self.streamdeck:
             self.streamdeck.close()
         self.settings.save()
+        if self.autosaver is not None:
+            self.autosaver.end()
+        journal.event("SESSION", "fermeture normale")
         ev.accept()

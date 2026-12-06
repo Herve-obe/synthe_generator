@@ -1,6 +1,6 @@
 """Contenu du mode d'emploi."""
 from reportlab.lib.units import cm
-from reportlab.platypus import PageBreak, Spacer
+from reportlab.platypus import CondPageBreak, PageBreak, Spacer
 
 from doclib import (H1, H2, H3, P, box, bullets, code, cover, fig, steps, table, toc)
 
@@ -13,7 +13,8 @@ def story(version):
                 "<b>Plateformes :</b> Windows 10 / 11 64 bits (installeur), macOS et Linux depuis les sources",
                 "",
                 "Ce document décrit l'installation, la création des titrages, la diffusion à l'antenne, "
-                "les sorties KEY / FILL (écrans, SDI DeckLink, NDI), et le pilotage par Stream Deck ou par le réseau."])
+                "les sorties KEY / FILL (écrans, SDI DeckLink, NDI) et preview, les minuteurs, QR codes, mires, "
+                "l'import de tableaux, et le pilotage par Stream Deck ou par le réseau."])
     s += toc()
 
     # ------------------------------------------------------------------ 1
@@ -45,6 +46,9 @@ def story(version):
         "Création graphique : texte, rectangle, ellipse ou cercle, ligne, triangle, couleurs RGB et transparence.",
         "Génération des caractères en live : modification des textes à l'antenne, champs heure et date.",
         "Pilotage par Stream Deck (PLAY, PAUSE, RETURN, NEXT, FOLDER NEXT, OUT), clavier, réseau (HTTP).",
+        "<b>Nouveautés 1.2</b> : minuteurs (compte à rebours, chronomètre, horloge) pilotables, QR codes, mires de "
+        "contrôle des sorties, sortie preview (PVW), import de tableaux CSV / Excel (un titre par ligne), formulaire "
+        "de saisie dans la télécommande web, sauvegarde de secours et journal d'exploitation.",
     ]))
 
     # ------------------------------------------------------------------ 2
@@ -123,8 +127,36 @@ def story(version):
     s.append(box("Repères de couleur", ["Cadre <font color='#C4161C'><b>rouge PGM</b></font> : titre à l'antenne. "
                                        "Cadre <font color='#1E9E50'><b>vert NEXT</b></font> : titre en attente. "
                                        "« PGM / NEXT » : le titre en attente est aussi celui à l'antenne."]))
+    s += H2("4.3 Importer un tableau CSV ou Excel (un titre par ligne)")
+    s.append(P("Pour une liste d'intervenants, un palmarès ou un ordre de passage, inutile de créer les bandeaux un par "
+               "un : SynthéGen fabrique un titre par ligne d'un tableau, à partir d'un <b>gabarit</b> (un titre modèle "
+               "dont les éléments sont nommés comme les colonnes)."))
+    s.append(steps([
+        "Préparer le gabarit : par exemple le bandeau de démonstration, avec des éléments texte nommés <b>NOM</b> et "
+        "<b>FONCTION</b> (nom de l'élément : chapitre 6). Une image nommée <b>PHOTO</b> peut recevoir un chemin de fichier.",
+        "Préparer le tableau : première ligne = en-têtes (NOM, FONCTION, PHOTO...), une ligne par titre. Formats : "
+        "<b>.xlsx</b> (feuille au choix, valeurs calculées) ou <b>.csv</b> (séparateur point-virgule ou virgule, "
+        "export Excel français accepté). Le format .xls (Excel 97-2003) doit être réenregistré en .xlsx.",
+        "Clic droit dans la liste des dossiers : <b>Importer un tableau (CSV / Excel)...</b>",
+        "Choisir le fichier, la feuille, le gabarit. Les colonnes dont l'en-tête correspond au nom d'un élément sont "
+        "associées automatiquement (majuscules, accents et espaces ignorés) ; corriger si besoin dans le tableau de "
+        "correspondance. Choisir la colonne qui donne le nom des titres dans le chutier.",
+        "<b>Créer les titres</b> : un nouveau dossier est ajouté au chutier, prêt pour NEXT / PLAY.",
+    ]))
+    s.append(fig("22_import_tableau.png", "import d'un fichier Excel : gabarit, correspondance des champs, aperçu", width=0.62))
+    s.append(fig("23_import_chutier.png", "le dossier créé : un bandeau par ligne", width=0.26))
+    s.append(bullets([
+        "Les lignes vides sont ignorées. Une cellule d'image vide masque l'image du gabarit pour ce titre. Un chemin "
+        "d'image relatif est résolu depuis le dossier du tableau.",
+        "<b>Resynchroniser</b> : si l'option <i>Mémoriser la source</i> est cochée, le menu du dossier propose "
+        "<i>Resynchroniser avec ...</i>. La régie corrige le tableau (faute, ordre de passage, intervenant ajouté) : "
+        "les titres sont régénérés, à la même position dans le chutier.",
+        "La resynchronisation remplace les titres du dossier : les retouches faites à la main dans ces titres sont perdues. "
+        "Retoucher plutôt le gabarit, puis réimporter.",
+    ]))
 
     # ------------------------------------------------------------------ 5
+    s.append(CondPageBreak(14 * cm))
     s += H1("5. La fenêtre de création")
     s.append(fig("03_creation.png", "fenêtre de création : barre d'outils, canevas, zones de sécurité, élément sélectionné"))
     s += H2("5.1 Outils de dessin")
@@ -137,6 +169,8 @@ def story(version):
         ["Ellipse", "Glisser pour dessiner. Un simple clic crée un cercle de 300 px.", "Cercle"],
         ["Ligne", "Glisser du point de départ au point d'arrivée.", "Ligne horizontale ou verticale"],
         ["Triangle", "Glisser pour dessiner (pointe en haut).", "Triangle inscrit dans un carré"],
+        ["Minuteur", "Cliquer pour placer un minuteur (compte à rebours de 5 min par défaut). Voir 6.5.", "-"],
+        ["QR code", "Cliquer pour placer un QR code de 300 x 300 px. Voir 6.6.", "-"],
         ["+ PNG/TGA, + Séq. TGA, + MOV", "Import de médias, voir le chapitre 7.", "-"],
         ["Fond", "Fond d'aperçu du canevas : damier, noir ou gris. N'est jamais diffusé.", "-"],
     ], [3.4, 9.0, 4.6]))
@@ -195,6 +229,50 @@ def story(version):
     s.append(fig("07_prop_calques.png", "onglet Calques : le haut de la liste est au premier plan", width=0.55))
     s.append(P("La liste présente les éléments du premier plan (en haut) à l'arrière-plan (en bas). Les boutons ▲ et ▼, "
                "<b>Premier plan</b> et <b>Arrière-plan</b> changent l'ordre d'empilement (raccourcis Ctrl+Maj+Haut / Bas)."))
+    s.append(CondPageBreak(14 * cm))
+    s += H2("6.5 Minuteurs")
+    s.append(P("Le minuteur est un texte dont la valeur est calculée à chaque image : compte à rebours de temps de parole, "
+               "chronomètre de session, horloge. Il garde tous les réglages d'apparence d'un texte (police, couleur, "
+               "contour, ombre)."))
+    s.append(fig("19_canevas_minuteur_qr.png", "un titre avec texte, minuteur et QR code, à l'antenne", width=0.6))
+    s.append(fig("17_prop_minuteur.png", "propriétés d'un minuteur", width=0.45))
+    s.append(table([
+        ["Réglage", "Effet"],
+        ["Mode", "Compte à rebours, chronomètre (temps écoulé) ou horloge (heure de la machine)."],
+        ["Canal (A à D)", "Les minuteurs sont pilotés par canal. Tous les éléments d'un même canal affichent le même temps, "
+                          "dans tous les titres : on peut changer d'habillage sans perdre le décompte."],
+        ["Durée", "Durée du compte à rebours, en secondes (300 s = 5 min)."],
+        ["Format", "Automatique (mm:ss, puis hh:mm:ss au-delà d'une heure), mm:ss, hh:mm:ss, secondes seules. "
+                   "En mode horloge, mm:ss affiche HH:MM."],
+        ["Alerte à, couleur alerte", "Sous ce nombre de secondes restantes, le texte prend la couleur d'alerte (orange par défaut). 0 = pas d'alerte."],
+        ["Couleur fin", "Couleur à zéro et pendant le dépassement (rouge par défaut)."],
+        ["Afficher le dépassement", "Après zéro, le temps continue en négatif (-00:12), utile pour signaler un dépassement à l'orateur."],
+        ["Départ automatique au PLAY", "Le canal est remis à zéro et démarre quand ce titre passe à l'antenne."],
+    ], [4.4, 12.6]))
+    s.append(H3("Piloter un minuteur"))
+    s.append(table([
+        ["Depuis", "Départ / pause", "Remise à zéro", "Autres"],
+        ["Clavier", "F9 (canal A)", "Maj+F9 (canal A)", "Menu Antenne > Minuteurs : canaux A à D"],
+        ["Stream Deck", "Touche MINUT. A / MINUT. B", "Touche RAZ A / RAZ B", "La touche affiche le temps restant, en couleur"],
+        ["Télécommande web", "Départ / pause", "RAZ", "+1 min, -1 min"],
+        ["API HTTP", "/api/timer?ch=A&amp;action=toggle", "action=reset", "action=add&amp;value=60, action=duration&amp;value=300"],
+    ], [3.0, 4.4, 3.8, 5.8]))
+    s.append(box("Rappel", "Le temps est mesuré par l'horloge interne de la machine (indépendante des changements "
+                 "d'heure système). Il n'est pas synchronisé sur un timecode externe : pour un décompte partagé avec "
+                 "d'autres équipements de la régie, partir d'une même consigne et vérifier en répétition."))
+    s += H2("6.6 QR codes")
+    s.append(fig("18_prop_qrcode.png", "propriétés d'un QR code", width=0.45))
+    s.append(bullets([
+        "<b>Contenu</b> : adresse web, texte, ou format Wi-Fi (WIFI:T:WPA;S:nom_du_reseau;P:mot_de_passe;;). Le QR code est "
+        "recalculé à chaque modification, y compris en direct (saisie live, formulaire web, API).",
+        "<b>Modules</b> et <b>Fond</b> : couleurs. Garder des modules foncés sur fond clair et un contraste fort : beaucoup de "
+        "téléphones ne lisent pas les QR codes inversés (clairs sur fond foncé).",
+        "Niveau de correction d'erreur <b>M</b> (environ 15 % du code peut être masqué) et marge de 2 modules autour du code.",
+        "Le QR code reste carré dans son cadre. Taille conseillée à l'écran : au moins 1/8 de la hauteur de l'image "
+        "(135 px en 1080) pour une lecture depuis la salle ; plus pour un grand écran vu de loin. À valider en répétition.",
+        "Comme un texte, le QR code prend son nom comme champ : par exemple LIEN dans la saisie live et l'API "
+        "(/api/text?name=LIEN&amp;value=https://...).",
+    ]))
 
     # ------------------------------------------------------------------ 7
     s += H1("7. Importer des médias")
@@ -275,13 +353,15 @@ def story(version):
     s.append(fig("09_saisie_live.png", "saisie live : un champ par élément texte du titre ciblé", width=0.6))
     s.append(steps([
         "Choisir la <b>cible</b> : <i>Titre à l'antenne (PGM)</i> ou <i>Titre suivant (NEXT)</i>.",
-        "Chaque élément texte du titre apparaît avec son nom (ex. NOM, FONCTION).",
+        "Chaque élément texte du titre apparaît avec son nom (ex. NOM, FONCTION), ainsi que les QR codes (mention « (QR) »).",
         "<b>Direct à chaque frappe</b> coché : chaque caractère tapé part immédiatement à l'antenne.",
         "Décoché : le texte part à la validation (Entrée) ou avec le bouton <b>Envoyer</b>. Recommandé pour corriger un nom à "
         "l'antenne sans montrer la frappe.",
     ]))
     s.append(box("Bonne pratique", "Préparer le titre suivant avec la cible <i>Titre suivant (NEXT)</i>, puis PLAY. "
                  "L'option <i>Ajuster à la largeur</i> du texte évite qu'un nom long déborde du bandeau.", "tip"))
+    s.append(P("Les saisies à l'antenne sont notées dans le journal d'exploitation (14.2), une ligne par champ après "
+               "une seconde sans frappe : le journal garde la valeur finale, pas chaque lettre."))
 
     # ------------------------------------------------------------------ 11
     s += H1("11. Les sorties KEY / FILL : écrans, SDI et NDI")
@@ -379,6 +459,42 @@ def story(version):
         "décalage entre KEY et FILL sur un élément en mouvement.",
         "La mention « réf. verrouillée » apparaît quand la carte est calée sur la référence ; « images manquées » "
         "compte les images que la machine n'a pas fournies à temps (elle doit rester à 0)."], "warn"))
+    s += H2("11.7 Mires de contrôle")
+    s.append(P("<i>Sorties &gt; Mire de contrôle</i> remplace l'image programme par une mire sur <b>toutes</b> les sorties "
+               "(écrans, SDI, NDI) : pour caler le keyer du mélangeur et vérifier la chaîne avant l'antenne. Le pavé d'état "
+               "affiche <b>MIRE ACTIVE</b> (violet). Choisir <i>Aucune (programme)</i> pour revenir à l'antenne."))
+    s.append(table([
+        ["Mire", "Contenu", "Ce qu'on vérifie"],
+        ["Barres EBU 100/0/75/0", "Blanc 100 %, puis jaune, cyan, vert, magenta, rouge, bleu à 75 %, noir ; opaques",
+         "Couleurs et niveaux du FILL au vecteurscope et à la forme d'onde ; KEY à 100 % partout"],
+        ["Rampe de KEY 0 à 100 %", "11 paliers blancs de 0 à 100 % d'opacité, par pas de 10 %",
+         "Linéarité du KEY (11 niveaux de gris réguliers), accord shaped / unshaped du keyer"],
+        ["Grille et zones de sécurité", "Grille 16 x 9, cadres 93 % (vert) et 90 % (jaune), croix centrale, format ; fond transparent",
+         "Cadrage, recadrage éventuel du mélangeur ou du projecteur, centrage"],
+        ["Blanc 100 %", "Image blanche opaque", "KEY plein blanc (940 en SDI 10 bits), FILL blanc"],
+    ], [3.8, 6.6, 6.6]))
+    s.append(fig("20_mire_barres.png", "mire de barres EBU : FILL, KEY (blanc : opaque) et programme"))
+    s.append(fig("21_mire_rampe_key.png", "rampe de KEY : 11 paliers de 0 à 100 % sur le KEY"))
+    s.append(box("Niveaux attendus", [
+        "Barres EBU 100/0/75/0 : valeurs RVB pleine échelle 255 (100 %) et 191 (75 %). La carte ou le convertisseur les "
+        "transforme en niveaux vidéo : luminance du blanc 100 % = 940 en 10 bits (235 en 8 bits), noir = 64 (16).",
+        "Rampe de KEY : chaque palier doit monter d'environ 10 % à la forme d'onde du KEY. Le bandeau d'étiquettes, "
+        "opaque, apparaît en blanc 100 % sur le KEY."]))
+    s += H2("11.8 Sortie preview (PVW)")
+    s.append(P("La sortie preview montre le <b>titre en attente</b> (cadre vert du chutier), c'est-à-dire ce que PLAY "
+               "enverra à l'antenne, composé sur fond noir et opaque. Usage : un moniteur de régie pour le réalisateur, "
+               "ou l'entrée preview d'un mélangeur ou d'un enregistreur."))
+    s.append(fig("24_param_pvw.png", "Paramètres > Preview (PVW)", width=0.62))
+    s.append(table([
+        ["Sortie", "Réglage", "Remarque"],
+        ["Écran PVW", "Choisir un écran", "Comme les sorties FILL et KEY : un écran entier, sans bordure"],
+        ["NDI", "Cocher « Flux NDI ... PVW »", "Source « <nom de la source> PVW »"],
+        ["SDI", "Choisir une sortie DeckLink libre", "Image seule (pas de keyer), même mode vidéo que l'onglet SDI ; "
+                                                   "ne doit pas être une sortie du programme"],
+    ], [3.0, 5.4, 8.6]))
+    s.append(P("Le preview est une image fixe (première image des vidéos et séquences, à l'instant zéro des transitions) ; "
+               "les minuteurs et champs {HEURE} y restent vivants. Si le titre en attente est aussi celui à l'antenne "
+               "(« PGM / NEXT »), le preview montre le même titre que le programme."))
 
     # ------------------------------------------------------------------ 12
     s += H1("12. Pilotage par Stream Deck")
@@ -398,7 +514,10 @@ def story(version):
         ["6", "OUT", "-"],
     ], [2, 4, 11]))
     s.append(fig("13_param_controle.png", "Paramètres > Contrôle : API HTTP et affectation des 15 touches", width=0.62))
-    s.append(P("Chaque touche (1 à 15) peut recevoir PLAY, PAUSE, RETURN, NEXT, FOLDER NEXT, OUT, FOLDER PREV ou rien. "
+    s.append(P("Chaque touche (1 à 15) peut recevoir PLAY, PAUSE, RETURN, NEXT, FOLDER NEXT, OUT, FOLDER PREV, "
+               "les commandes de minuteur (MINUT. A ou B : départ / pause ; RAZ A ou B : remise à zéro), MIRE (barres "
+               "EBU, nouvel appui : retour au programme) ou rien. Les touches de minuteur affichent le temps restant, "
+               "en vert (normal), orange (alerte) ou rouge (fin), en gris à l'arrêt. "
                "La luminosité est réglable. Les 15 premières touches sont affectables (sur un modèle 6 touches, "
                "seules les touches 1 à 6 existent) ; la numérotation suit l'ordre de lecture (gauche à droite, haut en bas)."))
     s.append(box("Garder le logiciel Elgato ou utiliser Bitfocus Companion",
@@ -410,8 +529,17 @@ def story(version):
     s += H1("13. Télécommande web et API HTTP")
     s.append(P("SynthéGen intègre un petit serveur web (port <b>8765</b> par défaut). Depuis un téléphone, une tablette ou un "
                "autre ordinateur du même réseau, ouvrir <b>http://&lt;adresse IP de la machine&gt;:8765/</b> affiche une "
-               "télécommande qui se met à jour chaque seconde."))
-    s.append(fig("15_telecommande_web.png", "télécommande web (navigateur d'un téléphone ou d'une tablette)", width=0.36))
+               "télécommande qui se met à jour deux fois par seconde."))
+    s.append(fig("15_telecommande_web.png", "télécommande web : transport, minuteurs, champs du titre, mires", width=0.42))
+    s.append(bullets([
+        "<b>Minuteurs</b> : temps affiché par le titre (couleur d'alerte et de fin comprises), départ / pause, RAZ, plus ou "
+        "moins une minute, pour les canaux A à D. Le symbole || signale un minuteur arrêté.",
+        "<b>Champs du titre</b> : formulaire des textes et QR codes du titre <i>À l'antenne</i> ou <i>En attente</i>. "
+        "Le formulaire se recharge quand le titre change. Entrée ou <b>ENVOYER TOUT</b> envoie les valeurs ; "
+        "<i>direct à chaque frappe</i> envoie au fil de la saisie. Pratique pour confier la saisie des noms à un "
+        "assistant sur tablette.",
+        "<b>Mires</b> : barres EBU, rampe de KEY, grille, blanc, arrêt (voir 11.7).",
+    ]))
     s.append(table([
         ["Adresse (GET ou POST)", "Effet"],
         ["/api/play, /api/pause, /api/out", "PLAY, PAUSE, OUT"],
@@ -420,6 +548,10 @@ def story(version):
         ["/api/status", "État en JSON : titre à l'antenne, en attente, dossier, pause, format"],
         ["/api/text?name=NOM&amp;value=Jean%20DUPONT", "Change le texte NOM du titre à l'antenne (ajouter &amp;target=cue pour le titre suivant)"],
         ["/api/cue?folder=0&amp;title=2", "Met en attente le 3e titre du 1er dossier (numérotation à partir de 0)"],
+        ["/api/fields?target=program", "Champs modifiables (textes, QR codes) du titre à l'antenne (target=cue : en attente)"],
+        ["/api/timer?ch=A&amp;action=toggle", "Minuteur : start, pause, toggle, reset, restart ; add&amp;value=60 ajoute 60 s ; "
+                                              "duration&amp;value=300 impose 5 min au canal"],
+        ["/api/pattern?name=bars", "Mire : bars, key_ramp, grid, white ; off pour revenir au programme"],
     ], [7.2, 9.8]))
     s.append(H3("Exemple avec Bitfocus Companion"))
     s.append(P("Ajouter une connexion « Generic HTTP », puis sur chaque bouton une action <i>GET</i> vers "
@@ -446,6 +578,31 @@ def story(version):
         "de la machine (dossier de configuration de l'utilisateur).",
     ]))
     s.append(fig("14_param_comportement.png", "Paramètres > Comportement", width=0.62))
+    s += H2("14.1 Sauvegarde de secours")
+    s.append(bullets([
+        "Toutes les 60 secondes (réglable dans <i>Paramètres &gt; Comportement</i>, 0 = désactivée), si le projet a changé, "
+        "une copie de secours est écrite dans le dossier de configuration (sous-dossier <b>autosave</b>). Le fichier "
+        "projet .synthe n'est <b>jamais</b> écrasé par cette copie.",
+        "À la fermeture normale, la copie est supprimée. Après un plantage ou une coupure de courant, le lancement suivant "
+        "propose : « Restaurer cette sauvegarde ? ». Oui : le projet revient tel qu'à la dernière copie, marqué modifié ; "
+        "Ctrl+S l'enregistre à son emplacement d'origine. Non : la copie est supprimée.",
+        "Deux instances de SynthéGen ouvertes en même temps ne déclenchent pas de fausse alerte.",
+    ]))
+    s += H2("14.2 Journal d'exploitation")
+    s.append(P("<i>Aide &gt; Ouvrir le dossier des journaux</i>. Un fichier par jour, <b>journal_AAAA-MM-JJ.txt</b>, lisible "
+               "dans un éditeur de texte ou un tableur (colonnes séparées par des tabulations) : heure à la milliseconde, "
+               "catégorie, détail."))
+    s.append(table([
+        ["Catégorie", "Événement noté"],
+        ["PLAY, OUT, PAUSE, CLEAR, AUTO", "Passages à l'antenne (titre et dossier), sorties, pauses, sortie automatique"],
+        ["TEXTE", "Valeur finale d'un champ modifié en direct (saisie live, formulaire web, API)"],
+        ["MINUTEUR, MIRE", "Commandes de minuteur, mires activées ou arrêtées"],
+        ["IMPORT", "Import et resynchronisation de tableaux"],
+        ["ERREUR, SORTIE", "Panne d'une sortie (une ligne par panne, pas une par image) et rétablissement"],
+        ["SESSION", "Démarrage, fermeture normale, reprise après incident"],
+    ], [5.0, 12.0]))
+    s.append(P("Le même dossier contient <b>synthegen.log</b> (journal technique, 3 fichiers de 1 Mo en rotation) et "
+               "<b>crash.log</b> (trace en cas de plantage). Les joindre à toute remontée de bug."))
 
     # ------------------------------------------------------------------ 15
     s += H1("15. Raccourcis clavier")
@@ -459,8 +616,9 @@ def story(version):
         ["Maj+F5", "Dossier précédent", "Échap", "Outil Sélection, désélection"],
         ["F8", "OUT", "Ctrl+,", "Paramètres"],
         ["Maj+F8", "Tout effacer (cut)", "Ctrl+N / O / S", "Nouveau / Ouvrir / Enregistrer"],
+        ["F9", "Minuteur A : départ / pause", "Maj+F9", "Minuteur A : remise à zéro"],
     ], [3.2, 3.9, 4.4, 5.5]))
-    s.append(P("Les commandes d'antenne (F1 à F8, Page préc. / suiv.) fonctionnent quelle que soit la fenêtre active de SynthéGen."))
+    s.append(P("Les commandes d'antenne (F1 à F9, Page préc. / suiv.) fonctionnent quelle que soit la fenêtre active de SynthéGen."))
 
     # ------------------------------------------------------------------ 16
     s += H1("16. Dépannage")
@@ -484,6 +642,16 @@ def story(version):
         ["Ouverture de la sortie SDI impossible", "Mode vidéo refusé par la carte, carte utilisée par un autre logiciel",
          "Fermer Media Express et les autres logiciels Blackmagic, essayer un autre mode vidéo."],
         ["Images manquées sur la sortie SDI", "Machine trop chargée", "Mêmes mesures que pour les saccades ; éviter la 4K sur une petite machine."],
+        ["QR code illisible par les téléphones", "Trop petit, contraste faible, couleurs inversées",
+         "Agrandir, modules foncés sur fond clair, éviter la transparence du fond ; tester depuis le fond de la salle."],
+        ["Le minuteur ne bouge pas", "Canal arrêté ou autre canal piloté",
+         "Vérifier le canal de l'élément (A à D) et lancer ce canal (F9 = canal A)."],
+        ["Import : colonnes non associées", "En-têtes différents des noms d'éléments",
+         "Associer à la main dans le tableau de correspondance, ou renommer les éléments du gabarit."],
+        ["Import : caractères accentués faux", "CSV dans un encodage inattendu",
+         "Enregistrer le CSV en UTF-8 depuis le tableur, ou importer directement le fichier .xlsx."],
+        ["La sortie reste sur une mire", "Mire activée (pavé MIRE ACTIVE)",
+         "Sorties > Mire de contrôle > Aucune (programme), ou /api/pattern?name=off."],
     ], [4.2, 4.6, 8.2]))
 
     # ------------------------------------------------------------------ 17
@@ -497,6 +665,11 @@ def story(version):
         ["Plages RGB", "Pleine plage : 0-255. Plage limitée (vidéo) : 16-235. Un écart entre émetteur et récepteur fausse le KEY."],
         ["SDI 10 bits", "Plage légale : noir 64, blanc 940 (luminance). Le KEY suit la même échelle."],
         ["NDI et alpha", "SynthéGen envoie le flux avec alpha en BGRA non prémultiplié, format prévu par le SDK NDI."],
-        ["Fichier de réglages", "Dossier de configuration de l'utilisateur (Windows : sous %LOCALAPPDATA%), fichier settings.json."],
+        ["Fichier de réglages", "Dossier de configuration de l'utilisateur (Windows : sous %LOCALAPPDATA%), fichier settings.json, "
+                                "sous-dossiers autosave (secours) et logs (journaux)."],
+        ["Barres EBU 100/0/75/0", "Blanc à 100 %, noir à 0 %, couleurs primaires et complémentaires à 75 % d'amplitude "
+                                  "(RVB 191 sur 255), saturation 100 %."],
+        ["QR code", "Norme ISO/IEC 18004. Correction M : environ 15 % de redondance. Jusqu'à 26 caractères : 25 x 25 modules "
+                    "(version 2) ; jusqu'à 42 : 29 x 29 (version 3). Plus le contenu est long, plus les modules sont petits."],
     ], [4.4, 12.6]))
     return s

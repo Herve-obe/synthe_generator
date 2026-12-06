@@ -50,7 +50,8 @@ def matrix():
 def story(version):
     s = []
     s += cover("Étude concurrentielle", "Générateurs de caractères pour l'événementiel et le direct",
-               [f"<b>Référence :</b> SynthéGen {version}",
+               ["<b>Référence analysée :</b> SynthéGen 1.1.0 ; feuille de route (section 7) mise à jour "
+                f"pour la version {version}",
                 "<b>Relevé des informations :</b> 6 décembre 2026, sur les sites des éditeurs et des revendeurs",
                 "<b>Objet :</b> situer SynthéGen face à ses concurrents et en tirer des améliorations classées "
                 "par priorité.",
@@ -308,7 +309,8 @@ def story(version):
         ["Version", "Contenu", "Objectif"],
         ["1.2", "S1 validation SDI, U1 minuteurs, U2 QR code, U5 mires, D3 formulaire de champs, D1 import CSV / Excel, "
                 "S2 sortie preview, sauvegarde automatique et journal",
-         "Couvrir les besoins quotidiens de l'événementiel et fiabiliser"],
+         "Couvrir les besoins quotidiens de l'événementiel et fiabiliser. <b>Livrée en 1.2.0</b>, sauf S1 : "
+         "validation sur carte réelle en attente (protocole, section 12)"],
         ["1.3", "D2 Google Sheets / JSON, C1 modèles et thèmes, U3 now / next et générique, U4 crawl",
          "Rattraper H2R Graphics sur la préparation"],
         ["2.0", "C4 couches, C2 animation par élément, C3 animation au changement de donnée, D4 import PSD, S3 page web, "

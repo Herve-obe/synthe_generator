@@ -11,16 +11,23 @@ Commandes (Stream Deck / HTTP / clavier / boutons) :
 """
 from __future__ import annotations
 
+import re
+import time
 from typing import List, Optional
 
 from PySide6.QtCore import QElapsedTimer, QObject, Qt, QTimer, Signal
 from PySide6.QtGui import QPainter
 
+from . import journal
 from .frames import FrameSet
 from .media import LiveMediaResolver, StaticMediaResolver
 from .model import Project, Title
-from .renderer import new_canvas, paint_title, transition_transform
+from .patterns import PATTERNS, render_pattern
+from .renderer import dynamic_signature, new_canvas, paint_title, transition_transform
 from .settings import AppSettings
+from .timers import BANK
+
+_TIMER_RE = re.compile(r"^timer_(toggle|start|pause|reset|restart)(?:_([a-d]))?$")
 
 
 class OnAir:
@@ -91,6 +98,9 @@ class Playout(QObject):
         self.settings = settings
         self.static = static_resolver or StaticMediaResolver()
         self.sinks: List[object] = []
+        self.preview_sinks: List[object] = []     # sortie PVW (titre en attente)
+        self.pattern: Optional[str] = None        # mire active (remplace le programme)
+        self.timers = BANK
         self.cue_folder = 0
         self.cue_index = 0
         self.program: Optional[OnAir] = None
@@ -99,6 +109,12 @@ class Playout(QObject):
         self._dirty = True
         self._serial = 0
         self._frameset: Optional[FrameSet] = None
+        self._sig = None
+        self._pvw_dirty = True
+        self._pvw_key = None
+        self._pvw_frameset: Optional[FrameSet] = None
+        self._sink_errors = {}
+        self._pending_log = {}    # saisie en direct : une ligne de journal par champ, après 1 s de calme
         self._frames_done = 0
         self._clock = QElapsedTimer()
         self._timer = QTimer(self)
@@ -131,6 +147,9 @@ class Playout(QObject):
             self._advance()
             self._frames_done += 1
         self.tick_render()
+        self.tick_preview()
+        if self._pending_log:
+            self.flush_journal()
 
     def _advance(self):
         for inst in self.outgoing + ([self.program] if self.program else []):
@@ -141,6 +160,7 @@ class Playout(QObject):
         p = self.program
         if p and p.phase == "on" and not self.paused and p.title.auto_out > 0:
             if p.media_frame >= p.title.auto_out * self.fps:
+                journal.event("AUTO", f"sortie automatique de « {p.title.name} »")
                 self.out()
         if p and p.phase == "done":
             self._retire(p)
@@ -159,30 +179,90 @@ class Playout(QObject):
     # ----------------------------------------------------------- rendu
     def mark_dirty(self):
         self._dirty = True
+        self._pvw_dirty = True
 
     def _needs_render(self) -> bool:
         if self._dirty or self._frameset is None:
             return True
-        for inst in self.outgoing + ([self.program] if self.program else []):
-            if inst.in_transition() or inst.title.is_dynamic():
+        if self.pattern:
+            return False
+        insts = self.outgoing + ([self.program] if self.program else [])
+        sig = []
+        for inst in insts:
+            if inst.in_transition():
                 return True
+            if inst.title.is_dynamic():
+                d = dynamic_signature(inst.title)
+                if d is None:            # vidéo ou séquence : chaque image compte
+                    return True
+                sig.append((inst.title.id, d))
+        sig = tuple(sig)
+        if sig != self._sig:
+            self._sig = sig
+            return True
         return False
+
+    def _push(self, sinks, fs):
+        for sink in list(sinks):
+            try:
+                sink.push(fs)
+                if self._sink_errors.pop(id(sink), None):
+                    journal.event("SORTIE", f"{sink!r} rétablie")
+            except Exception as exc:  # une sortie en défaut ne bloque pas les autres
+                if id(sink) not in self._sink_errors:  # une seule ligne par panne
+                    self._sink_errors[id(sink)] = str(exc)
+                    journal.event("ERREUR", f"sortie {sink!r} : {exc}")
+                    journal.log.warning("sortie %r : %s", sink, exc)
 
     def tick_render(self) -> FrameSet:
         """Rend l'image programme si nécessaire et la pousse vers les sorties."""
         if self._needs_render():
             self._dirty = False
             self._serial += 1
-            self._frameset = FrameSet(self.render_program(), self._serial,
-                                      self.settings.shaped_fill)
+            if self.pattern:
+                img = render_pattern(self.pattern, self.project.width, self.project.height,
+                                     self.fps)
+                self._frameset = FrameSet(img, self._serial, True)
+            else:
+                self._frameset = FrameSet(self.render_program(), self._serial,
+                                          self.settings.shaped_fill)
         fs = self._frameset
-        for sink in list(self.sinks):
-            try:
-                sink.push(fs)
-            except Exception as exc:  # une sortie en défaut ne bloque pas les autres
-                print(f"[sortie] {sink!r} : {exc}")
+        self._push(self.sinks, fs)
         self.frame_ready.emit(fs)
         return fs
+
+    # ----------------------------------------------------------- preview (PVW)
+    def render_preview(self, title: Optional[Title]):
+        img = new_canvas(self.project.width, self.project.height)
+        if title is not None:
+            p = QPainter(img)
+            paint_title(p, title, 0.0, self.static)
+            p.end()
+        return img
+
+    def tick_preview(self) -> Optional[FrameSet]:
+        """Rend le titre en attente (image fixe, minuteurs vivants) pour les sorties PVW."""
+        if not self.preview_sinks:
+            return None
+        title = self.cued_title()
+        key = (title.id if title else None,
+               dynamic_signature(title) if title is not None and title.is_dynamic() else ())
+        if self._pvw_dirty or key != self._pvw_key or self._pvw_frameset is None:
+            self._pvw_dirty = False
+            self._pvw_key = key
+            self._serial += 1
+            self._pvw_frameset = FrameSet(self.render_preview(title), self._serial, True)
+        self._push(self.preview_sinks, self._pvw_frameset)
+        return self._pvw_frameset
+
+    # ----------------------------------------------------------- mires
+    def set_pattern(self, name: Optional[str]):
+        name = name if name in PATTERNS else None
+        if name == self.pattern:
+            return
+        self.pattern = name
+        journal.event("MIRE", PATTERNS[name] if name else "arrêt de la mire")
+        self._changed()
 
     def render_program(self):
         w, h = self.project.width, self.project.height
@@ -260,15 +340,27 @@ class Playout(QObject):
             "paused": self.paused,
             "fps": self.fps,
             "resolution": [self.project.width, self.project.height],
+            "pattern": self.pattern,
+            "timers": self.timers.status(),
         }
 
     def _changed(self):
         self._dirty = True
+        self._pvw_dirty = True
         self._update_status()
         self.state_changed.emit()
 
     # ----------------------------------------------------------- commandes
     def execute(self, action: str, **kw) -> bool:
+        m = _TIMER_RE.match(action)
+        if m:
+            return self.timer_command(m.group(1), kw.get("ch") or m.group(2) or "A")
+        if action == "pattern_toggle":
+            self.set_pattern(None if self.pattern else (kw.get("name") or "bars"))
+            return True
+        if action == "pattern":
+            self.set_pattern(kw.get("name"))
+            return True
         handler = {
             "play": self.play, "pause": self.pause, "next": self.next,
             "return": self.previous, "previous": self.previous,
@@ -278,6 +370,15 @@ class Playout(QObject):
         if handler is None:
             return False
         handler()
+        return True
+
+    def timer_command(self, action: str, channel: str = "A", value=None) -> bool:
+        try:
+            msg = self.timers.command(action, channel, value)
+        except (ValueError, TypeError):
+            return False
+        journal.event("MINUTEUR", msg)
+        self._changed()
         return True
 
     def cue(self, folder_index: int, title_index: int):
@@ -301,8 +402,16 @@ class Playout(QObject):
                 self._retire(self.program)
         if not self.settings.live_edit:
             title = Title.from_dict(title.to_dict())  # copie figée (ids conservés)
+        started = set()
+        for el in title.timer_elements():
+            if el.timer_autostart and el.timer_mode != "clock" and el.timer_channel not in started:
+                started.add(el.timer_channel)
+                self.timers.command("restart", el.timer_channel)
         self.program = OnAir(title, LiveMediaResolver(self.static))
         self.paused = False
+        f, _, _ = self.project.find_title(title.id)
+        journal.event("PLAY", f"« {title.name} »" + (f" (dossier {f.name})" if f else "")
+                      + (f", minuteur {', '.join(sorted(started))} lancé" if started else ""))
         self._changed()
 
     def play(self):
@@ -317,15 +426,21 @@ class Playout(QObject):
         if self.program is None:
             return
         self.paused = not self.paused
+        journal.event("PAUSE", ("pause" if self.paused else "reprise")
+                      + f" de « {self.program.title.name} »")
         self._changed()
 
     def out(self):
         if self.program:
+            if self.program.phase in ("in", "on"):
+                journal.event("OUT", f"« {self.program.title.name} »")
             self.program.start_out()
             self.paused = False
             self._changed()
 
     def clear(self, immediate: bool = True):
+        if self.program is not None or self.outgoing:
+            journal.event("CLEAR", "sorties vidées")
         for inst in self.outgoing + ([self.program] if self.program else []):
             inst.resolver.close()
         self.outgoing = []
@@ -367,14 +482,65 @@ class Playout(QObject):
 
     # ----------------------------------------------------------- texte live
     def set_live_text(self, element_name: str, value: str, target: str = "program") -> bool:
-        """Modifie un champ texte (par nom d'élément) du titre à l'antenne ou en attente."""
+        """Modifie un champ (texte ou QR code, par nom d'élément) du titre à l'antenne
+        ou en attente."""
         title = self.program_title() if target == "program" else self.cued_title()
         if title is None:
             return False
         el = title.find_by_name(element_name)
-        if el is None or el.type != "text":
+        if el is None or el.type not in ("text", "qrcode"):
             return False
+        if el.text == value:
+            return True
         el.text = value
         self.mark_dirty()
+        self.note_live_edit(title, el, target)
         self.content_changed.emit(title.id)
         return True
+
+    def timer_status(self) -> dict:
+        """État des canaux de minuteur, avec la valeur affichée par le titre à l'antenne
+        (sinon en attente) qui utilise ce canal."""
+        from .timers import format_seconds, timer_display
+        out = {}
+        titles = [t for t in (self.program_title(), self.cued_title()) if t is not None]
+        for name, ch in self.timers.channels.items():
+            st = ch.state()
+            el = next((e for t in titles for e in t.timer_elements()
+                       if e.timer_channel == name and e.timer_mode != "clock"), None)
+            if el is not None:
+                st["display"], st["state"] = timer_display(el, self.timers)
+            else:
+                st["display"], st["state"] = format_seconds(max(0.0, ch.elapsed())), "normal"
+            out[name] = st
+        return out
+
+    def live_status(self) -> dict:
+        """État pour l'API HTTP (minuteurs recalculés à chaque requête)."""
+        st = dict(self.status)
+        st["timers"] = self.timer_status()
+        return st
+
+    def note_live_edit(self, title: Title, el, target: str = "program"):
+        """Journalise une saisie en direct (regroupée : une ligne après 1 s sans frappe)."""
+        self._pending_log[(title.id, el.id)] = (
+            time.monotonic(), f"{'antenne' if target == 'program' else 'attente'} "
+                              f"« {title.name} » / {el.name} = {el.text!r}")
+
+    def flush_journal(self, force: bool = False):
+        now = time.monotonic()
+        for key, (t, msg) in list(self._pending_log.items()):
+            if force or now - t >= 1.0:
+                journal.event("TEXTE", msg)
+                del self._pending_log[key]
+
+    def fields(self, target: str = "program") -> dict:
+        """Champs modifiables d'un titre, pour le formulaire de la télécommande web."""
+        title = self.program_title() if target == "program" else self.cued_title()
+        if title is None:
+            return {"title": None, "fields": []}
+        return {"title": title.name, "title_id": title.id,
+                "fields": [{"name": e.name, "type": e.type, "value": e.text,
+                            "multiline": e.type == "text" and ("\n" in e.text
+                                                                   or e.h > e.font_size * 2.2)}
+                           for e in title.field_elements()]}
