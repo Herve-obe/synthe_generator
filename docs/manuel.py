@@ -13,7 +13,7 @@ def story(version):
                 "<b>Plateformes :</b> Windows 10 / 11 64 bits (installeur), macOS et Linux depuis les sources",
                 "",
                 "Ce document décrit l'installation, la création des titrages, la diffusion à l'antenne, "
-                "les sorties KEY / FILL et NDI, et le pilotage par Stream Deck ou par le réseau."])
+                "les sorties KEY / FILL (écrans, SDI DeckLink, NDI), et le pilotage par Stream Deck ou par le réseau."])
     s += toc()
 
     # ------------------------------------------------------------------ 1
@@ -22,7 +22,7 @@ def story(version):
                "(bandeaux nominatifs, habillages, titres plein écran, logos animés) puis à les envoyer "
                "à l'antenne, en direct, vers un mélangeur vidéo. Le logiciel produit deux signaux "
                "complémentaires, le <b>FILL</b> (l'image) et le <b>KEY</b> (la transparence), sur des "
-               "écrans de sortie dédiés et en <b>NDI</b> sur le réseau."))
+               "écrans de sortie dédiés, en <b>SDI</b> sur carte Blackmagic DeckLink et en <b>NDI</b> sur le réseau."))
     s.append(H3("Vocabulaire utilisé dans ce document"))
     s.append(table([
         ["Terme", "Signification"],
@@ -34,11 +34,13 @@ def story(version):
         ["KEY", "Signal de découpe en niveaux de gris : blanc = opaque, noir = transparent, gris = semi-transparent."],
         ["Shaped / unshaped", "FILL prémultiplié par la transparence (shaped) ou couleur pleine (unshaped). "
                               "Doit correspondre au réglage du keyer du mélangeur."],
+        ["SDI / DeckLink", "Liaison vidéo coaxiale de la régie. Les cartes Blackmagic DeckLink la produisent depuis un PC."],
         ["NDI", "Protocole vidéo sur réseau IP (NewTek / Vizrt). SynthéGen émet jusqu'à 3 flux."],
     ], [3.6, 13.4]))
     s.append(H3("Fonctions principales"))
     s.append(bullets([
-        "Deux canaux de sortie KEY et FILL (écrans plein écran) et sortie NDI (alpha intégré ou flux KEY / FILL séparés).",
+        "Deux canaux de sortie KEY et FILL : écrans plein écran, SDI sur carte DeckLink (keyer externe ou deux sorties) "
+        "et NDI (alpha intégré ou flux KEY / FILL séparés).",
         "Ingest d'images PNG et TGA avec alpha, de séquences d'images TGA et de vidéos .MOV avec alpha.",
         "Création graphique : texte, rectangle, ellipse ou cercle, ligne, triangle, couleurs RGB et transparence.",
         "Génération des caractères en live : modification des textes à l'antenne, champs heure et date.",
@@ -58,10 +60,11 @@ def story(version):
         "Lancer <b>SyntheGen</b> depuis le menu Démarrer ou le bureau.",
     ]))
     s.append(P("Aucun autre logiciel n'est nécessaire : Python, le runtime NDI, FFmpeg (décodage vidéo) et la "
-               "bibliothèque <b>hidapi.dll</b> (Stream Deck) sont inclus. La désinstallation se fait par "
+               "bibliothèque <b>hidapi.dll</b> (Stream Deck) sont inclus. Seule exception : pour la sortie SDI, installer le "
+               "pilote <b>Blackmagic Desktop Video</b> de la carte DeckLink (site de Blackmagic Design). La désinstallation se fait par "
                "<i>Paramètres Windows &gt; Applications</i>."))
     s.append(box("Vérification rapide après installation",
-                 ["Un autotest intégré contrôle le rendu, les images, la vidéo, le NDI et le Stream Deck sans "
+                 ["Un autotest intégré contrôle le rendu, les images, la vidéo, le NDI, le Stream Deck et les cartes DeckLink sans "
                   "ouvrir l'interface. Dans une invite de commandes :",
                   code('"C:\\Program Files\\SyntheGen\\SyntheGen.exe" --selftest %USERPROFILE%\\Desktop\\rapport.txt'),
                   "Le fichier <b>rapport.txt</b> doit se terminer par <b>RESULTAT : OK</b>."], "tip"))
@@ -73,6 +76,8 @@ def story(version):
         "(50 Hz pour un projet 25 ou 50 i/s ; 59,94 Hz pour 29,97 ou 59,94 i/s) et à une <b>mise à l'échelle de 100 %</b>.",
         "Carte graphique : sortie en <b>RGB pleine plage (0-255)</b>, sans amélioration d'image. Voir le chapitre 11.",
         "Réseau NDI : liaison gigabit, de préférence dédiée à la vidéo.",
+        "Carte DeckLink : pilote Desktop Video à jour, référence (blackburst ou tri-level) de la régie branchée sur "
+        "l'entrée REF de la carte si elle en a une, aucun autre logiciel utilisant la carte (Media Express, etc.).",
     ]))
     s += H2("2.3 Premier lancement")
     s.append(P("Au premier lancement, SynthéGen ouvre un <b>projet de démonstration</b> (dossiers « Intervenants » et "
@@ -279,13 +284,14 @@ def story(version):
                  "L'option <i>Ajuster à la largeur</i> du texte évite qu'un nom long déborde du bandeau.", "tip"))
 
     # ------------------------------------------------------------------ 11
-    s += H1("11. Les sorties KEY / FILL et NDI")
+    s += H1("11. Les sorties KEY / FILL : écrans, SDI et NDI")
     s += H2("11.1 Visu des sorties")
     s.append(fig("08_sorties.png", "visu des sorties : état d'antenne, FILL, KEY, PROGRAMME et commandes"))
     s.append(bullets([
         "Pavé d'état : <b>À L'ANTENNE</b> (rouge), <b>EN PAUSE</b> (orange), <b>HORS ANTENNE</b> (gris).",
         "<b>FILL</b> : signal couleur sur noir. <b>KEY</b> : transparence en niveaux de gris. <b>PROGRAMME</b> : rendu final sur damier.",
-        "Ligne <b>Sorties</b> : écrans actifs et flux NDI avec le nombre de récepteurs connectés.",
+        "Ligne <b>Sorties</b> : écrans actifs, flux NDI avec le nombre de récepteurs connectés, sortie SDI avec "
+        "son mode vidéo, l'état de la référence et le nombre d'images manquées.",
     ]))
     s += H2("11.2 Paramètres des sorties")
     s.append(fig("12_param_sorties.png", "Sorties > Paramètres : format, type de FILL, écrans, NDI", width=0.62))
@@ -296,6 +302,7 @@ def story(version):
         ["Type de fill", "Shaped (prémultiplié) ou unshaped (non prémultiplié). Voir 11.3."],
         ["Écran FILL / Écran KEY", "Écran recevant chaque signal en plein écran. Choisir des écrans autres que celui de l'interface."],
         ["NDI", "Activation, nom de la source, mode : 1 flux avec alpha, 2 flux FILL + KEY, ou les 3."],
+        ["Onglet Sortie SDI DeckLink", "Carte, mode keyer externe ou deux sorties, mode vidéo SDI. Voir 11.6."],
     ], [4.2, 12.8]))
     s += H2("11.3 FILL shaped ou unshaped : accorder le keyer")
     s.append(table([
@@ -318,7 +325,8 @@ def story(version):
         "du mélangeur ou d'un analyseur."], "warn"))
     s.append(P("Les deux sorties sont rafraîchies au même moment par le logiciel, mais la synchronisation à l'image près entre "
                "deux sorties de carte graphique n'est pas garantie, ni le verrouillage sur la référence de la régie (genlock). "
-               "Vérifier l'absence de décalage KEY / FILL avec un élément en mouvement (voir le protocole de test)."))
+               "Vérifier l'absence de décalage KEY / FILL avec un élément en mouvement (voir le protocole de test). "
+               "Pour un KEY et un FILL synchrones et verrouillés sur la référence, utiliser la sortie SDI DeckLink (11.6)."))
     s += H2("11.5 Sortie NDI")
     s.append(table([
         ["Mode", "Flux émis", "Usage"],
@@ -328,6 +336,49 @@ def story(version):
     ], [3.6, 5.6, 7.8]))
     s.append(P("Le nom de la source NDI est celui choisi dans les paramètres (« SyntheGen » par défaut), précédé du nom de "
                "l'ordinateur dans la liste des sources des récepteurs."))
+    s += H2("11.6 Sortie SDI KEY / FILL sur carte DeckLink")
+    s.append(P("SynthéGen pilote directement les cartes Blackmagic DeckLink par le pilote Desktop Video. C'est la carte "
+               "qui cadence la sortie (lecture planifiée) : l'image est stable, au rythme exact du mode vidéo, et "
+               "verrouillée sur la référence de la régie si elle est branchée sur la carte."))
+    s.append(fig("12b_param_sdi.png", "Paramètres > Sortie SDI DeckLink (ici avec une carte simulée)", width=0.62))
+    s.append(table([
+        ["Mode", "Câblage", "Synchronisation KEY / FILL"],
+        ["Keyer externe (recommandé)", "Une sortie DeckLink : FILL sur un connecteur SDI, KEY sur le connecteur associé, "
+         "vers les entrées fill et key du mélangeur", "Assurée par la carte : même image, même horloge"],
+        ["Deux sorties", "FILL sur une sortie DeckLink, KEY sur une autre (cartes sans keyer externe, ou deux cartes)",
+         "Garantie seulement si les deux sorties partagent la même référence ; à vérifier"],
+    ], [3.8, 8.0, 5.2]))
+    s.append(Spacer(1, 6))
+    s.append(steps([
+        "Installer le pilote <b>Blackmagic Desktop Video</b>, redémarrer, vérifier la carte dans <i>Blackmagic Desktop "
+        "Video Setup</i>. Pour les cartes à plusieurs connecteurs (Duo, Quad), choisir un profil qui autorise le "
+        "keyer externe : le manuel Desktop Video indique quel connecteur porte le KEY.",
+        "Dans SynthéGen : <i>Sorties &gt; Paramètres</i>, onglet <b>Sortie SDI DeckLink</b>, cocher <b>Activer</b>.",
+        "Choisir le mode, la ou les sorties DeckLink (la mention « keyer externe » indique les sorties compatibles) et "
+        "le mode vidéo. <b>Automatique</b> choisit le 1080i50 pour un projet 1920 x 1080 à 25 i/s.",
+        "Valider : la ligne <b>Sorties</b> de la visu affiche « SDI : » avec la carte et le mode. En cas d'erreur, le "
+        "message s'affiche dans la barre d'état.",
+        "Régler le keyer du mélangeur en accord avec le type de fill (11.3) et contrôler les niveaux.",
+    ]))
+    s.append(table([
+        ["Format du projet", "Modes SDI proposés"],
+        ["1920 x 1080 à 25 i/s", "1080i50 (automatique), 1080p25"],
+        ["1920 x 1080 à 50 i/s", "1080p50"],
+        ["1920 x 1080 à 29,97 / 30 i/s", "1080i59.94 / 1080i60 (automatique), 1080p29.97 / 1080p30"],
+        ["1920 x 1080 à 59,94 / 60 / 23,98 / 24 i/s", "1080p correspondant"],
+        ["1280 x 720 à 50 / 59,94 / 60 i/s", "720p correspondant"],
+        ["3840 x 2160 à 25 / 29,97 / 30 / 50 / 59,94 / 60 i/s", "2160p correspondant, si la carte le permet"],
+        ["720 x 576 à 25 i/s", "576i50 (PAL)"],
+    ], [7.0, 10.0]))
+    s.append(Spacer(1, 4))
+    s.append(P("Le format vertical (1080 x 1920) n'existe pas en SDI. La carte doit aussi accepter le mode choisi : "
+               "sinon, l'ouverture de la sortie échoue et le message d'erreur s'affiche."))
+    s.append(box("Niveaux et contrôle en SDI", [
+        "La carte convertit l'image RVB du logiciel en vidéo YUV. Contrôler au moniteur de forme d'onde : KEY "
+        "à <b>100 %</b> (940 en 10 bits) sur un élément opaque, <b>0 %</b> (64) sur le transparent, et aucun "
+        "décalage entre KEY et FILL sur un élément en mouvement.",
+        "La mention « réf. verrouillée » apparaît quand la carte est calée sur la référence ; « images manquées » "
+        "compte les images que la machine n'a pas fournies à temps (elle doit rester à 0)."], "warn"))
 
     # ------------------------------------------------------------------ 12
     s += H1("12. Pilotage par Stream Deck")
@@ -426,6 +477,13 @@ def story(version):
         ["Police différente à l'antenne", "Police absente de la machine", "Installer la police, rouvrir le projet."],
         ["Écran de sortie recouvre l'interface", "Sortie affectée à l'écran principal", "Choisir un autre écran dans les paramètres (un avertissement s'affiche)."],
         ["Port 8765 indisponible", "Autre logiciel sur ce port", "Changer le port dans Paramètres > Contrôle."],
+        ["« Aucune carte DeckLink disponible »", "Pilote Desktop Video absent, carte non reconnue",
+         "Installer le pilote, redémarrer, vérifier la carte dans Desktop Video Setup."],
+        ["« ne propose pas le keyer externe »", "Carte sans keyer externe ou profil inadapté",
+         "Changer le profil dans Desktop Video Setup, ou choisir le mode deux sorties."],
+        ["Ouverture de la sortie SDI impossible", "Mode vidéo refusé par la carte, carte utilisée par un autre logiciel",
+         "Fermer Media Express et les autres logiciels Blackmagic, essayer un autre mode vidéo."],
+        ["Images manquées sur la sortie SDI", "Machine trop chargée", "Mêmes mesures que pour les saccades ; éviter la 4K sur une petite machine."],
     ], [4.2, 4.6, 8.2]))
 
     # ------------------------------------------------------------------ 17
@@ -437,6 +495,7 @@ def story(version):
         ["Alpha prémultiplié", "Couleur prémultipliée = couleur x alpha / 255. Un blanc à 50 % devient un gris 128 dans le FILL shaped."],
         ["KEY", "Luminance du KEY = alpha : 255 (100 %) opaque, 0 transparent. En SDI 10 bits plage légale : blanc 940, noir 64."],
         ["Plages RGB", "Pleine plage : 0-255. Plage limitée (vidéo) : 16-235. Un écart entre émetteur et récepteur fausse le KEY."],
+        ["SDI 10 bits", "Plage légale : noir 64, blanc 940 (luminance). Le KEY suit la même échelle."],
         ["NDI et alpha", "SynthéGen envoie le flux avec alpha en BGRA non prémultiplié, format prévu par le SDK NDI."],
         ["Fichier de réglages", "Dossier de configuration de l'utilisateur (Windows : sous %LOCALAPPDATA%), fichier settings.json."],
     ], [4.4, 12.6]))

@@ -7,6 +7,7 @@ from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox, 
                                QWidget, QGridLayout)
 
 from ..control.streamdeck_control import STREAMDECK_LIB, STREAMDECK_ERROR
+from ..outputs.decklink_output import MODE_LABELS, auto_mode, compatible_modes, list_devices
 from ..outputs.ndi_output import NDI_AVAILABLE, NDI_ERROR
 from ..outputs.screen_output import screen_label
 from ..settings import ACTIONS, AppSettings
@@ -96,6 +97,63 @@ class SettingsDialog(QDialog):
         v.addStretch(1)
         tabs.addTab(w, "Format et sorties")
 
+        # ---------------------------------------------------- SDI DeckLink
+        w = QWidget()
+        v = QVBoxLayout(w)
+        g = QGroupBox("Sortie SDI KEY / FILL (carte Blackmagic DeckLink)")
+        f = QFormLayout(g)
+        self.dl_on = QCheckBox("Activer la sortie SDI DeckLink")
+        self.dl_on.setChecked(settings.decklink_enabled)
+        f.addRow(self.dl_on)
+        self.dl_mode = QComboBox()
+        self.dl_mode.addItem("Keyer externe : FILL et KEY sur 2 connecteurs d'une même sortie "
+                             "(synchrones)", "keyer")
+        self.dl_mode.addItem("Deux sorties : FILL sur une sortie, KEY sur une autre", "two")
+        self.dl_mode.setCurrentIndex(max(0, self.dl_mode.findData(settings.decklink_mode)))
+        f.addRow("Mode", self.dl_mode)
+        self.dl_devices, dl_err = list_devices()
+        self.dl_fill = QComboBox()
+        self.dl_key = QComboBox()
+        for cb, cur in ((self.dl_fill, settings.decklink_fill), (self.dl_key, settings.decklink_key)):
+            for d in self.dl_devices:
+                keyer = "keyer externe" if d.external_keying else "sans keyer externe"
+                cb.addItem(f"{d.name}  ({keyer})", d.name)
+            if cur and cb.findData(cur) < 0:
+                cb.addItem(f"{cur} (absente)", cur)
+            i = cb.findData(cur)
+            cb.setCurrentIndex(i if i >= 0 else (min(1, cb.count() - 1) if cb is self.dl_key else 0))
+        self.dl_fill_lbl = QLabel("Sortie DeckLink")
+        f.addRow(self.dl_fill_lbl, self.dl_fill)
+        self.dl_key_lbl = QLabel("Sortie KEY")
+        f.addRow(self.dl_key_lbl, self.dl_key)
+        self.dl_vmode = QComboBox()
+        f.addRow("Mode vidéo SDI", self.dl_vmode)
+        self.dl_info = QLabel()
+        self.dl_info.setWordWrap(True)
+        f.addRow(self.dl_info)
+        help_lbl = QLabel(
+            "Prérequis : pilote Blackmagic Desktop Video installé. Le type de fill (shaped / unshaped) "
+            "est celui de l'onglet « Format et sorties ». En mode keyer externe, le connecteur qui porte "
+            "le KEY dépend de la carte et de son profil (Blackmagic Desktop Video Setup). En mode deux "
+            "sorties, la synchronisation FILL / KEY n'est garantie que si les deux sorties sont sur la "
+            "même référence (genlock).")
+        help_lbl.setWordWrap(True)
+        f.addRow(help_lbl)
+        if not self.dl_devices:
+            lab = QLabel(f"Aucune carte DeckLink disponible : {dl_err or 'aucune carte détectée'}")
+            lab.setWordWrap(True)
+            f.addRow(lab)
+            if not settings.decklink_enabled:
+                self.dl_on.setEnabled(False)
+        v.addWidget(g)
+        v.addStretch(1)
+        tabs.addTab(w, "Sortie SDI DeckLink")
+        self.dl_mode.currentIndexChanged.connect(self._dl_update)
+        self.dl_fill.currentIndexChanged.connect(self._dl_update)
+        self.res.currentIndexChanged.connect(self._dl_modes)
+        self.fps.currentIndexChanged.connect(self._dl_modes)
+        self._dl_modes()
+
         # ---------------------------------------------------- contrôle
         w = QWidget()
         v = QVBoxLayout(w)
@@ -163,6 +221,40 @@ class SettingsDialog(QDialog):
         bb.rejected.connect(self.reject)
         lay.addWidget(bb)
 
+    # ---------------------------------------------------- DeckLink : listes dépendantes
+    def _dl_modes(self):
+        rw, rh = (int(v) for v in self.res.currentData().split("x"))
+        fps = float(self.fps.currentData())
+        cur = self.dl_vmode.currentData() if self.dl_vmode.count() else self.settings.decklink_video_mode
+        self.dl_vmode.blockSignals(True)
+        self.dl_vmode.clear()
+        auto = auto_mode(rw, rh, fps)
+        self.dl_vmode.addItem(f"Automatique ({MODE_LABELS[auto]})" if auto
+                              else "Automatique (aucun mode compatible)", "auto")
+        for m in compatible_modes(rw, rh, fps):
+            self.dl_vmode.addItem(MODE_LABELS[m], m)
+        self.dl_vmode.setCurrentIndex(max(0, self.dl_vmode.findData(cur)))
+        self.dl_vmode.blockSignals(False)
+        self._dl_update()
+
+    def _dl_update(self):
+        two = self.dl_mode.currentData() == "two"
+        self.dl_fill_lbl.setText("Sortie FILL" if two else "Sortie DeckLink")
+        self.dl_key.setVisible(two)
+        self.dl_key_lbl.setVisible(two)
+        rw, rh = (int(v) for v in self.res.currentData().split("x"))
+        fps = float(self.fps.currentData())
+        if not compatible_modes(rw, rh, fps):
+            self.dl_info.setText(f"Le format du projet ({rw}x{rh} à {fps:g} i/s) n'existe pas en SDI : "
+                                 "choisir par exemple 1920 x 1080 à 25 i/s.")
+            return
+        dev = next((d for d in self.dl_devices if d.name == self.dl_fill.currentData()), None)
+        if dev and not two and not dev.external_keying:
+            self.dl_info.setText(f"« {dev.name} » n'annonce pas de keyer externe : choisir le mode "
+                                 "« deux sorties » ou changer le profil de la carte.")
+        else:
+            self.dl_info.setText("")
+
     def apply(self) -> bool:
         """Écrit les valeurs dans settings/projet. Retourne True si le format a changé."""
         s = self.settings
@@ -176,6 +268,11 @@ class SettingsDialog(QDialog):
         s.ndi_enabled = self.ndi_on.isChecked()
         s.ndi_name = self.ndi_name.text().strip() or "SyntheGen"
         s.ndi_mode = self.ndi_mode.currentData()
+        s.decklink_enabled = self.dl_on.isChecked()
+        s.decklink_mode = self.dl_mode.currentData()
+        s.decklink_fill = self.dl_fill.currentData() or ""
+        s.decklink_key = self.dl_key.currentData() or ""
+        s.decklink_video_mode = self.dl_vmode.currentData() or "auto"
         s.http_enabled = self.http_on.isChecked()
         s.http_port = self.http_port.value()
         s.http_lan = self.http_lan.isChecked()

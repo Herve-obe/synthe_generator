@@ -67,10 +67,10 @@ def story(version):
         "Dérouler les sections dans l'ordre : chaque section suppose les précédentes validées.",
         "Pour chaque test : réaliser l'action, comparer au résultat attendu, cocher <b>OK</b> ou <b>NOK</b>. "
         "Test non réalisé : laisser vide et l'indiquer en remarque (NT).",
-        "Tout NOK fait l'objet d'une <b>fiche d'anomalie</b> (section 20), avec si possible une capture ou une photo "
+        "Tout NOK fait l'objet d'une <b>fiche d'anomalie</b> (section 21), avec si possible une capture ou une photo "
         "et le fichier projet utilisé.",
-        "Les tests de la section 15 (endurance) et 18 (répétition générale) se font en dernier, sur la configuration définitive.",
-        "Durée indicative : une demi-journée pour les sections 3 à 14, plus l'endurance (2 h, sans surveillance continue).",
+        "Les tests de la section 16 (endurance) et 19 (répétition générale) se font en dernier, sur la configuration définitive.",
+        "Durée indicative : une demi-journée pour les sections 3 à 15, plus l'endurance (2 h, sans surveillance continue).",
     ]))
     s.append(box("Gravité des anomalies", [
         "<b>Bloquant</b> : empêche l'exploitation (plantage, sortie noire, mauvais titre à l'antenne). "
@@ -85,6 +85,8 @@ def story(version):
                    ("Carte graphique / version du pilote", 16), ("Windows (version, build)", 16),
                    ("Écrans de sortie (modèle, résolution, fréquence)", 26),
                    ("Convertisseurs HDMI/SDI (modèle)", 16), ("Mélangeur / keyer (modèle, version)", 16),
+                   ("Carte DeckLink (modèle, profil, version du pilote Desktop Video)", 16),
+                   ("Référence / genlock (blackburst, tri-level, aucune)", 16),
                    ("Récepteur NDI (logiciel ou matériel)", 16), ("Stream Deck (modèle)", 16),
                    ("Réseau NDI (switch, débit)", 16), ("Format du projet testé (résolution, cadence)", 16)]))
     s += H2("2.2 Matériel et médias à préparer")
@@ -97,6 +99,7 @@ def story(version):
         ["Vidéo MOV sans alpha (H.264 ou ProRes 422)", "Comportement sans alpha"],
         ["Moniteur de forme d'onde (mélangeur, moniteur, analyseur)", "Niveaux KEY et FILL"],
         ["Mélangeur avec keyer externe (entrées key et fill)", "Incrustation finale"],
+        ["Carte DeckLink, câbles SDI, référence de la régie si disponible", "Sortie SDI KEY / FILL"],
         ["Récepteur NDI (mélangeur NDI, logiciel de visualisation NDI)", "Sortie NDI"],
         ["Stream Deck, téléphone ou tablette sur le réseau", "Pilotage"],
         ["Liste de noms réels de l'événement (accents, noms longs)", "Saisie live, ajustement"],
@@ -175,7 +178,7 @@ def story(version):
     # ------------------------------------------------------------------ 7
     s += H1("7. Antenne et commandes")
     s.append(P("Réaliser ces tests à la souris (boutons de la visu), puis vérifier les mêmes commandes au clavier (F1 à F8) "
-               "et, en section 12, au Stream Deck."))
+               "et, en section 13, au Stream Deck."))
     s.append(tests("F", [
         (1, "Sélectionner un titre, PLAY.", "Titre à l'antenne : cadre rouge PGM, pavé « À L'ANTENNE », visible sur FILL / KEY."),
         (2, "Mode PowerPoint actif, titre à l'antenne : NEXT.", "Le titre suivant passe directement à l'antenne."),
@@ -237,8 +240,8 @@ def story(version):
     ]))
     s.append(box("Si le test I9 échoue (décalage KEY / FILL)",
                  "C'est la limite connue des sorties par deux écrans de carte graphique. Solutions : utiliser les flux NDI "
-                 "FILL + KEY (section 11), un mélangeur ou un convertisseur qui resynchronise les entrées, ou demander une "
-                 "sortie SDI native (voir le document de suggestions).", "warn"))
+                 "FILL + KEY (section 11), la sortie SDI sur carte DeckLink (section 12), ou un mélangeur ou un "
+                 "convertisseur qui resynchronise les entrées.", "warn"))
 
     # ------------------------------------------------------------------ 11
     s += H1("11. Sortie NDI")
@@ -255,7 +258,32 @@ def story(version):
     ]))
 
     # ------------------------------------------------------------------ 12
-    s += H1("12. Stream Deck")
+    s += H1("12. Sortie SDI KEY / FILL (carte DeckLink)")
+    s.append(box("Préparation", [
+        "Pilote Blackmagic Desktop Video installé ; carte visible dans Desktop Video Setup avec un profil qui autorise le "
+        "keyer externe si la carte le permet. Projet en 1920 x 1080 à 25 i/s. Câbler FILL et KEY vers le mélangeur, "
+        "brancher la référence de la régie sur la carte si elle a une entrée REF. Noter modèle, profil et pilote en 2.1."]))
+    s.append(tests("Q", [
+        (1, "Autotest (--selftest) avec la carte installée.", "Ligne « DeckLink (pilote) » : la ou les sorties de la carte sont listées, avec « keyer externe » si disponible."),
+        (2, "Paramètres > Sortie SDI DeckLink : vérifier la liste des sorties et des modes vidéo.", "Sorties de la carte présentes ; modes 1080i50 et 1080p25 proposés."),
+        (3, "Mode keyer externe, mode vidéo automatique, valider.", "Visu : « SDI : » suivi du nom de la carte, « (keyer externe) 1080i50 » ; pas d'erreur dans la barre d'état."),
+        (4, "Identifier les connecteurs FILL et KEY de la carte.", "FILL et KEY présents sur les entrées prévues du mélangeur (noter les connecteurs)."),
+        (5, "PLAY d'un bandeau, keyer du mélangeur réglé comme le type de fill.", "Incrustation propre, sans halo ni liseré."),
+        (6, "Forme d'onde : KEY sur un rectangle blanc opaque, puis hors du synthé.", "KEY à 100 % (940 en 10 bits) et à 0 % (64), sans dépassement."),
+        (7, "Rectangle gris à 50 % d'opacité.", "KEY à environ 50 % ; rendu identique à la visu PROGRAMME."),
+        (8, "Glissé gauche et fondu en boucle : observer le bord du synthé.", "Aucun décalage entre KEY et FILL, mouvement fluide."),
+        (9, "Mélangeur verrouillé sur la référence : état affiché dans la visu.", "« réf. verrouillée » si la carte a une référence ; incrustation sans saut ni roulement."),
+        (10, "Mode vidéo 1080p25 au lieu de 1080i50 (si le mélangeur l'accepte).", "Sortie conforme au nouveau mode après validation."),
+        (11, "Mode deux sorties (si la carte en a deux) : FILL et KEY sur deux sorties.", "Incrustation correcte ; noter tout décalage KEY / FILL en remarque."),
+        (12, "Choisir une sortie sans keyer externe en mode keyer externe.", "Message clair dans les paramètres et refus d'ouvrir la sortie, sans plantage."),
+        (13, "Ouvrir Media Express (ou un autre logiciel sur la carte), puis Sorties > Relancer les sorties.", "Message d'erreur explicite si la carte est occupée ; retour normal après fermeture."),
+        (14, "Vidéo MOV alpha + séquence TGA à l'antenne pendant 10 min.", "Compteur « images manquées » à 0 (ou noté en remarque)."),
+        (15, "Débrancher puis rebrancher le câble SDI FILL.", "Signal rétabli dès le rebranchement, sans action dans SynthéGen."),
+        (16, "SDI, écrans et NDI actifs en même temps.", "Les trois sorties identiques ; pas d'images manquées."),
+    ]))
+
+    # ------------------------------------------------------------------ 13
+    s += H1("13. Stream Deck")
     s.append(tests("K", [
         (1, "Logiciel Elgato fermé, Stream Deck branché, lancer SynthéGen.", "Barre d'état : modèle du Stream Deck ; touches illustrées."),
         (2, "Touches PLAY, PAUSE, RETURN, NEXT, FOLDER NEXT, OUT.", "Chaque touche déclenche la bonne commande."),
@@ -267,7 +295,7 @@ def story(version):
     ]))
 
     # ------------------------------------------------------------------ 13
-    s += H1("13. API HTTP, télécommande web, Companion")
+    s += H1("14. API HTTP, télécommande web, Companion")
     s.append(tests("L", [
         (1, "Depuis un téléphone : http://&lt;IP&gt;:8765/", "Télécommande affichée ; état mis à jour chaque seconde."),
         (2, "Boutons de la télécommande web.", "Commandes exécutées."),
@@ -278,7 +306,7 @@ def story(version):
     ]))
 
     # ------------------------------------------------------------------ 14
-    s += H1("14. Projets et sauvegarde")
+    s += H1("15. Projets et sauvegarde")
     s.append(tests("M", [
         (1, "Enregistrer sous (Ctrl+Maj+S), fermer, rouvrir le projet.", "Tous les dossiers, titres, réglages et médias retrouvés."),
         (2, "Double-clic sur un fichier .synthe dans l'explorateur.", "SynthéGen s'ouvre avec ce projet (si association cochée)."),
@@ -288,7 +316,7 @@ def story(version):
     ]))
 
     # ------------------------------------------------------------------ 15
-    s += H1("15. Performances et endurance")
+    s += H1("16. Performances et endurance")
     s.append(P("Ouvrir le Gestionnaire des tâches (onglet Performances et Détails) pendant ces tests."))
     s.append(tests("N", [
         (1, "Titre lourd à l'antenne (MOV 1080p alpha + séquence TGA + textes), NDI 3 flux, 2 écrans, à la cadence du projet.", "Lecture fluide sur les moniteurs du mélangeur ; noter l'utilisation processeur."),
@@ -299,7 +327,7 @@ def story(version):
     ]))
 
     # ------------------------------------------------------------------ 16
-    s += H1("16. Robustesse")
+    s += H1("17. Robustesse")
     s.append(tests("O", [
         (1, "Fichier média supprimé pendant que son titre est à l'antenne.", "Pas de plantage ; le média disparaît ou reste figé."),
         (2, "Ouvrir un fichier qui n'est pas un projet SynthéGen.", "Message d'erreur clair, pas de plantage."),
@@ -309,12 +337,13 @@ def story(version):
     ]))
 
     # ------------------------------------------------------------------ 17
-    s += H1("17. Points de vigilance avant exploitation")
+    s += H1("18. Points de vigilance avant exploitation")
     s.append(table([
         ["Point", "À vérifier", "Fait"],
         ["Niveaux", "KEY à 100 % sur un blanc opaque, 0 % ailleurs (forme d'onde).", CheckBox("v")],
         ["Fill / keyer", "Type de fill (shaped / unshaped) identique au réglage du keyer.", CheckBox("v")],
         ["Synchro", "Pas de décalage KEY / FILL sur un élément en mouvement.", CheckBox("v")],
+        ["SDI", "Sortie DeckLink ouverte, « réf. verrouillée » si une référence est utilisée, images manquées à 0.", CheckBox("v")],
         ["Format", "Résolution et cadence du projet = format de la régie ; écrans de sortie à la bonne fréquence.", CheckBox("v")],
         ["Windows", "Mises à jour suspendues, veille et économiseur désactivés, notifications coupées, mise à l'échelle 100 % sur les sorties.", CheckBox("v")],
         ["Polices", "Toutes les polices du projet installées sur la machine de diffusion.", CheckBox("v")],
@@ -329,7 +358,7 @@ def story(version):
     s.append(TextField("repli", height=60, multiline=True))
 
     # ------------------------------------------------------------------ 18
-    s += H1("18. Répétition générale en conditions réelles")
+    s += H1("19. Répétition générale en conditions réelles")
     s.append(tests("P", [
         (1, "Dérouler la conduite complète de l'événement avec la régie.", "Tous les synthés passent au bon moment, au bon endroit."),
         (2, "Corriger un nom à l'antenne (saisie live, mode Envoyer).", "Correction propre, sans frappe visible."),
@@ -339,11 +368,11 @@ def story(version):
     ]))
 
     # ------------------------------------------------------------------ 19
-    s += H1("19. Synthèse et décision")
+    s += H1("20. Synthèse et décision")
     rows = [["Domaine", "Tests", "OK", "Réserves", "NOK", "Commentaire"]]
     for dom, ref in (("Installation", "A"), ("Interface et chutier", "B"), ("Création", "C"), ("Couleurs", "D"),
                      ("Médias", "E"), ("Antenne", "F"), ("Transitions", "G"), ("Saisie live", "H"),
-                     ("Sorties écran KEY / FILL", "I"), ("NDI", "J"), ("Stream Deck", "K"), ("API HTTP", "L"),
+                     ("Sorties écran KEY / FILL", "I"), ("NDI", "J"), ("SDI DeckLink", "Q"), ("Stream Deck", "K"), ("API HTTP", "L"),
                      ("Projets", "M"), ("Performances", "N"), ("Robustesse", "O"), ("Répétition", "P")):
         rows.append([dom, ref, CheckBox("s"), CheckBox("s"), CheckBox("s"), TextField("syn", height=16)])
     s.append(table(rows, [4.4, 1.2, 1.0, 1.9, 1.1, 7.4],
@@ -359,7 +388,7 @@ def story(version):
 
     # ------------------------------------------------------------------ 20
     s.append(PageBreak())
-    s += H1("20. Fiches d'anomalie")
+    s += H1("21. Fiches d'anomalie")
     s.append(P("Une fiche par anomalie. Joindre si possible le fichier projet (.synthe), les médias concernés et une capture "
                "ou une photo de l'écran. Ces fiches permettent de reproduire et corriger le problème."))
     for n in range(1, 5):

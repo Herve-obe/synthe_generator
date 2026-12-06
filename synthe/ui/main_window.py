@@ -14,6 +14,7 @@ from ..control.http_api import CommandBridge, HttpControl, connect_bridge
 from ..control.streamdeck_control import StreamDeckControl
 from ..media import StaticMediaResolver
 from ..model import Project, demo_project
+from ..outputs.decklink_output import DeckLinkOutput
 from ..outputs.ndi_output import NdiOutput
 from ..outputs.screen_output import ScreenOutput
 from ..playout import Playout
@@ -43,6 +44,7 @@ class MainWindow(QMainWindow):
         self.http = None
         self.streamdeck = None
         self.ndi = None
+        self.decklink = None
         self.screens = {}
         self.control_status = {"http": "désactivée", "streamdeck": "désactivé"}
 
@@ -236,11 +238,13 @@ class MainWindow(QMainWindow):
 
     # ================================================================ sorties
     def _close_outputs(self):
-        if self.ndi in self.playout.sinks:
-            self.playout.sinks.remove(self.ndi)
-        if self.ndi:
-            self.ndi.close()
-            self.ndi = None
+        for attr in ("ndi", "decklink"):
+            out = getattr(self, attr)
+            if out in self.playout.sinks:
+                self.playout.sinks.remove(out)
+            if out:
+                out.close()
+                setattr(self, attr, None)
         for w in self.screens.values():
             if w in self.playout.sinks:
                 self.playout.sinks.remove(w)
@@ -269,6 +273,13 @@ class MainWindow(QMainWindow):
                 self.playout.sinks.append(self.ndi)
             except Exception as exc:
                 errors.append(f"NDI : {exc}")
+        if s.decklink_enabled:
+            try:
+                self.decklink = DeckLinkOutput(s.decklink_mode, s.decklink_fill, s.decklink_key,
+                                               s.decklink_video_mode, p.width, p.height, p.fps)
+                self.playout.sinks.append(self.decklink)
+            except Exception as exc:
+                errors.append(f"SDI DeckLink : {exc}")
         self.playout.mark_dirty()
         if errors:
             self.statusBar().showMessage(" | ".join(errors), 15000)
@@ -313,6 +324,10 @@ class MainWindow(QMainWindow):
                          f"({self.ndi.connections()} connexion(s))")
         else:
             parts.append("NDI : off")
+        if self.decklink:
+            parts.append(self.decklink.outputs_text())
+        elif self.settings.decklink_enabled:
+            parts.append("SDI : en défaut (voir Sorties > Relancer les sorties)")
         return " | ".join(parts)
 
     def _refresh_outputs_status(self):

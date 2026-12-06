@@ -38,6 +38,11 @@ class AppSettings:
     ndi_enabled: bool = False
     ndi_name: str = "SyntheGen"
     ndi_mode: str = "both"              # alpha | keyfill | both
+    decklink_enabled: bool = False
+    decklink_mode: str = "keyer"        # keyer (keyer externe, 1 sortie) | two (FILL et KEY séparés)
+    decklink_fill: str = ""             # nom de la sortie DeckLink (FILL, ou les deux en mode keyer)
+    decklink_key: str = ""              # nom de la sortie DeckLink KEY (mode two)
+    decklink_video_mode: str = "auto"   # code FourCC du mode vidéo (Hi50, Hp25...) ou auto
     # Contrôle
     http_enabled: bool = True
     http_port: int = 8765

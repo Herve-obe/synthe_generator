@@ -160,8 +160,41 @@ def selftest(report_path: str) -> int:
         except Exception as exc:  # pas de DLL hidapi : signalé mais non bloquant
             return f"bibliothèque OK, accès USB indisponible ({exc})"
 
+    def com():
+        if sys.platform != "win32":
+            return "non applicable hors Windows"
+        import comtypes.client
+        mod = comtypes.client.GetModule("scrrun.dll")       # bibliothèque de types standard
+        d = comtypes.client.CreateObject("Scripting.Dictionary", interface=mod.IDictionary)
+        assert d.Count == 0
+        return "comtypes : génération des interfaces et création d'objet COM"
+
+    def decklink_sim():
+        import time
+        from .frames import FrameSet
+        from .outputs.decklink_output import DeckLinkOutput, SimulatedDeckLinkApi
+        from .renderer import new_canvas
+        api = SimulatedDeckLinkApi()
+        out = DeckLinkOutput("two", "", "", "auto", 1920, 1080, 25, api=api)
+        try:
+            out.push(FrameSet(new_canvas(1920, 1080), 1))
+            time.sleep(0.3)
+            assert out.sent >= 5 and not out.error, (out.sent, out.error)
+        finally:
+            out.close()
+        return f"planification 1080i50 FILL + KEY ({out.sent} images)"
+
+    def decklink():
+        from .outputs.decklink_output import list_devices
+        devs, err = list_devices()
+        if err:   # sans carte ni pilote : signalé, non bloquant
+            return f"aucune carte utilisable ({err})"
+        return f"{len(devs)} sortie(s) : " + ", ".join(
+            f"{d.name}{' [keyer externe]' if d.external_keying else ''}" for d in devs)
+
     for name, fn in (("Rendu", render), ("Images", images), ("Vidéo", video),
-                     ("NDI", ndi), ("Stream Deck", streamdeck)):
+                     ("NDI", ndi), ("Stream Deck", streamdeck), ("COM", com),
+                     ("DeckLink (simulation)", decklink_sim), ("DeckLink (pilote)", decklink)):
         check(name, fn)
     lines.append("RESULTAT : " + ("OK" if ok else "ECHEC"))
     with open(report_path, "w", encoding="utf-8") as fh:

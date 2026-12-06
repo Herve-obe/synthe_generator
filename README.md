@@ -1,14 +1,14 @@
 # SyntheGen : générateur de caractères KEY / FILL
 
 Logiciel de création et de diffusion de synthés (titrages) en direct pour l'événementiel :
-sorties **KEY et FILL**, **NDI**, ingest **PNG / TGA / séquences TGA / MOV avec alpha**,
+sorties **KEY et FILL** (écrans, **SDI sur carte DeckLink**), **NDI**, ingest **PNG / TGA / séquences TGA / MOV avec alpha**,
 pilotage **Stream Deck**. Python + Qt (PySide6), multiplateforme (Windows, macOS, Linux).
 
 ## Couverture du cahier des charges
 
 | Exigence | Implémentation |
 |---|---|
-| Deux canaux de sortie key et fill | 2 sorties plein écran (FILL, KEY) sur les écrans de votre choix + flux NDI « FILL » et « KEY » séparés. Fill **shaped** (prémultiplié) ou **unshaped** au choix |
+| Deux canaux de sortie key et fill | Sortie **SDI KEY/FILL sur carte Blackmagic DeckLink** (keyer externe ou deux sorties), 2 sorties plein écran (FILL, KEY) sur les écrans de votre choix, flux NDI « FILL » et « KEY » séparés. Fill **shaped** (prémultiplié) ou **unshaped** au choix |
 | Ingest PNG avec alpha | `+ Image PNG/TGA` (Pillow, alpha conservé) |
 | Ingest séquence d'images TGA | `+ Séquence TGA` : choisir une image, toute la séquence numérotée est détectée (`nom_0001.tga`...). TGA RLE, 24/32 bits. Cadence, boucle, cache et préchargement |
 | Ingest .MOV avec alpha | `+ Vidéo MOV` : décodage FFmpeg (PyAV) en RGBA : ProRes 4444, QuickTime Animation, PNG-in-MOV... Boucle ou tenue sur la dernière image |
@@ -23,7 +23,7 @@ pilotage **Stream Deck**. Python + Qt (PySide6), multiplateforme (Windows, macOS
 ## Installation
 
 ### Windows : installeur (recommandé)
-Télécharger et exécuter **[SyntheGen-Setup.exe](https://github.com/herve-obe/synthe_generator/releases/latest/download/SyntheGen-Setup.exe)** (Windows 10/11 64 bits). Aucun Python à installer ; NDI et `hidapi.dll` (Stream Deck) sont inclus.
+Télécharger et exécuter **[SyntheGen-Setup.exe](https://github.com/herve-obe/synthe_generator/releases/latest/download/SyntheGen-Setup.exe)** (Windows 10/11 64 bits). Aucun Python à installer ; NDI et `hidapi.dll` (Stream Deck) sont inclus. Pour la sortie SDI : installer le pilote Blackmagic Desktop Video de la carte DeckLink.
 L'exécutable n'est pas signé : si Windows SmartScreen bloque, cliquer « Informations complémentaires » puis « Exécuter quand même ».
 
 ### Windows : depuis les sources
@@ -75,6 +75,7 @@ Réglages : *Sorties > Paramètres des sorties et du contrôle* (Ctrl+,).
 
 - **Format** : 1920x1080, 1280x720, 3840x2160, 1080x1920 (vertical), 720x576... ; 23,976 à 60 i/s.
 - **Écrans FILL / KEY** : chaque sortie occupe un écran entier (sortie GPU vers convertisseur HDMI/SDI, puis entrées fill et key du mélangeur). Régler ces écrans à la résolution et à la cadence du projet.
+- **SDI DeckLink** : mode *keyer externe* (une sortie, la carte sort FILL et KEY sur deux connecteurs, synchrones) ou *deux sorties* (FILL et KEY sur deux sorties DeckLink, synchrones seulement si elles partagent la même référence). Accès par l'API COM du pilote Desktop Video (comtypes), lecture planifiée cadencée par la carte. Modes 576i50, 720p, 1080i/p, 2160p selon le format du projet. Test sans carte : `SYNTHEGEN_DECKLINK_SIMULATION=1`.
 - **NDI** : `<nom>` (BGRA avec alpha non prémultiplié), `<nom> FILL`, `<nom> KEY`.
 - **Fill shaped / unshaped** : le réglage du keyer du mélangeur doit correspondre (shaped = prémultiplié ; unshaped = linear / non prémultiplié). KEY : blanc = opaque, noir = transparent.
 
@@ -98,7 +99,8 @@ L'API n'a pas d'authentification : à n'utiliser que sur un réseau de régie ma
 
 ## Limites connues (à valider sur site)
 
-- **Synchronisation key/fill par écrans** : les deux fenêtres sont rafraîchies au même moment mais rien ne garantit le verrouillage de phase entre deux sorties GPU, ni avec la référence (genlock / black burst) de la régie. Pour un key/fill SDI synchronisé à l'image près, utiliser les deux flux NDI vers un convertisseur ou un mélangeur NDI, ou ajouter une sortie SDI type DeckLink (non incluse, SDK propriétaire Blackmagic).
+- **Synchronisation key/fill par écrans** : les deux fenêtres sont rafraîchies au même moment mais rien ne garantit le verrouillage de phase entre deux sorties GPU, ni avec la référence (genlock / black burst) de la régie. Pour un key/fill SDI synchronisé à l'image près, utiliser la sortie SDI DeckLink (mode keyer externe).
+- **Sortie SDI DeckLink** : développée sans carte (logique validée sur cartes simulées, autotest Windows sans pilote). À valider sur la carte réelle avec le protocole de test, section 12.
 - **Performances mesurées** (conteneur Linux sans GPU, 1080p25, titre + MOV ProRes 4444 + séquence TGA, 2 écrans + 3 flux NDI) : médiane 19,7 ms, 95e centile 36,2 ms par image pour un budget de 40 ms. À 50 / 60 i/s (budget 20 / 16,7 ms), tester sur la machine cible avant exploitation.
 - Le son des vidéos n'est pas lu (générateur de caractères).
 - Testé sous Linux (tests automatisés + scénario interface). Non testé ici sous Windows / macOS, ni avec un Stream Deck physique (testé avec le périphérique factice de la bibliothèque).
@@ -119,7 +121,7 @@ synthe/media.py        ingest PNG/TGA, séquences, MOV alpha (PyAV), cache
 synthe/renderer.py     moteur de rendu unique (éditeur, vignettes, antenne)
 synthe/frames.py       extraction KEY / FILL (shaped / unshaped / alpha)
 synthe/playout.py      antenne : PLAY/PAUSE/NEXT/RETURN/FOLDER NEXT/OUT, transitions
-synthe/outputs/        sorties écran plein écran, NDI
+synthe/outputs/        sorties écran plein écran, SDI DeckLink, NDI
 synthe/control/        API HTTP + télécommande web, Stream Deck USB
 synthe/ui/             chutier, fenêtre de création, propriétés, visu sorties, saisie live
 ```

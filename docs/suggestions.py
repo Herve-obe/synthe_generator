@@ -70,8 +70,10 @@ def story(version):
     s.append(table([
         ["Limite", "Conséquence", "Contournement actuel"],
         ["Sorties KEY / FILL par deux écrans de carte graphique", "Synchronisation à l'image près non garantie, pas de genlock",
-         "Flux NDI FILL + KEY, ou mélangeur qui resynchronise ses entrées"],
-        ["Pas de sortie SDI native", "Convertisseurs HDMI/SDI nécessaires", "Convertisseurs ou chaîne NDI"],
+         "Sortie SDI DeckLink, flux NDI FILL + KEY, ou mélangeur qui resynchronise ses entrées"],
+        ["Sortie SDI DeckLink (version 1.1) non encore validée sur une carte réelle",
+         "Comportement à confirmer selon la carte, son profil et le pilote", "Protocole de test, section 12"],
+        ["Sortie SDI en 8 bits, sans audio", "Pas de gain en dégradés fins ; pas d'audio intégré au SDI", "Aucun requis pour des synthés"],
         ["Exécutable non signé", "Avertissement SmartScreen à l'installation", "« Exécuter quand même »"],
         ["Une seule couche d'antenne", "Impossible de garder un habillage permanent pendant les bandeaux",
          "Intégrer l'habillage dans chaque titre"],
@@ -88,10 +90,10 @@ def story(version):
     s += H1("3. Pistes d'amélioration")
     s += H2("3.1 Sorties et synchronisation")
     s.append(ideas("S", [
-        (1, "Sortie SDI native KEY / FILL", "Cartes Blackmagic DeckLink (SDK Blackmagic) : key et fill sur deux sorties SDI synchrones.",
-         "Synchronisation garantie, plus de convertisseurs HDMI/SDI.", "E"),
-        (2, "Genlock", "Verrouillage de la sortie SDI sur la référence de la régie (avec la sortie DeckLink).",
-         "Aucun décalage de phase avec le mélangeur.", "E"),
+        (1, "Keyer interne DeckLink", "Incrustation du synthé par la carte sur sa propre entrée SDI (programme du mélangeur).",
+         "Synthés sans keyer libre au mélangeur, ou en bout de chaîne.", "M"),
+        (2, "Réglages de référence et de profil", "Choix du profil de la carte et calage de phase de la référence depuis SynthéGen.",
+         "Mise en service sans passer par Desktop Video Setup.", "M"),
         (3, "Sortie preview (PVW)", "Troisième sortie montrant le titre en attente, pour un moniteur de prévisualisation régie.",
          "Le réalisateur voit le prochain synthé avant le PLAY.", "M"),
         (4, "Plusieurs couches d'antenne", "Couches indépendantes (habillage permanent, bandeaux, plein écran) avec PLAY / OUT séparés.",

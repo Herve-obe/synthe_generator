@@ -9,3 +9,5 @@ av>=12.0
 cyndilib>=0.1.4
 # Stream Deck en USB direct
 streamdeck>=0.9.5
+# Cartes Blackmagic DeckLink (SDI KEY/FILL) : API COM du pilote Desktop Video
+comtypes>=1.4; sys_platform == "win32"

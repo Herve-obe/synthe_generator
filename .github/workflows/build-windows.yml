@@ -40,6 +40,7 @@ jobs:
         run: >
           pyinstaller --noconfirm --windowed --name SyntheGen
           --collect-all cyndilib --collect-all av --collect-submodules StreamDeck
+          --collect-submodules comtypes
           main.py
 
       - name: hidapi.dll (Stream Deck USB)
