@@ -136,3 +136,48 @@ def test_v12_interface(win, tmp_path):
     assert win.autosave()
     assert (tmp_path / "cfg" / "autosave" / "recovery.synthe").exists()
     assert not win.autosave()                     # rien de nouveau : pas de réécriture
+
+
+def test_edit_lock_on_take(win):
+    """v1.2.1 : chaque passage IN verrouille et grise le titrage ; le cadenas déverrouille ;
+    l'IN suivant reverrouille ; la fin d'antenne (OUT) relâche le verrou."""
+    from synthe import journal
+    doc, cv = win.doc, win.canvas
+    win.bin.add_title("empty")
+    assert not win.edit_locked() and cv.isEnabled() and win.prop_tabs.isEnabled()
+    # IN (F1) : verrou posé, zone grisée, actions d'édition coupées
+    QTest.keyClick(win, Qt.Key.Key_F1)
+    QTest.qWait(50)
+    assert win.playout.on_air() and win.edit_locked()
+    assert not cv.isEnabled() and not win.tools_bar.isEnabled() and not win.prop_tabs.isEnabled()
+    assert all(not a.isEnabled() for a in win.edit_actions)
+    assert win.lock_bar.button.text() == "Titrage verrouillé (antenne)"
+    # Suppr au clavier sans effet sur le titre à l'antenne
+    title = win.playout.program_title()
+    n = len(title.elements)
+    doc.select(title.elements[0].id) if title.elements else None
+    QTest.keyClick(cv, Qt.Key.Key_Delete)
+    assert len(title.elements) == n
+    cv.grab()                                   # rendu du voile + bandeau sans erreur
+    # clic sur le cadenas : déverrouillage manuel, journalisé
+    QTest.mouseClick(win.lock_bar.button, Qt.MouseButton.LeftButton)
+    assert not win.edit_locked() and cv.isEnabled() and win.prop_tabs.isEnabled()
+    assert all(a.isEnabled() for a in win.edit_actions)
+    with open(journal.journal_path(), encoding="utf-8") as fh:
+        assert "titrage déverrouillé par l'opérateur" in fh.read()
+    # nouvel IN : le verrou se réarme
+    win.bin.add_title("empty")
+    win.playout.execute("play")
+    QTest.qWait(50)
+    assert win.edit_locked() and not cv.isEnabled()
+    # OUT : plus rien à l'antenne, le verrou posé par l'IN se relâche
+    win.playout.execute("out")
+    QTest.qWait(50)
+    assert not win.edit_locked() and cv.isEnabled()
+    # verrou manuel hors antenne (Ctrl+L) : il n'est pas relâché par un état d'antenne
+    win.lock_action.trigger()
+    assert win.edit_locked()
+    win.playout.execute("clear")
+    assert win.edit_locked()
+    win.lock_action.trigger()
+    assert not win.edit_locked()

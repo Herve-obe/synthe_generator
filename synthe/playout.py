@@ -90,6 +90,7 @@ class Playout(QObject):
     state_changed = Signal()
     content_changed = Signal(str)  # id du titre modifié en direct
     frame_ready = Signal(object)   # FrameSet
+    taken = Signal(str)            # id du titre passé à l'antenne (IN) : arme le verrou d'édition
 
     def __init__(self, project: Project, settings: AppSettings,
                  static_resolver: Optional[StaticMediaResolver] = None):
@@ -413,6 +414,7 @@ class Playout(QObject):
         journal.event("PLAY", f"« {title.name} »" + (f" (dossier {f.name})" if f else "")
                       + (f", minuteur {', '.join(sorted(started))} lancé" if started else ""))
         self._changed()
+        self.taken.emit(title.id)
 
     def play(self):
         cued = self.cued_title()

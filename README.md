@@ -20,6 +20,10 @@ pilotage **Stream Deck**. Python + Qt (PySide6), multiplateforme (Windows, macOS
 | Fenêtre de création principale | Canevas WYSIWYG (même moteur que l'antenne), poignées, aimantation au centre, zones de sécurité 93 % / 90 %, annuler / rétablir |
 | Fenêtre de visu des sorties key et fill | Moniteurs **FILL**, **KEY** et **PROGRAMME** (sur damier), état d'antenne, état des sorties, boutons de transport. Détachable en fenêtre flottante |
 
+## Nouveauté 1.2.1 : verrou du titrage à l'antenne
+
+À chaque passage à l'antenne (IN : PLAY / F1, NEXT ou RETURN en mode PowerPoint, Stream Deck, API HTTP, télécommande web, chutier), la zone de modification du titrage est **verrouillée et grisée** : fenêtre de création, barre d'outils, panneau Propriétés, menu Édition. Le **bouton cadenas** au-dessus de la fenêtre de création (ou Ctrl+L) déverrouille volontairement ; le verrou se réactive au passage IN suivant et se relâche quand plus rien n'est à l'antenne. Le chutier, la Saisie live, la télécommande web et l'API restent actifs. Les verrouillages manuels sont notés dans le journal (catégorie VERROU).
+
 ## Nouveautés 1.2
 
 | Fonction | Résumé |

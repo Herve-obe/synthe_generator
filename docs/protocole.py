@@ -195,6 +195,21 @@ def story(version):
         (13, "Télécommande de présentation (Page préc. / Page suiv.).", "RETURN / NEXT."),
         (14, "Enchaîner 20 NEXT / RETURN rapides.", "Aucun blocage ; l'état final correspond aux appuis."),
     ]))
+    s += H2("7.1 Verrou du titrage (1.2.1)")
+    s.append(tests("F", [
+        (15, "PLAY (F1) sur un titre.", "Cadenas rouge « Titrage verrouillé (antenne) » ; fenêtre de création voilée, outils, "
+                                       "Propriétés et menu Édition grisés ; mention « À L'ANTENNE : titrage verrouillé »."),
+        (16, "Titrage verrouillé : cliquer dans le canevas, Suppr, flèches, Ctrl+Z, Ctrl+D.", "Aucune modification du titre à "
+                                                                                           "l'antenne."),
+        (17, "Titrage verrouillé : Saisie live, clic sur un titre du chutier, F9.", "Restent actifs : texte modifié à l'antenne, "
+                                                                                 "titre suivant en attente, minuteur lancé."),
+        (18, "Cliquer sur le cadenas, modifier un élément.", "Bouton gris « Titrage déverrouillé » ; zone utilisable ; "
+                                                             "modification diffusée (édition en direct)."),
+        (19, "Zone déverrouillée : NEXT (mode PowerPoint) ou PLAY d'un autre titre, puis même test via Stream Deck "
+             "et télécommande web.", "Le verrou se réactive à chaque passage IN, quelle que soit la commande."),
+        (20, "OUT (F8). Puis Ctrl+L hors antenne, Maj+F8, Ctrl+L.", "Après OUT, verrou relâché. Verrou manuel conservé "
+                                                                  "après Maj+F8, retiré par Ctrl+L. Lignes VERROU dans le journal."),
+    ]))
 
     # ------------------------------------------------------------------ 8
     s += H1("8. Transitions et sortie automatique")

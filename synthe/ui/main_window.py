@@ -25,6 +25,7 @@ from ..settings import AppSettings
 from .bin_panel import BinPanel
 from .canvas import EditorCanvas
 from .document import Document
+from .edit_lock import EditLockBar
 from .live_text import LiveTextPanel
 from .media_import import import_media
 from .monitors import OutputMonitor
@@ -63,6 +64,13 @@ class MainWindow(QMainWindow):
         cl.setContentsMargins(0, 0, 0, 0)
         self.canvas = EditorCanvas(self.doc, self.static, settings)
         self.tools_bar = self._build_tools_bar()
+        # verrou d'édition (cadenas) : armé à chaque passage à l'antenne
+        self.lock_bar = EditLockBar()
+        self.lock_bar.toggled.connect(self._edit_lock_toggled)
+        self._lock_reason = ""          # "antenne" : posé par un IN, relâché à la fin d'antenne
+        self._pending_reason = None
+        self._was_on_air = False
+        cl.addWidget(self.lock_bar)
         cl.addWidget(self.tools_bar)
         cl.addWidget(self.canvas, 1)
         self.setCentralWidget(central)
@@ -101,6 +109,7 @@ class MainWindow(QMainWindow):
         self.doc.modified_changed.connect(lambda _m: self._update_title_bar())
         self.doc.project_replaced.connect(self._project_replaced)
         self.playout.state_changed.connect(self._playout_state)
+        self.playout.taken.connect(self._arm_edit_lock)
         self.playout.content_changed.connect(self.doc.title_changed.emit)
         self.playout.frame_ready.connect(self.monitor.show_frame)
         self._status_timer = QTimer(self)
@@ -212,14 +221,24 @@ class MainWindow(QMainWindow):
         m.addAction("Quitter", self.close, QKeySequence.StandardKey.Quit)
 
         m = mb.addMenu("&Édition")
-        m.addAction("Annuler", self.doc.undo, QKeySequence.StandardKey.Undo)
-        m.addAction("Rétablir", self.doc.redo, QKeySequence.StandardKey.Redo)
+        # actions grisées par le verrou d'édition (voir set_edit_lock)
+        self.edit_actions = [
+            m.addAction("Annuler", self.doc.undo, QKeySequence.StandardKey.Undo),
+            m.addAction("Rétablir", self.doc.redo, QKeySequence.StandardKey.Redo)]
         m.addSeparator()
-        m.addAction("Dupliquer l'élément", self.doc.duplicate_selected, QKeySequence("Ctrl+D"))
-        m.addAction("Supprimer l'élément", self.doc.delete_selected)
+        self.edit_actions += [
+            m.addAction("Dupliquer l'élément", self.doc.duplicate_selected, QKeySequence("Ctrl+D")),
+            m.addAction("Supprimer l'élément", self.doc.delete_selected)]
         m.addSeparator()
-        m.addAction("Premier plan", lambda: self.doc.move_selected("top"), QKeySequence("Ctrl+Shift+Up"))
-        m.addAction("Arrière-plan", lambda: self.doc.move_selected("bottom"), QKeySequence("Ctrl+Shift+Down"))
+        self.edit_actions += [
+            m.addAction("Premier plan", lambda: self.doc.move_selected("top"),
+                        QKeySequence("Ctrl+Shift+Up")),
+            m.addAction("Arrière-plan", lambda: self.doc.move_selected("bottom"),
+                        QKeySequence("Ctrl+Shift+Down"))]
+        m.addSeparator()
+        self.lock_action = m.addAction("Verrouiller / déverrouiller le titrage",
+                                       lambda: self.lock_bar.set_locked(not self.edit_locked()),
+                                       QKeySequence("Ctrl+L"))
 
         m = mb.addMenu("&Antenne")
         for action, label, key in (("play", "PLAY", "F1"), ("pause", "PAUSE", "F2"),
@@ -432,6 +451,11 @@ class MainWindow(QMainWindow):
     # ================================================================ antenne
     def _playout_state(self):
         st = self.playout.status
+        # plus rien à l'antenne (OUT, Tout effacer) : le verrou posé par l'IN se relâche
+        on_air = bool(st.get("on_air"))
+        if self._was_on_air and not on_air and self.edit_locked() and self._lock_reason == "antenne":
+            self.set_edit_lock(False, "fin d'antenne")
+        self._was_on_air = on_air
         self.bin.set_state(st["folder_index"], st["title_index"], st["program_id"], st["cued_id"])
         self.canvas.on_air_id = st["program_id"]
         self.canvas.update()
@@ -446,6 +470,48 @@ class MainWindow(QMainWindow):
         if self.streamdeck:
             self.streamdeck.refresh(dict(st, timers=self.playout.timer_status()))
         self._refresh_outputs_status()
+
+    # ================================================================ verrou d'édition
+    def edit_locked(self) -> bool:
+        return self.lock_bar.is_locked()
+
+    def set_edit_lock(self, locked: bool, reason: str = "manuel") -> None:
+        """Verrouille (grise) ou libère la zone de modification du titrage.
+        reason : "antenne" (passage IN), "fin d'antenne", "manuel"."""
+        if self.lock_bar.is_locked() != locked:
+            self._pending_reason = reason
+            self.lock_bar.set_locked(locked)      # -> _edit_lock_toggled
+        else:
+            if locked:
+                self._lock_reason = reason
+            self._apply_edit_lock(locked)
+
+    def _arm_edit_lock(self, _title_id: str = ""):
+        """Chaque passage IN réarme le verrou, même s'il avait été ouvert."""
+        self.set_edit_lock(True, "antenne")
+
+    def _edit_lock_toggled(self, locked: bool):
+        # clic sur le cadenas : aucune raison en attente = action de l'opérateur
+        reason, self._pending_reason = self._pending_reason or "manuel", None
+        self._lock_reason = reason if locked else ""
+        self._apply_edit_lock(locked)
+        if reason == "manuel":
+            journal.event("VERROU", "titrage " + ("verrouillé" if locked else "déverrouillé")
+                          + " par l'opérateur")
+        elif not locked:
+            journal.event("VERROU", f"titrage déverrouillé ({reason})")
+
+    def _apply_edit_lock(self, locked: bool):
+        enabled = not locked
+        self.canvas.setEnabled(enabled)
+        self.tools_bar.setEnabled(enabled)
+        self.prop_tabs.setEnabled(enabled)
+        for a in self.edit_actions:
+            a.setEnabled(enabled)
+        self.canvas.update()
+        self.statusBar().showMessage(
+            "Titrage verrouillé : cliquer sur le cadenas pour modifier" if locked
+            else "Titrage déverrouillé", 4000)
 
     def _take_id(self, title_id: str):
         self.playout.cue_title_id(title_id)

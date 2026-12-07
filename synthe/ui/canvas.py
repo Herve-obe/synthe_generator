@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Optional
 
-from PySide6.QtCore import QPointF, QRectF, Qt, Signal
+from PySide6.QtCore import QEvent, QPointF, QRectF, Qt, Signal
 from PySide6.QtGui import QColor, QFont, QPainter, QPen
 from PySide6.QtWidgets import QWidget
 
@@ -103,18 +103,32 @@ class EditorCanvas(QWidget):
         for (x1, y1, x2, y2) in self._snap_guides:
             p.setPen(QPen(QColor(255, 0, 200), 1))
             p.drawLine(self.to_widget(x1, y1), self.to_widget(x2, y2))
+        locked = not self.isEnabled()
+        if locked:
+            # verrou d'édition : voile gris sur l'image (rien n'est modifiable)
+            p.fillRect(f, QColor(40, 42, 46, 110))
         # bandeau "à l'antenne"
-        if self.on_air_id and self.on_air_id == title.id:
-            p.setPen(QPen(QColor(220, 30, 30), 3))
-            p.drawRect(f.adjusted(-2, -2, 2, 2))
-            p.fillRect(QRectF(f.x(), f.y() - 20, 230, 18), QColor(200, 20, 20))
-            p.setPen(Qt.GlobalColor.white)
+        on_air = bool(self.on_air_id and self.on_air_id == title.id)
+        if on_air or locked:
             fnt = QFont(self.font())
             fnt.setBold(True)
             p.setFont(fnt)
-            label = ("À L'ANTENNE : édition en direct" if self.settings.live_edit
-                     else "À L'ANTENNE (copie figée)")
-            p.drawText(QRectF(f.x() + 6, f.y() - 20, 230, 18),
+            if on_air and locked:
+                label = "À L'ANTENNE : titrage verrouillé"
+            elif on_air:
+                label = ("À L'ANTENNE : édition en direct" if self.settings.live_edit
+                         else "À L'ANTENNE (copie figée)")
+            else:
+                label = "TITRAGE VERROUILLÉ"
+            color = QColor(200, 20, 20) if on_air else QColor(110, 110, 110)
+            if on_air:
+                p.setPen(QPen(QColor(220, 30, 30), 3))
+                p.setBrush(Qt.BrushStyle.NoBrush)
+                p.drawRect(f.adjusted(-2, -2, 2, 2))
+            width = p.fontMetrics().horizontalAdvance(label) + 14
+            p.fillRect(QRectF(f.x(), f.y() - 20, width, 18), color)
+            p.setPen(Qt.GlobalColor.white)
+            p.drawText(QRectF(f.x() + 6, f.y() - 20, width, 18),
                        Qt.AlignmentFlag.AlignVCenter, label)
         # sélection
         el = self.doc.selected()
@@ -312,6 +326,13 @@ class EditorCanvas(QWidget):
         if el is not None and el.type == "text":
             self.doc.select(el.id)
             self.request_text_edit.emit()
+
+    def changeEvent(self, ev):
+        if ev.type() == QEvent.Type.EnabledChange and not self.isEnabled():
+            self._drag = None            # verrou posé pendant un glisser : on l'abandonne
+            self._snap_guides = []
+        self.update()
+        super().changeEvent(ev)
 
     def keyPressEvent(self, ev):
         el = self.doc.selected()

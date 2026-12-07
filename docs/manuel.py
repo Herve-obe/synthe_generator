@@ -49,6 +49,8 @@ def story(version):
         "<b>Nouveautés 1.2</b> : minuteurs (compte à rebours, chronomètre, horloge) pilotables, QR codes, mires de "
         "contrôle des sorties, sortie preview (PVW), import de tableaux CSV / Excel (un titre par ligne), formulaire "
         "de saisie dans la télécommande web, sauvegarde de secours et journal d'exploitation.",
+        "<b>Nouveauté 1.2.1</b> : verrou du titrage à l'antenne. Chaque passage IN grise la zone de modification ; "
+        "un bouton cadenas permet de la déverrouiller volontairement (voir 5.3).",
     ]))
 
     # ------------------------------------------------------------------ 2
@@ -94,7 +96,8 @@ def story(version):
     s.append(table([
         ["N°", "Zone", "Rôle"],
         ["1", "Chutier", "Dossiers et titres en vignettes. Clic = mise en attente (NEXT). Repères PGM (rouge) et NEXT (vert)."],
-        ["2", "Fenêtre de création", "Canevas de travail : dessin, sélection, déplacement, redimensionnement. Rendu identique à l'antenne."],
+        ["2", "Fenêtre de création", "Canevas de travail : dessin, sélection, déplacement, redimensionnement. Rendu identique à l'antenne. "
+         "Au-dessus, le bouton cadenas du verrou de titrage (voir 5.3)."],
         ["3", "Propriétés", "Onglets Élément (réglages de l'objet sélectionné), Titre (transitions, sortie auto), Calques (ordre)."],
         ["4", "Sorties KEY / FILL", "Visu des signaux FILL, KEY et PROGRAMME, état d'antenne, état des sorties, boutons de commande."],
         ["5", "Saisie live", "Modification en direct des textes du titre à l'antenne ou du titre suivant."],
@@ -183,9 +186,37 @@ def story(version):
         "<b>Ctrl+Z</b> / <b>Ctrl+Y</b> : annuler / rétablir (contenu des titres). <b>Ctrl+D</b> : dupliquer l'élément.",
         "Zones de sécurité (pointillés) : action 93 % (blanc) et graphisme 90 % (jaune), selon EBU R 95. Masquables dans les paramètres.",
     ]))
-    s.append(box("Titre à l'antenne", "Quand le titre affiché est à l'antenne, le canevas est encadré de rouge avec la mention "
-                 "« À L'ANTENNE : édition en direct ». Toute modification est alors diffusée immédiatement "
-                 "(réglage <i>Édition en direct</i>, voir 9.4).", "warn"))
+    s.append(box("Titre à l'antenne", "Quand le titre affiché est à l'antenne, le canevas est encadré de rouge. Depuis la "
+                 "version 1.2.1, le titrage est verrouillé à chaque passage à l'antenne (voir 5.3) : la mention est alors "
+                 "« À L'ANTENNE : titrage verrouillé ». Si l'opérateur déverrouille, la mention devient « À L'ANTENNE : "
+                 "édition en direct » et toute modification est diffusée immédiatement (réglage <i>Édition en direct</i>, "
+                 "voir 9.4).", "warn"))
+    s += H2("5.3 Verrou du titrage à l'antenne")
+    s.append(P("Pour éviter de modifier par erreur un titre diffusé, <b>chaque passage à l'antenne (IN)</b> verrouille la zone "
+               "de modification du titrage : PLAY (F1), NEXT ou RETURN en mode PowerPoint, touche Stream Deck, API HTTP ou "
+               "télécommande web, <i>Mettre à l'antenne</i> depuis le chutier."))
+    s.append(fig("25_verrou_titrage.png", "titrage verrouillé après un PLAY : cadenas rouge, zone grisée", max_h=9 * cm))
+    s.append(table([
+        ["Zone", "Titrage verrouillé"],
+        ["Fenêtre de création", "Grisée (voile sur l'image), souris et clavier sans effet (Suppr, flèches, double-clic)."],
+        ["Barre d'outils de création", "Grisée : outils de dessin, import de médias, fond d'aperçu."],
+        ["Propriétés", "Onglets Élément, Titre et Calques grisés."],
+        ["Menu Édition", "Annuler, Rétablir, Dupliquer, Supprimer, Premier plan, Arrière-plan désactivés."],
+        ["Restent actifs", "Chutier (mise en attente du titre suivant), commandes d'antenne, Saisie live, "
+                           "télécommande web et API (génération des caractères en direct), minuteurs, mires."],
+    ], [4.6, 12.4]))
+    s.append(Spacer(1, 8))
+    s.append(steps([
+        "Le bouton <b>cadenas</b>, au-dessus de la fenêtre de création, est rouge et indique "
+        "« Titrage verrouillé (antenne) » après chaque passage IN.",
+        "Cliquer sur le cadenas (ou <b>Ctrl+L</b>, menu <i>Édition &gt; Verrouiller / déverrouiller le titrage</i>) "
+        "déverrouille la zone : le bouton devient gris, « Titrage déverrouillé ».",
+        "Au <b>passage IN suivant</b>, le verrou se réactive automatiquement, même s'il avait été ouvert.",
+        "Quand plus rien n'est à l'antenne (OUT, Tout effacer), le verrou posé par l'IN se relâche tout seul. "
+        "Un verrou posé à la main hors antenne reste en place jusqu'au clic suivant.",
+    ]))
+    s.append(P("Chaque déverrouillage ou verrouillage manuel est noté dans le journal d'exploitation (catégorie VERROU, "
+               "voir 14.2)."))
 
     # ------------------------------------------------------------------ 6
     s += H1("6. Propriétés des éléments")
@@ -346,7 +377,7 @@ def story(version):
     s.append(P("Activée par défaut : le titre à l'antenne et le titre modifié dans la fenêtre de création sont le même objet, toute "
                "modification est diffusée immédiatement. Désactivée (<i>Paramètres &gt; Comportement</i>), une copie du titre est "
                "figée au moment du PLAY : on peut retoucher le titre sans effet à l'antenne jusqu'au prochain PLAY. La saisie live "
-               "agit toujours sur ce qui est diffusé."))
+               "agit toujours sur ce qui est diffusé. Dans les deux cas, le titrage est verrouillé à chaque PLAY (voir 5.3)."))
 
     # ------------------------------------------------------------------ 10
     s += H1("10. Saisie live (génération des caractères en direct)")
@@ -597,6 +628,7 @@ def story(version):
         ["PLAY, OUT, PAUSE, CLEAR, AUTO", "Passages à l'antenne (titre et dossier), sorties, pauses, sortie automatique"],
         ["TEXTE", "Valeur finale d'un champ modifié en direct (saisie live, formulaire web, API)"],
         ["MINUTEUR, MIRE", "Commandes de minuteur, mires activées ou arrêtées"],
+        ["VERROU", "Verrouillage ou déverrouillage du titrage par l'opérateur, relâchement en fin d'antenne"],
         ["IMPORT", "Import et resynchronisation de tableaux"],
         ["ERREUR, SORTIE", "Panne d'une sortie (une ligne par panne, pas une par image) et rétablissement"],
         ["SESSION", "Démarrage, fermeture normale, reprise après incident"],
@@ -617,6 +649,7 @@ def story(version):
         ["F8", "OUT", "Ctrl+,", "Paramètres"],
         ["Maj+F8", "Tout effacer (cut)", "Ctrl+N / O / S", "Nouveau / Ouvrir / Enregistrer"],
         ["F9", "Minuteur A : départ / pause", "Maj+F9", "Minuteur A : remise à zéro"],
+        ["Ctrl+L", "Verrouiller / déverrouiller le titrage", "", ""],
     ], [3.2, 3.9, 4.4, 5.5]))
     s.append(P("Les commandes d'antenne (F1 à F9, Page préc. / suiv.) fonctionnent quelle que soit la fenêtre active de SynthéGen."))
 
