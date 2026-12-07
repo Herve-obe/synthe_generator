@@ -40,6 +40,7 @@ pilotage **Stream Deck**. Python + Qt (PySide6), multiplateforme (Windows, macOS
 
 ### Windows : installeur (recommandé)
 Télécharger et exécuter **[SyntheGen-Setup.exe](https://github.com/herve-obe/synthe_generator/releases/latest/download/SyntheGen-Setup.exe)** (Windows 10/11 64 bits). Aucun Python à installer ; NDI et `hidapi.dll` (Stream Deck) sont inclus. Pour la sortie SDI : installer le pilote Blackmagic Desktop Video de la carte DeckLink.
+Tout en un : **[SyntheGen-Pack.zip](https://github.com/herve-obe/synthe_generator/releases/latest/download/SyntheGen-Pack.zip)** contient l'installeur et la documentation de la dernière version (mode d'emploi, protocole de test remplissable, suggestions), régénérés à chaque version.
 L'exécutable n'est pas signé : si Windows SmartScreen bloque, cliquer « Informations complémentaires » puis « Exécuter quand même ».
 
 ### Windows : depuis les sources

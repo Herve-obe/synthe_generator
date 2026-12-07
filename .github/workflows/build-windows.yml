@@ -1,5 +1,6 @@
 # Compile l'exécutable Windows (PyInstaller) et l'installeur (Inno Setup),
-# vérifie l'exécutable avec --selftest, puis publie SyntheGen-Setup.exe en Release.
+# vérifie l'exécutable avec --selftest, puis publie en Release SyntheGen-Setup.exe et
+# SyntheGen-Pack.zip (installeur + mode d'emploi + protocole de test + suggestions).
 name: Installeur Windows
 
 on:
@@ -66,11 +67,47 @@ jobs:
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /DAppVersion=${{ steps.ver.outputs.version }} installer\SyntheGen.iss
           Get-Item dist\SyntheGen-Setup.exe
 
+      # Les PDF sont régénérés avant chaque version (python docs/build_docs.py) et versionnés
+      # dans docs/. Ce contrôle bloque la publication si l'un d'eux n'est pas à la version du code.
+      - name: Contrôle des PDF (version à jour)
+        shell: bash
+        run: |
+          python -m pip install pypdf
+          python - <<'PY'
+          import sys
+          from pypdf import PdfReader
+          import synthe
+          want = f"Version logicielle {synthe.__version__}"
+          bad = []
+          for f in ("SyntheGen_Mode_d_emploi.pdf", "SyntheGen_Protocole_de_test.pdf",
+                    "SyntheGen_Suggestions_ameliorations.pdf"):
+              text = PdfReader(f"docs/{f}").pages[0].extract_text()
+              print(f, "OK" if want in text else "PERIME")
+              if want not in text:
+                  bad.append(f)
+          sys.exit(f"PDF non régénérés pour {synthe.__version__} : {bad}" if bad else 0)
+          PY
+
+      - name: Pack zip (installeur + documentation)
+        shell: pwsh
+        run: |
+          $v = "${{ steps.ver.outputs.version }}"
+          $d = "pack\SyntheGen-$v"
+          New-Item -ItemType Directory -Force $d | Out-Null
+          Copy-Item dist\SyntheGen-Setup.exe "$d\SyntheGen-Setup-$v.exe"
+          Copy-Item docs\SyntheGen_Mode_d_emploi.pdf "$d\SyntheGen-${v}_Mode_d_emploi.pdf"
+          Copy-Item docs\SyntheGen_Protocole_de_test.pdf "$d\SyntheGen-${v}_Protocole_de_test.pdf"
+          Copy-Item docs\SyntheGen_Suggestions_ameliorations.pdf "$d\SyntheGen-${v}_Suggestions_ameliorations.pdf"
+          Compress-Archive -Path $d -DestinationPath dist\SyntheGen-Pack.zip -Force
+          Get-ChildItem $d
+          Get-Item dist\SyntheGen-Pack.zip
+
       - uses: actions/upload-artifact@v4
         with:
           name: SyntheGen-Setup-${{ steps.ver.outputs.version }}
           path: |
             dist/SyntheGen-Setup.exe
+            dist/SyntheGen-Pack.zip
             selftest.txt
 
       - name: Release
@@ -83,7 +120,10 @@ jobs:
           body: |
             Installeur Windows 64 bits de SyntheGen (générateur de caractères KEY/FILL, NDI, Stream Deck).
             Télécharger **SyntheGen-Setup.exe**, l'exécuter, puis lancer SyntheGen depuis le menu Démarrer.
+            **SyntheGen-Pack.zip** regroupe l'installeur et la documentation de cette version : mode d'emploi,
+            protocole de test (remplissable) et suggestions d'amélioration.
             Exécutable non signé : Windows SmartScreen peut afficher « Informations complémentaires > Exécuter quand même ».
           files: |
             dist/SyntheGen-Setup.exe
+            dist/SyntheGen-Pack.zip
             selftest.txt
