@@ -164,15 +164,31 @@ def story(version):
         (1, "+ PNG/TGA : PNG 32 bits avec ombre douce.", "Alpha conservé : zones transparentes et dégradé d'ombre corrects sur le KEY."),
         (2, "+ PNG/TGA : image TGA 32 bits (avec et sans compression RLE si possible).", "Image correcte, ni inversée ni décalée, alpha conservé."),
         (3, "+ Séq. TGA : choisir une image au milieu de la séquence.", "Toute la séquence détectée (nombre d'images affiché dans le nom et les Infos)."),
-        (4, "Séquence à l'antenne : cadence du projet, boucle cochée puis décochée.", "Lecture fluide à la bonne vitesse ; sans boucle, tenue sur la dernière image."),
+        (4, "Séquence à l'antenne : cadence du projet, fin de lecture Boucle puis Tenir la dernière image.", "Lecture fluide à la bonne vitesse ; sinon tenue sur la dernière image."),
         (5, "+ MOV : ProRes 4444 avec alpha.", "Infos : codec prores, format « yuva... » ; transparence correcte à l'antenne."),
         (6, "+ MOV : QuickTime Animation avec alpha.", "Infos : format « argb » ou équivalent ; transparence correcte."),
         (7, "+ MOV sans alpha (H.264 ou ProRes 422).", "Vidéo opaque (KEY blanc sur toute la surface de la vidéo), pas de plantage."),
-        (8, "Vidéo à l'antenne pendant 3 boucles complètes.", "Pas de saut ni d'image noire au bouclage ; durée conforme."),
+        (8, "Vidéo en fin de lecture Boucle, à l'antenne pendant 3 boucles complètes.", "Pas de saut ni d'image noire au bouclage ; durée conforme."),
         (9, "Ajustement Contenir / Remplir / Étirer ; Taille d'origine.", "Comportements conformes."),
         (10, "Renommer le fichier source d'un média puis rouvrir le projet.", "Le média n'est plus affiché ; pas de plantage."),
         (11, "Copier le dossier projet + médias sur une autre machine ou un autre disque, ouvrir le projet.", "Médias retrouvés automatiquement (chemins relatifs)."),
         (12, "Image ou vidéo 4K dans un projet HD.", "Réduction à la taille de l'image de sortie ; pas de ralentissement excessif."),
+    ]))
+    s += H2("6.1 Lecture des médias : points IN / OUT et fin de lecture (1.2.2)")
+    s.append(tests("E", [
+        (13, "Importer un MOV, le mettre à l'antenne sans rien régler.", "Lecture unique, puis dernière image tenue (pas de boucle)."),
+        (14, "Barre de lecture : déplacer le curseur, puis Lecture.", "L'image suit le curseur dans la fenêtre de création ; "
+                                                                      "la lecture d'essai s'arrête au point OUT ; l'antenne n'est pas touchée."),
+        (15, "Marquer IN à 2 s et OUT à 4 s (repère hh:mm:ss:ii), PLAY.", "L'antenne démarre à l'image du IN et tient l'image du OUT ; "
+                                                                        "vignette du chutier = image du IN."),
+        (16, "Fin de lecture Boucle, PLAY, observer 3 boucles.", "Boucle propre de IN à OUT, sans image noire."),
+        (17, "Fin de lecture Disparaître, sur un titre avec un bandeau texte.", "À la fin du média, seule la vidéo disparaît ; "
+                                                                               "le bandeau reste à l'antenne."),
+        (18, "Fin de lecture Sortie automatique du titre, transition de sortie en fondu.", "OUT automatique à la fin du média, "
+                                                                                          "avec le fondu ; ligne AUTO dans le journal."),
+        (19, "PAUSE (F2) pendant la lecture, puis reprise ; PLAY du même titre après un OUT.", "Vidéo figée puis reprise au même "
+                                                                                              "point ; nouveau PLAY : reprise au IN."),
+        (20, "Ouvrir un projet enregistré en 1.2.1 contenant une vidéo en boucle.", "La vidéo reste en Boucle (réglage conservé)."),
     ]))
 
     # ------------------------------------------------------------------ 7

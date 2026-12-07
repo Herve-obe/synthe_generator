@@ -2,17 +2,18 @@
 from __future__ import annotations
 
 import os
+import time
 
 from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtGui import QFont
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QDoubleSpinBox, QFileDialog, QFontComboBox,
                                QFormLayout, QGroupBox, QHBoxLayout, QLabel, QLineEdit,
                                QListWidget, QListWidgetItem, QPlainTextEdit, QPushButton,
-                               QScrollArea, QSpinBox, QVBoxLayout, QWidget)
+                               QScrollArea, QSlider, QSpinBox, QVBoxLayout, QWidget)
 
-from ..media import find_sequence, probe_video
-from ..model import (TIMER_CHANNELS, TIMER_MODE_LABELS, TRANSITION_LABELS, TRANSITIONS,
-                     default_name)
+from ..media import find_sequence, probe_video, timecode
+from ..model import (END_ACTIONS, TIMER_CHANNELS, TIMER_MODE_LABELS, TRANSITION_LABELS,
+                     TRANSITIONS, default_name, media_end)
 from .document import Document
 from .widgets import ColorEditor
 
@@ -36,6 +37,7 @@ def _spin(lo, hi, dec=0, step=1.0, suffix=""):
 
 class ElementPanel(QScrollArea):
     """Propriétés de l'élément sélectionné (formulaire construit selon le type)."""
+    preview_changed = Signal()   # position de défilement d'un média modifiée : redessiner
 
     def __init__(self, doc: Document, static_resolver):
         super().__init__()
@@ -45,6 +47,12 @@ class ElementPanel(QScrollArea):
         self._bindings = []   # (getter, setter_widget)
         self._text_edit = None
         self._built_for = None
+        self._timing_cache = {}
+        # lecture d'essai d'un média dans l'éditeur (barre de lecture)
+        self._pv_timer = QTimer(self)
+        self._pv_timer.setInterval(40)
+        self._pv_timer.timeout.connect(self._pv_step)
+        self._pv = None
         doc.selection_changed.connect(self.rebuild)
         doc.current_title_changed.connect(self.rebuild)
         doc.title_changed.connect(lambda _id: self.sync())
@@ -123,6 +131,10 @@ class ElementPanel(QScrollArea):
     # -------------------------------------------------------------- construction
     def rebuild(self):
         el = self.doc.selected()
+        self._stop_preview()
+        if self.static.scrub:
+            self.static.scrub.clear()          # l'éditeur revient au point IN
+            self.preview_changed.emit()
         self._bindings = []
         self._text_edit = None
         root = QWidget()
@@ -264,8 +276,6 @@ class ElementPanel(QScrollArea):
             self._bind_combo(f, "Ajustement", el, "fit",
                              [("contain", "Contenir (proportions)"), ("cover", "Remplir (rognage)"),
                               ("stretch", "Étirer")])
-            if el.type in ("sequence", "video"):
-                self._bind_check(f, "Lecture en boucle", el, "loop")
             if el.type == "sequence":
                 self._bind_spin(f, "Cadence (i/s)", el, "fps", _spin(1, 120, 3))
             self._bind_color(f, "Cadre", el, "stroke")
@@ -274,6 +284,8 @@ class ElementPanel(QScrollArea):
             nat.clicked.connect(lambda: self._native_size(el))
             f.addRow("", nat)
             lay.addWidget(box)
+            if el.type in ("sequence", "video"):
+                self._build_playback(lay, el)
 
         # ---- géométrie
         box = QGroupBox("Position et taille (px)")
@@ -298,6 +310,171 @@ class ElementPanel(QScrollArea):
         lay.addWidget(box)
         lay.addStretch(1)
         self.setWidget(root)
+
+    # -------------------------------------------------------------- lecture (v1.2.2)
+    def _media_timing(self, el):
+        """(durée du fichier en s, cadence) d'une vidéo ou d'une séquence."""
+        if el.type == "sequence":
+            n = len(find_sequence(el.path)) if el.path else 0
+            return n / max(1.0, el.fps), el.fps
+        if el.path not in self._timing_cache:
+            try:
+                i = probe_video(el.path)
+                self._timing_cache[el.path] = (i["duration"], i["fps"] or 25.0)
+            except Exception:  # noqa: BLE001
+                self._timing_cache[el.path] = (0.0, 25.0)
+        return self._timing_cache[el.path]
+
+    def _set_end_action(self, el, action):
+        if media_end(el) == action:
+            return
+        self.doc.checkpoint(f"{el.id}:end_action")
+        el.end_action, el.loop = action, action == "loop"
+        self.doc.notify()
+
+    def _build_playback(self, lay, el):
+        dur, fps = self._media_timing(el)
+        box = QGroupBox("Lecture")
+        f = QFormLayout(box)
+        end = QComboBox()
+        for key, text in END_ACTIONS.items():
+            end.addItem(text, key)
+        end.setCurrentIndex(max(0, end.findData(media_end(el))))
+        end.setToolTip("Ce qui se passe à l'antenne quand la lecture atteint le point OUT")
+        end.currentIndexChanged.connect(lambda _i: self._set_end_action(el, end.currentData()))
+        self._bindings.append((lambda: media_end(el),
+                               lambda v: end.setCurrentIndex(max(0, end.findData(v))), end))
+        f.addRow("Fin de lecture", end)
+
+        slider = QSlider(Qt.Orientation.Horizontal)
+        slider.setRange(0, max(0, int(round(dur * 1000))))
+        slider.setEnabled(dur > 0)
+        slider.setToolTip("Barre de lecture : position affichée dans la fenêtre de création "
+                          "(n'agit pas sur l'antenne)")
+        pos_lbl = QLabel(timecode(el.media_in, fps))
+        pos_lbl.setMinimumWidth(78)
+
+        def moved(v):
+            t = v / 1000.0
+            pos_lbl.setText(timecode(t, fps))
+            self.static.scrub[el.id] = t
+            self.preview_changed.emit()
+        slider.valueChanged.connect(moved)
+        slider.blockSignals(True)
+        slider.setValue(int(round(el.media_in * 1000)))
+        slider.blockSignals(False)
+        row = QHBoxLayout()
+        row.addWidget(slider, 1)
+        row.addWidget(pos_lbl)
+        f.addRow("Position", row)
+
+        def pos():
+            return slider.value() / 1000.0
+
+        def out_point():
+            return el.media_out if el.media_out > el.media_in else dur
+
+        play = QPushButton("Lecture")
+        play.setCheckable(True)
+        play.setToolTip("Lecture d'essai dans la fenêtre de création, du curseur jusqu'au point OUT")
+        play.toggled.connect(lambda on: self._start_preview(el, slider, play, dur, out_point)
+                             if on else self._stop_preview())
+        go_in = QPushButton("Aller à IN")
+        go_in.clicked.connect(lambda: slider.setValue(int(round(el.media_in * 1000))))
+        go_out = QPushButton("Aller à OUT")
+        go_out.clicked.connect(lambda: slider.setValue(int(round(out_point() * 1000))))
+        r1 = QHBoxLayout()
+        for b in (play, go_in, go_out):
+            r1.addWidget(b)
+        f.addRow("", r1)
+
+        def mark_in():
+            t = pos()
+            self.doc.checkpoint(f"{el.id}:media_in")
+            el.media_in = t
+            if el.media_out and el.media_out <= t:
+                el.media_out = 0.0                 # OUT avant IN : retour à la fin du fichier
+            self.doc.notify()
+
+        def mark_out():
+            t = pos()
+            if t <= el.media_in:
+                return
+            self._edit(el, "media_out", 0.0 if dur and t >= dur - 1e-3 else t)
+
+        def clear_marks():
+            self.doc.checkpoint(f"{el.id}:marks")
+            el.media_in, el.media_out = 0.0, 0.0
+            self.doc.notify()
+        mi = QPushButton("Marquer IN")
+        mi.setToolTip("Le point d'entrée prend la position du curseur")
+        mi.clicked.connect(mark_in)
+        mo = QPushButton("Marquer OUT")
+        mo.setToolTip("Le point de sortie prend la position du curseur")
+        mo.clicked.connect(mark_out)
+        clr = QPushButton("Effacer")
+        clr.setToolTip("IN au début, OUT à la fin du fichier")
+        clr.clicked.connect(clear_marks)
+        r2 = QHBoxLayout()
+        for b in (mi, mo, clr):
+            r2.addWidget(b)
+        f.addRow("", r2)
+
+        step = 1.0 / max(1.0, fps)
+        sp_in = _spin(0, max(0.0, dur), 3, step, " s")
+        self._bind_spin(f, "Point IN", el, "media_in", sp_in)
+        sp_out = _spin(0, max(0.0, dur), 3, step, " s")
+        sp_out.setSpecialValueText("fin du fichier")
+        self._bind_spin(f, "Point OUT", el, "media_out", sp_out)
+        info = QLabel()
+
+        def info_text():
+            length = max(0.0, out_point() - el.media_in)
+            return (f"IN {timecode(el.media_in, fps)}  OUT {timecode(out_point(), fps)}  "
+                    f"durée jouée {timecode(length, fps)}")
+        info.setText(info_text())
+        self._bindings.append((info_text, info.setText, info))
+        f.addRow("", info)
+        lay.addWidget(box)
+
+    def _start_preview(self, el, slider, button, dur, out_point):
+        start = slider.value() / 1000.0
+        if start >= out_point() - 1e-3 or start < el.media_in:
+            start = el.media_in
+        self._pv = {"el": el, "slider": slider, "button": button, "out": out_point,
+                    "t0": time.monotonic(), "pos0": start}
+        slider.setValue(int(round(start * 1000)))
+        self._pv_timer.start()
+
+    def _pv_step(self):
+        pv = self._pv
+        if pv is None:
+            self._pv_timer.stop()
+            return
+        el, out = pv["el"], pv["out"]()
+        t = pv["pos0"] + time.monotonic() - pv["t0"]
+        if t >= out:
+            if media_end(el) == "loop" and out > el.media_in:
+                pv["pos0"], pv["t0"] = el.media_in, time.monotonic()
+                t = el.media_in
+            else:
+                t = out
+                pv["slider"].setValue(int(round(t * 1000)))
+                self._stop_preview()
+                return
+        pv["slider"].setValue(int(round(t * 1000)))
+
+    def _stop_preview(self):
+        self._pv_timer.stop()
+        pv, self._pv = self._pv, None
+        if pv is not None:
+            try:
+                b = pv["button"]
+                b.blockSignals(True)
+                b.setChecked(False)
+                b.blockSignals(False)
+            except RuntimeError:       # widget déjà détruit (panneau reconstruit)
+                pass
 
     def _media_info(self, el) -> str:
         if not el.path:

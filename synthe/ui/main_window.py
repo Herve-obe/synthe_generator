@@ -105,6 +105,7 @@ class MainWindow(QMainWindow):
         self.bin.take_requested.connect(self._take_id)
         self.monitor.command.connect(lambda a: self.playout.execute(a))
         self.canvas.request_text_edit.connect(self._focus_text)
+        self.element_panel.preview_changed.connect(self.canvas.update)
         self.doc.title_changed.connect(lambda _id: self.playout.mark_dirty())
         self.doc.modified_changed.connect(lambda _m: self._update_title_bar())
         self.doc.project_replaced.connect(self._project_replaced)

@@ -20,6 +20,13 @@ pilotage **Stream Deck**. Python + Qt (PySide6), multiplateforme (Windows, macOS
 | Fenêtre de création principale | Canevas WYSIWYG (même moteur que l'antenne), poignées, aimantation au centre, zones de sécurité 93 % / 90 %, annuler / rétablir |
 | Fenêtre de visu des sorties key et fill | Moniteurs **FILL**, **KEY** et **PROGRAMME** (sur damier), état d'antenne, état des sorties, boutons de transport. Détachable en fenêtre flottante |
 
+## Nouveautés 1.2.2
+
+| Fonction | Résumé |
+|---|---|
+| Lecture des vidéos et séquences | Propriétés > **Lecture** : barre de lecture avec repère hh:mm:ss:ii, Lecture d'essai, **Marquer IN / Marquer OUT**, Aller à IN / OUT. **Fin de lecture** : tenir la dernière image (défaut des nouvelles vidéos), boucle IN vers OUT, disparition de l'élément, ou sortie automatique du titre. Les anciens projets gardent leur réglage de boucle |
+| NDI et pare-feu | L'installeur ajoute la règle de pare-feu Windows « SyntheGen » (entrant, tous profils) : sans elle, les récepteurs NDI voient la source mais ne reçoivent pas d'image. Retirée à la désinstallation |
+
 ## Nouveauté 1.2.1 : verrou du titrage à l'antenne
 
 À chaque passage à l'antenne (IN : PLAY / F1, NEXT ou RETURN en mode PowerPoint, Stream Deck, API HTTP, télécommande web, chutier), la zone de modification du titrage est **verrouillée et grisée** : fenêtre de création, barre d'outils, panneau Propriétés, menu Édition. Le **bouton cadenas** au-dessus de la fenêtre de création (ou Ctrl+L) déverrouille volontairement ; le verrou se réactive au passage IN suivant et se relâche quand plus rien n'est à l'antenne. Le chutier, la Saisie live, la télécommande web et l'API restent actifs. Les verrouillages manuels sont notés dans le journal (catégorie VERROU).

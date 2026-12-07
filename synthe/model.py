@@ -41,6 +41,13 @@ TIMER_FORMATS = ("auto", "mm:ss", "hh:mm:ss", "ss")
 TIMER_CHANNELS = ("A", "B", "C", "D")
 
 MEDIA_TYPES = ("image", "sequence", "video")
+# Fin de lecture d'une vidéo ou d'une séquence (v1.2.2)
+END_ACTIONS = {
+    "hold": "Tenir la dernière image",
+    "loop": "Boucle (IN vers OUT)",
+    "hide": "Disparaître (élément masqué)",
+    "out": "Sortie automatique du titre (OUT)",
+}
 SHAPE_TYPES = ("rect", "ellipse", "line", "triangle")
 
 TRANSITIONS = ("cut", "fade", "slide_left", "slide_right", "slide_up", "slide_down")
@@ -100,6 +107,9 @@ class Element:
     path: str = ""
     fit: str = "contain"     # stretch | contain | cover
     loop: bool = True
+    media_in: float = 0.0    # point d'entrée (s depuis le début du fichier)
+    media_out: float = 0.0   # point de sortie (s) ; 0 = jusqu'à la fin du fichier
+    end_action: str = ""     # hold | loop | hide | out ("" : déduit de loop, anciens projets)
     fps: float = 25.0        # cadence des séquences d'images
     # Minuteur (type "timer")
     timer_mode: str = "countdown"     # countdown | countup | clock
@@ -114,9 +124,18 @@ class Element:
     # QR code (type "qrcode") : contenu dans "text", modules en "fill"
     back_color: List[int] = field(default_factory=lambda: [255, 255, 255, 255])
 
+    def __post_init__(self):
+        if self.type in ("video", "sequence"):
+            if self.end_action not in END_ACTIONS:
+                # projets antérieurs à 1.2.2 : seule la case "Lecture en boucle" existait
+                self.end_action = "loop" if self.loop else "hold"
+            self.loop = self.end_action == "loop"
+
     @classmethod
     def from_dict(cls, data: dict) -> "Element":
         el = cls(**_filter_kwargs(cls, data))
+        el.media_in = max(0.0, float(el.media_in))
+        el.media_out = max(0.0, float(el.media_out))
         if not el.name:
             el.name = default_name(el.type)
         return el
@@ -132,6 +151,11 @@ class Element:
     @property
     def is_media(self) -> bool:
         return self.type in MEDIA_TYPES
+
+
+def media_end(el: "Element") -> str:
+    """Action en fin de lecture d'un média animé."""
+    return el.end_action if el.end_action in END_ACTIONS else ("loop" if el.loop else "hold")
 
 
 def default_name(etype: str) -> str:

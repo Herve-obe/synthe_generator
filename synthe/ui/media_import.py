@@ -50,6 +50,9 @@ def make_media_element(path: str, media_type: str, frame_w: int, frame_h: int) -
                  y=round((frame_h - h) / 2), w=round(w), h=round(h), stroke_width=0)
     if media_type == "sequence":
         el.fps = 25.0
+    if media_type == "video":
+        # v1.2.2 : une vidéo importée est jouée une fois puis tient sa dernière image
+        el.end_action, el.loop = "hold", False
     return el
 
 

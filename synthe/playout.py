@@ -21,7 +21,7 @@ from PySide6.QtGui import QPainter
 from . import journal
 from .frames import FrameSet
 from .media import LiveMediaResolver, StaticMediaResolver
-from .model import Project, Title
+from .model import Project, Title, media_end
 from .patterns import PATTERNS, render_pattern
 from .renderer import dynamic_signature, new_canvas, paint_title, transition_transform
 from .settings import AppSettings
@@ -163,6 +163,15 @@ class Playout(QObject):
             if p.media_frame >= p.title.auto_out * self.fps:
                 journal.event("AUTO", f"sortie automatique de « {p.title.name} »")
                 self.out()
+        # fin d'un média réglé sur "Sortie automatique du titre" (v1.2.2)
+        if p and p.phase == "on" and not self.paused:
+            t = p.media_frame / self.fps
+            for el in p.title.elements:
+                if (el.visible and el.type in ("video", "sequence") and media_end(el) == "out"
+                        and p.resolver.finished(el, t)):
+                    journal.event("AUTO", f"fin du média « {el.name} » : sortie de « {p.title.name} »")
+                    self.out()
+                    break
         if p and p.phase == "done":
             self._retire(p)
             self.program = None

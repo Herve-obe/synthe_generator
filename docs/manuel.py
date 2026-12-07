@@ -51,6 +51,9 @@ def story(version):
         "de saisie dans la télécommande web, sauvegarde de secours et journal d'exploitation.",
         "<b>Nouveauté 1.2.1</b> : verrou du titrage à l'antenne. Chaque passage IN grise la zone de modification ; "
         "un bouton cadenas permet de la déverrouiller volontairement (voir 5.3).",
+        "<b>Nouveautés 1.2.2</b> : barre de lecture des vidéos et séquences avec points IN / OUT et choix de la fin de "
+        "lecture (tenue, boucle, disparition, sortie automatique du titre, voir 7.1) ; règle de pare-feu Windows posée "
+        "par l'installeur pour le NDI et la télécommande web.",
     ]))
 
     # ------------------------------------------------------------------ 2
@@ -65,6 +68,11 @@ def story(version):
         "<b>.synthe</b> (option).",
         "Lancer <b>SyntheGen</b> depuis le menu Démarrer ou le bureau.",
     ]))
+    s.append(P("L'installeur ajoute une règle au pare-feu Windows (« SyntheGen », connexions entrantes autorisées sur tous "
+               "les profils réseau). Elle est nécessaire pour que les récepteurs NDI reçoivent les images et que la "
+               "télécommande web soit joignable depuis une tablette. Elle est retirée à la désinstallation. "
+               "Autre pack : <b>SyntheGen-Pack.zip</b>, même adresse en remplaçant le nom du fichier, regroupe "
+               "l'installeur, ce mode d'emploi, le protocole de test et les suggestions."))
     s.append(P("Aucun autre logiciel n'est nécessaire : Python, le runtime NDI, FFmpeg (décodage vidéo) et la "
                "bibliothèque <b>hidapi.dll</b> (Stream Deck) sont inclus. Seule exception : pour la sortie SDI, installer le "
                "pilote <b>Blackmagic Desktop Video</b> de la carte DeckLink (site de Blackmagic Design). La désinstallation se fait par "
@@ -314,18 +322,48 @@ def story(version):
          "La couche alpha est conservée. L'image est placée au centre, à sa taille d'origine (réduite si elle dépasse l'image de sortie)."],
         ["+ Séq. TGA", "Séquences TGA, PNG ou TIFF numérotées",
          "Choisir <b>une seule</b> image : toute la séquence est détectée (ex. logo_0000.tga, logo_0001.tga...). "
-         "Cadence réglable (par défaut celle du projet), lecture en boucle ou tenue sur la dernière image."],
+         "Cadence réglable (par défaut celle du projet). Points IN / OUT et fin de lecture : voir 7.1."],
         ["+ MOV", "MOV, MP4, MKV, AVI, WebM, MXF",
          "Décodage FFmpeg. Pour l'alpha : <b>ProRes 4444</b>, <b>QuickTime Animation</b> ou <b>PNG</b> en MOV. "
-         "Lecture en boucle ou non. Le son n'est pas lu."],
+         "Lue une fois puis tenue sur la dernière image (réglable, voir 7.1). Le son n'est pas lu."],
     ], [2.6, 4.4, 10.0]))
-    s.append(fig("11_prop_media.png", "propriétés d'une vidéo : informations de format, ajustement, boucle", width=0.55))
+    s.append(fig("11_prop_media.png", "propriétés d'une vidéo : format, ajustement, barre de lecture et points IN / OUT",
+                 width=0.6))
     s.append(bullets([
         "<b>Infos</b> : résolution, cadence, durée, codec et format de pixel (un format « yuva » ou « argb » confirme la présence d'alpha).",
         "<b>Ajustement</b> : <i>Contenir</i> (proportions conservées), <i>Remplir</i> (rognage), <i>Étirer</i> (déformation).",
         "<b>Taille d'origine</b> : redonne au cadre la taille native du média. <b>Changer...</b> : remplace le fichier.",
-        "Dans la fenêtre de création, vidéos et séquences affichent leur première image ; elles sont lues à l'antenne à partir du PLAY.",
+        "Dans la fenêtre de création, vidéos et séquences affichent l'image du point IN ; elles sont lues à l'antenne à "
+        "partir du PLAY.",
     ]))
+    s += H2("7.1 Lecture des vidéos et séquences : points IN / OUT et fin de lecture")
+    s.append(P("Le groupe <b>Lecture</b> des propriétés prépare la lecture à l'antenne. Il n'agit pas sur l'antenne en cours : "
+               "la barre de lecture et le bouton Lecture servent à visionner le média dans la fenêtre de création."))
+    s.append(table([
+        ["Commande", "Effet"],
+        ["Fin de lecture", "<b>Tenir la dernière image</b> (défaut à l'import d'une vidéo depuis la 1.2.2) ; <b>Boucle</b> de IN à "
+                           "OUT ; <b>Disparaître</b> : l'élément s'efface, le reste du titre reste à l'antenne ; <b>Sortie "
+                           "automatique du titre</b> : OUT du titre avec sa transition de sortie quand le média est fini."],
+        ["Position", "Barre de lecture : l'image correspondante s'affiche dans la fenêtre de création. Repère en "
+                     "hh:mm:ss:ii (ii = image dans la seconde, à la cadence du média)."],
+        ["Lecture", "Lecture d'essai du curseur jusqu'au point OUT (en boucle si la fin de lecture est Boucle). "
+                    "Nouveau clic : arrêt."],
+        ["Aller à IN / Aller à OUT", "Place le curseur sur le point d'entrée ou de sortie."],
+        ["Marquer IN / Marquer OUT", "Le point d'entrée ou de sortie prend la position du curseur. Un IN placé après le OUT "
+                                     "ramène le OUT à la fin du fichier."],
+        ["Effacer", "IN au début, OUT à la fin du fichier."],
+        ["Point IN / Point OUT", "Saisie directe en secondes, au pas d'une image. OUT à 0 = fin du fichier."],
+    ], [4.0, 13.0]))
+    s.append(Spacer(1, 8))
+    s.append(bullets([
+        "À l'antenne, la lecture démarre au point IN à chaque PLAY. <b>PAUSE</b> (F2) fige la vidéo, nouvel appui : reprise.",
+        "Les vignettes du chutier et la sortie preview (PVW) montrent l'image du point IN.",
+        "Les projets enregistrés avant la 1.2.2 gardent leur réglage : une vidéo « en boucle » reste en boucle.",
+        "Chaque sortie automatique sur fin de média est notée dans le journal (catégorie AUTO).",
+    ]))
+    s.append(box("Habillage animé", "Pour un générique ou une virgule animée : fin de lecture <b>Sortie automatique du "
+                 "titre</b>. Pour un fond animé sous un bandeau : <b>Boucle</b> avec IN et OUT sur des images qui se "
+                 "raccordent. Pour une animation d'entrée suivie d'un logo fixe : <b>Tenir la dernière image</b>."))
     s.append(box("Exporter une vidéo avec alpha", [
         "Depuis le logiciel de montage ou d'animation, exporter en <b>QuickTime ProRes 4444</b> en activant l'export de la "
         "couche alpha, à la résolution et à la cadence du projet SynthéGen.",
@@ -660,6 +698,13 @@ def story(version):
         ["Windows bloque l'installeur", "Exécutable non signé (SmartScreen)", "Informations complémentaires > Exécuter quand même."],
         ["« Stream Deck : non connecté »", "Logiciel Elgato ouvert, câble, port USB", "Fermer le logiciel Elgato, rebrancher, Sorties > Relancer le contrôle. Le détail de l'erreur s'affiche en survolant la barre d'état."],
         ["Source NDI absente sur le récepteur", "NDI désactivé, pare-feu, réseau différent", "Activer NDI dans les paramètres, autoriser SynthéGen dans le pare-feu, vérifier le sous-réseau."],
+        ["La vidéo repart en boucle", "Fin de lecture réglée sur Boucle (projets antérieurs à 1.2.2)",
+         "Propriétés &gt; Lecture &gt; Fin de lecture : Tenir la dernière image, Disparaître ou Sortie automatique (7.1)."],
+        ["Source NDI visible mais aucune image", "Rien à l'antenne (les 3 flux sont alors noirs ou transparents), "
+         "pare-feu Windows bloquant la connexion entrante",
+         "Mettre un titre à l'antenne ou activer Sorties &gt; Mire de contrôle &gt; Barres EBU. Lire le compteur "
+         "« NDI : ... (n connexion(s)) » de la visu : 0 avec un récepteur ouvert = pare-feu ou réseau. L'installeur 1.2.2 "
+         "ajoute la règle de pare-feu « SyntheGen » ; sinon l'autoriser à la main (profils Privé et Public)."],
         ["Synthé un peu transparent au mélangeur", "Plage de niveaux limitée / pleine mal accordée", "Carte graphique en RGB pleine plage ; vérifier le KEY à 100 % à la forme d'onde."],
         ["Halo sombre ou clair autour des textes", "Fill shaped / unshaped différent du keyer", "Accorder le réglage (11.3)."],
         ["Décalage entre KEY et FILL", "Sorties de carte graphique non synchrones", "Utiliser les flux NDI ou un mélangeur qui resynchronise ; voir le protocole de test."],

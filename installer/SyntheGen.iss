@@ -47,4 +47,12 @@ Root: HKA; Subkey: "Software\Classes\SyntheGen.Projet"; ValueType: string; Value
 Root: HKA; Subkey: "Software\Classes\SyntheGen.Projet\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\SyntheGen.exe"" ""%1"""; Tasks: assoc
 
 [Run]
+; Pare-feu Windows : autorise les connexions entrantes vers SyntheGen.exe sur tous les profils
+; réseau (domaine, privé, public). Sans cela, les récepteurs NDI voient la source mais ne
+; reçoivent aucune image, et la télécommande web n'est pas joignable depuis une tablette.
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""SyntheGen"""; Flags: runhidden waituntilterminated; StatusMsg: "Configuration du pare-feu Windows..."
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""SyntheGen"" dir=in action=allow program=""{app}\SyntheGen.exe"" enable=yes profile=any"; Flags: runhidden waituntilterminated; StatusMsg: "Configuration du pare-feu Windows..."
 Filename: "{app}\SyntheGen.exe"; Description: "Lancer SyntheGen"; Flags: nowait postinstall skipifsilent
+
+[UninstallRun]
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""SyntheGen"""; Flags: runhidden waituntilterminated; RunOnceId: "SyntheGenFirewall"
