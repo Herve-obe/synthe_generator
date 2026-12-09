@@ -53,6 +53,9 @@ def story(version):
         "<b>Nouveautés 1.2.2</b> : barre de lecture des vidéos et séquences avec points IN / OUT et choix de la fin de "
         "lecture (tenue, boucle, disparition, sortie automatique du titre, voir 7.1) ; règle de pare-feu Windows posée "
         "par l'installeur pour le NDI et la télécommande web.",
+        "<b>Nouveautés 1.2.3</b> : préparation des sorties KEY / FILL de 3 à 6 fois plus rapide (répartie sur "
+        "plusieurs cœurs en 4K), indicateur de charge dans la barre d'état, démarrage plus léger (NDI et Stream Deck "
+        "chargés seulement à l'usage). Voir 11.9, Travailler en 4K.",
     ]))
 
     # ------------------------------------------------------------------ 2
@@ -77,7 +80,7 @@ def story(version):
                "pilote <b>Blackmagic Desktop Video</b> de la carte DeckLink (site de Blackmagic Design). La désinstallation se fait par "
                "<i>Paramètres Windows &gt; Applications</i>."))
     s.append(box("Vérification rapide après installation",
-                 ["Un autotest intégré contrôle le rendu, les images, la vidéo, le NDI, le Stream Deck et les cartes DeckLink sans "
+                 ["Un autotest intégré contrôle le rendu, la performance (1080p et 2160p), les images, la vidéo, le NDI, le Stream Deck et les cartes DeckLink sans "
                   "ouvrir l'interface. Dans une invite de commandes :",
                   code('"C:\\Program Files\\SyntheGen\\SyntheGen.exe" --selftest %USERPROFILE%\\Desktop\\rapport.txt'),
                   "Le fichier <b>rapport.txt</b> doit se terminer par <b>RESULTAT : OK</b>."], "tip"))
@@ -113,7 +116,11 @@ def story(version):
                "ou masquée. Le menu <b>Fenêtres</b> permet de les réafficher ; <i>Fenêtres &gt; Détacher la visu des "
                "sorties</i> place les moniteurs dans une fenêtre indépendante, par exemple sur un second écran de contrôle. "
                "La disposition est mémorisée à la fermeture."))
-    s.append(P("La barre d'état (en bas) rappelle le format du projet, le type de FILL, l'état de l'API HTTP et du Stream Deck."))
+    s.append(P("La barre d'état (en bas) rappelle le format du projet, le type de FILL, l'état de l'API HTTP et du Stream Deck. "
+               "À droite, l'indicateur <b>Charge</b> donne la part de la période image utilisée par le rendu et l'envoi aux "
+               "sorties (pic sur la dernière seconde) : <font color='#3A8A3A'><b>vert</b></font> sous 80 %, "
+               "<font color='#C77800'><b>orange</b></font> de 80 à 100 %, <font color='#C4161C'><b>rouge</b></font> "
+               "au-delà ou quand des images ont été sautées (le nombre s'affiche). Voir 11.9."))
 
     # ------------------------------------------------------------------ 4
     s += H1("4. Le chutier")
@@ -565,6 +572,31 @@ def story(version):
                "(« PGM / NEXT »), le preview montre le même titre que le programme."))
 
     # ------------------------------------------------------------------ 12
+    s += H2("11.9 Travailler en 4K (2160p)")
+    s.append(P("SynthéGen rend et envoie la 4K UHD (3840 x 2160) sur toutes ses sorties. Une image 4K pèse 4 fois une image "
+               "HD : 3840 x 2160 x 4 octets = 33 177 600 octets, soit environ 33,2 Mo par image et par déclinaison "
+               "(FILL, KEY, alpha), donc environ 830 Mo/s par déclinaison à 25 i/s. Seules les déclinaisons demandées par "
+               "les sorties actives sont calculées, et en 4K le calcul est réparti sur plusieurs cœurs. Les temps "
+               "ci-dessous ont été mesurés sur la machine de compilation : les vérifier sur la machine de diffusion "
+               "avec l'autotest."))
+    s.append(table([
+        ["Repère", "1080p25", "2160p25"],
+        ["Budget de préparation des sorties (charte)", "8 ms par image", "20 ms par image"],
+        ["Période image à 25 i/s", "40 ms", "40 ms"],
+        ["FILL + KEY + alpha mesurés en 1.2.2 (4 cœurs)", "11,8 ms", "58,5 ms"],
+        ["FILL + KEY + alpha mesurés en 1.2.3 (même machine)", "3,6 ms", "9,5 ms"],
+    ], [7.0, 4.5, 5.5]))
+    s.append(box("Travailler en 4K", [
+        "Avant l'événement, lancer l'autotest (commande en 2.1) : la ligne <b>Performance</b> "
+        "donne les temps mesurés sur la machine en 1080p et en 2160p et indique s'ils tiennent le budget.",
+        "Pendant l'exploitation, surveiller l'indicateur <b>Charge</b> : en orange, désactiver les sorties inutiles "
+        "(un flux NDI non regardé coûte autant qu'un flux regardé), fermer la fenêtre de visu détachée, ou passer le "
+        "projet en 1080p si la régie le permet.",
+        "En SDI 4K, la carte DeckLink doit gérer le 2160p (modèle 12G-SDI) : la sortie 2160p n'est proposée que si la "
+        "carte la gère.",
+        "En NDI 4K, compter environ 250 Mbit/s par flux en 2160p60 (SpeedHQ) : réseau gigabit dédié conseillé.",
+    ]))
+
     s += H1("12. Pilotage par Stream Deck")
     s.append(fig("16_streamdeck.png", "affectation par défaut sur un Stream Deck 15 touches (PLAY rouge : titre à l'antenne)", width=0.55))
     s.append(steps([
@@ -719,6 +751,9 @@ def story(version):
         ["Ouverture de la sortie SDI impossible", "Mode vidéo refusé par la carte, carte utilisée par un autre logiciel",
          "Fermer Media Express et les autres logiciels Blackmagic, essayer un autre mode vidéo."],
         ["Images manquées sur la sortie SDI", "Machine trop chargée", "Mêmes mesures que pour les saccades ; éviter la 4K sur une petite machine."],
+        ["Indicateur Charge orange ou rouge", "Trop de sorties actives, 4K sur une machine modeste, autres logiciels",
+         "Désactiver les sorties inutiles, fermer la visu détachée et les autres logiciels, passer en 1080p ; lancer "
+         "l'autotest pour connaître la marge de la machine (11.9)."],
         ["QR code illisible par les téléphones", "Trop petit, contraste faible, couleurs inversées",
          "Agrandir, modules foncés sur fond clair, éviter la transparence du fond ; tester depuis le fond de la salle."],
         ["Le minuteur ne bouge pas", "Canal arrêté ou autre canal piloté",

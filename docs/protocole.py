@@ -54,9 +54,9 @@ def story(version):
                 "(Adobe Acrobat Reader, navigateur, Aperçu...) ou imprimer le document.",
                 "",
                 "Ce qui a déjà été vérifié par le développement : tests automatisés (sous Linux et Windows), autotest de "
-                "l'exécutable Windows compilé (rendu, PNG / TGA, MOV alpha, NDI, accès USB Stream Deck), scénario "
-                "d'interface. <b>N'ont pas été testés</b> : un vrai poste Windows avec écrans de sortie, un Stream Deck "
-                "physique, la réception NDI par un mélangeur, la chaîne HDMI/SDI et le keyer. C'est l'objet de ce protocole."])
+                "l'exécutable Windows compilé (rendu, performance 1080p et 2160p, PNG / TGA, MOV alpha, NDI, accès USB "
+                "Stream Deck), scénario d'interface. <b>N'ont pas été testés</b> : un vrai poste Windows avec écrans de "
+                "sortie, un Stream Deck physique, la réception NDI par un mélangeur, la chaîne HDMI/SDI et le keyer. C'est l'objet de ce protocole."])
     s += toc()
 
     # ------------------------------------------------------------------ 1
@@ -412,6 +412,18 @@ def story(version):
         (3, "Endurance : 2 h en boucle (sortie auto ou NEXT réguliers), vidéo en boucle.", "Aucun plantage ; mémoire stable (pas d'augmentation continue)."),
         (4, "Pendant l'endurance, éditer et saisir en live régulièrement.", "Interface réactive, pas de saccade à l'antenne."),
         (5, "Noter la mémoire utilisée au début et à la fin de l'endurance.", "Écart faible (consigner les valeurs en remarque)."),
+    ]))
+    s += H2("17.1 Charge et 4K (1.2.3)")
+    s.append(tests("N", [
+        (6, "Autotest (commande de la section 3) : lire la ligne « Performance ».", "Temps en 1080p et 2160p affichés ; noter les valeurs. "
+                                                                   "« dans le budget » en 1080p (8 ms) ; en 2160p (20 ms) si la 4K est prévue."),
+        (7, "Démarrer SynthéGen sans sortie active, observer l'indicateur Charge (barre d'état, à droite).",
+         "Vert, valeur faible ; démarrage sans attente perceptible."),
+        (8, "Activer NDI 3 flux + 2 écrans + DeckLink, titre animé (vidéo, minuteur) à l'antenne.", "Indicateur vert ou orange, "
+                                                                                                   "jamais rouge en 1080p ; noter le pic."),
+        (9, "Passer le projet en 3840 x 2160, mêmes sorties, même titre.", "Noter le pic ; s'il passe au rouge (images sautées), "
+                                                                           "la machine ne tient pas cette configuration en 4K."),
+        (10, "En 4K, désactiver les sorties inutiles et fermer la visu détachée.", "L'indicateur baisse ; lecture fluide au mélangeur."),
     ]))
 
     # ------------------------------------------------------------------ 16

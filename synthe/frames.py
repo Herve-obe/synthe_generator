@@ -6,32 +6,89 @@ Rappel broadcast :
   pleine, à utiliser avec un keyer réglé en "unshaped / linear".
 - KEY : l'alpha converti en luminance (blanc = opaque, noir = transparent).
 Sur un mélangeur, le réglage du keyer DOIT correspondre au type de fill envoyé.
+
+Performance : chaque pixel est traité comme un entier 32 bits (0xAARRGGBB), sans copie
+de l'image source ; en UHD le travail est réparti par bandes sur plusieurs cœurs
+(numpy libère le GIL). Chaque déclinaison n'est calculée que si une sortie la demande.
 """
 from __future__ import annotations
+
+import os
+import threading
+from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 from PySide6.QtGui import QImage
 
+OPAQUE = np.uint32(0xFF000000)
+GREY = np.uint32(0x010101)          # recopie d'un octet sur B, G et R
+BUDGET_MS = {1080: 8.0, 2160: 20.0}   # charte : préparation des sorties par image, à 25 i/s
+PARALLEL_FROM = 4_000_000           # pixels : au-delà (UHD), calcul réparti sur les cœurs
+_WORKERS = max(1, min(4, os.cpu_count() or 1))
+_pool = ThreadPoolExecutor(_WORKERS, thread_name_prefix="frames") if _WORKERS > 1 else None
 
-def qimage_bgra(img: QImage) -> np.ndarray:
-    """Copie d'une QImage 32 bits en ndarray (h, w, 4) ordre mémoire BGRA (little-endian)."""
-    w, h = img.width(), img.height()
-    bpl = img.bytesPerLine()
-    buf = np.frombuffer(img.constBits(), dtype=np.uint8, count=bpl * h)
-    return buf.reshape(h, bpl // 4, 4)[:, :w, :].copy()
+
+class _ImageBuffer:
+    """Tampon d'une QImage pour numpy : la mémoire de QImage.bits() ne retient pas l'image,
+    ce porteur la garde vivante tant qu'un tableau ou une vue l'utilise (PEP 688)."""
+    __slots__ = ("image",)
+
+    def __init__(self, image: QImage):
+        self.image = image
+
+    def __buffer__(self, _flags):
+        return self.image.bits()
+
+
+def _pixels(img: QImage) -> np.ndarray:
+    """Vue (h, w) uint32 sur les pixels d'une QImage 32 bits, sans copie.
+    Une image 32 bits n'a pas de remplissage de ligne (bytesPerLine = 4 x largeur)."""
+    return np.frombuffer(_ImageBuffer(img), dtype=np.uint32).reshape(img.height(), img.width())
+
+
+def _bgra(px: np.ndarray) -> np.ndarray:
+    """Vue (h, w, 4) uint8 dans l'ordre mémoire BGRA (little-endian) d'un tableau uint32."""
+    return px.view(np.uint8).reshape(px.shape + (4,))
+
+
+def _opaque(src, out):
+    np.bitwise_or(src, OPAQUE, out=out)
+
+
+def _key(src, out):
+    np.right_shift(src, 24, out=out)
+    np.multiply(out, GREY, out=out)
+    np.bitwise_or(out, OPAQUE, out=out)
+
+
+def _apply(fn, src: np.ndarray) -> np.ndarray:
+    """Applique fn(src, out) sur toute l'image, par bandes en parallèle si elle est grande."""
+    out = np.empty_like(src)
+    if _pool is None or src.size < PARALLEL_FROM:
+        fn(src, out)
+    else:
+        step = -(-src.shape[0] // _WORKERS)
+        list(_pool.map(lambda y: fn(src[y:y + step], out[y:y + step]), range(0, src.shape[0], step)))
+    return out
+
+
+def prepare_all(fs: FrameSet):
+    """Toutes les déclinaisons d'une configuration complète : SDI FILL + KEY et NDI alpha."""
+    fs.fill_bgra()
+    fs.key_bgra()
+    fs.straight_bgra()
 
 
 class FrameSet:
-    """Une image programme et ses déclinaisons, calculées à la demande puis mises en cache."""
+    """Une image programme et ses déclinaisons, calculées à la demande puis mises en cache.
+    Partagé entre les fils des sorties : le verrou évite de calculer deux fois la même chose."""
 
     def __init__(self, program: QImage, serial: int, shaped_fill: bool = True):
-        self.program = program          # ARGB32 prémultiplié
+        self.program = program          # ARGB32 prémultiplié, jamais modifié ensuite
         self.serial = serial            # change quand le contenu change
         self.shaped_fill = shaped_fill
-        self._premult: np.ndarray | None = None
-        self._straight: np.ndarray | None = None
-        self._fill: np.ndarray | None = None
-        self._key: np.ndarray | None = None
+        self._lock = threading.RLock()   # réentrant : une déclinaison en appelle une autre
+        self._cache: dict[str, np.ndarray] = {}
 
     @property
     def width(self) -> int:
@@ -41,45 +98,41 @@ class FrameSet:
     def height(self) -> int:
         return self.program.height()
 
+    def _get(self, name: str, make) -> np.ndarray:
+        with self._lock:
+            arr = self._cache.get(name)
+            if arr is None:
+                arr = self._cache[name] = make()
+            return arr
+
+    def _premult_px(self) -> np.ndarray:
+        return self._get("premult", lambda: _pixels(self.program))
+
+    def _straight_px(self) -> np.ndarray:
+        return self._get("straight", lambda: _pixels(self.program.convertToFormat(QImage.Format.Format_ARGB32)))
+
     def premultiplied(self) -> np.ndarray:
-        if self._premult is None:
-            self._premult = qimage_bgra(self.program)
-        return self._premult
+        """BGRA prémultiplié (vue directe sur l'image programme)."""
+        return _bgra(self._premult_px())
 
     def straight_bgra(self) -> np.ndarray:
         """BGRA non prémultiplié (format attendu par NDI pour la vidéo avec alpha)."""
-        if self._straight is None:
-            img = self.program.convertToFormat(QImage.Format.Format_ARGB32)
-            self._straight = qimage_bgra(img)
-        return self._straight
+        return _bgra(self._straight_px())
 
     def premultiplied_over_black(self) -> np.ndarray:
         """Image composée sur fond noir, opaque (preview). Le prémultiplié EST la
         composition sur noir : il suffit de forcer l'alpha."""
-        a = self.premultiplied().copy()
-        a[..., 3] = 255
-        return a
+        return _bgra(self._get("black", lambda: _apply(_opaque, self._premult_px())))
 
     def fill_bgra(self) -> np.ndarray:
-        """FILL opaque (alpha forcé à 255)."""
-        if self._fill is None:
-            src = self.premultiplied() if self.shaped_fill else self.straight_bgra()
-            fill = src.copy()
-            fill[..., 3] = 255
-            self._fill = fill
-        return self._fill
+        """FILL opaque : shaped = composé sur noir, unshaped = couleur pleine."""
+        if self.shaped_fill:
+            return self.premultiplied_over_black()
+        return _bgra(self._get("fill", lambda: _apply(_opaque, self._straight_px())))
 
     def key_bgra(self) -> np.ndarray:
         """KEY : alpha recopié sur R, G et B (niveaux de gris), alpha 255."""
-        if self._key is None:
-            a = self.premultiplied()[..., 3]
-            key = np.empty(a.shape + (4,), dtype=np.uint8)
-            key[..., 0] = a
-            key[..., 1] = a
-            key[..., 2] = a
-            key[..., 3] = 255
-            self._key = key
-        return self._key
+        return _bgra(self._get("key", lambda: _apply(_key, self._premult_px())))
 
 
 def bgra_to_qimage(arr: np.ndarray) -> QImage:

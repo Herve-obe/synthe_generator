@@ -45,11 +45,11 @@ def test_ndi_sender(qapp):
     from fractions import Fraction
 
     from synthe.frames import FrameSet
-    from synthe.outputs.ndi_output import NDI_AVAILABLE, NdiOutput, fps_fraction
+    from synthe.outputs.ndi_output import NdiOutput, fps_fraction, ndi_error
     from synthe.renderer import new_canvas
     assert fps_fraction(29.97) == Fraction(30000, 1001)
     assert fps_fraction(25) == Fraction(25, 1)
-    if not NDI_AVAILABLE:
+    if ndi_error():
         return
     out = NdiOutput("pytest", "both", 320, 180, 25)
     try:

@@ -7,19 +7,22 @@ Alternative sans accès USB direct : Bitfocus Companion ou toute action HTTP -> 
 """
 from __future__ import annotations
 
+import functools
 import threading
 
 from ..settings import ACTIONS
 
-try:
-    from PIL import ImageDraw, ImageFont
-    from StreamDeck.DeviceManager import DeviceManager
-    from StreamDeck.ImageHelpers import PILHelper
-    STREAMDECK_LIB = True
-    STREAMDECK_ERROR = ""
-except Exception as exc:
-    STREAMDECK_LIB = False
-    STREAMDECK_ERROR = str(exc)
+
+@functools.cache
+def streamdeck_error() -> str:
+    """Charge la bibliothèque Stream Deck (et Pillow) au premier usage seulement.
+    Renvoie "" si elle est utilisable, sinon la cause."""
+    try:
+        import PIL.ImageDraw  # noqa: F401
+        import StreamDeck.DeviceManager  # noqa: F401
+    except Exception as exc:
+        return str(exc)
+    return ""
 
 COLORS = {
     "play": (40, 40, 40), "pause": (40, 40, 40), "next": (25, 60, 110),
@@ -40,8 +43,8 @@ STATE_COLORS = {"normal": (20, 120, 70), "warn": (200, 120, 0), "end": (190, 20,
 
 class StreamDeckControl:
     def __init__(self, bridge, key_map: dict[str, str], brightness: int = 60):
-        if not STREAMDECK_LIB:
-            raise RuntimeError(f"Bibliothèque Stream Deck indisponible : {STREAMDECK_ERROR}")
+        if streamdeck_error():
+            raise RuntimeError(f"Bibliothèque Stream Deck indisponible : {streamdeck_error()}")
         self.bridge = bridge
         self.key_map = {int(k): v for k, v in key_map.items() if v and v != "none"}
         self.brightness = brightness
@@ -51,6 +54,7 @@ class StreamDeckControl:
         self._timer_shown: dict[int, tuple] = {}
 
     def start(self) -> str:
+        from StreamDeck.DeviceManager import DeviceManager
         decks = DeviceManager().enumerate()
         for deck in decks:
             if not deck.is_visual():
@@ -69,6 +73,8 @@ class StreamDeckControl:
             self.bridge.command.emit(self.key_map[key], {})
 
     def _key_image(self, label: str, color, sub: str = ""):
+        from PIL import ImageDraw, ImageFont
+        from StreamDeck.ImageHelpers import PILHelper
         img = PILHelper.create_key_image(self.deck, background=color)
         draw = ImageDraw.Draw(img)
         try:

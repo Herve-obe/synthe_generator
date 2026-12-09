@@ -141,6 +141,29 @@ def selftest(report_path: str) -> int:
         assert fs.key_bgra()[900, 300, 0] > 0 and fs.fill_bgra().shape == (1080, 1920, 4)
         return "titre 1920x1080 + key/fill"
 
+    def perf():
+        import statistics
+        import time
+
+        from .frames import BUDGET_MS, FrameSet, prepare_all
+        from .model import demo_project
+        from .renderer import render_title
+        title, res = demo_project().folders[0].titles[0], []
+        for w, h in ((1920, 1080), (3840, 2160)):
+            render, prep = [], []
+            for i in range(9):             # 2 images de chauffe (allocations, fils), non comptées
+                t0 = time.perf_counter()
+                img = render_title(title, w, h)
+                t1 = time.perf_counter()
+                prepare_all(FrameSet(img, 1))
+                if i >= 2:
+                    render.append((t1 - t0) * 1000)
+                    prep.append((time.perf_counter() - t1) * 1000)
+            ms = statistics.median(prep)
+            res.append(f"{h}p rendu {statistics.median(render):.1f} ms, sorties {ms:.1f} ms "
+                       f"({'dans le' if ms <= BUDGET_MS[h] else 'AU-DELÀ DU'} budget de {BUDGET_MS[h]:g} ms)")
+        return " ; ".join(res)
+
     def images():
         import numpy as np
         from PIL import Image
@@ -183,19 +206,19 @@ def selftest(report_path: str) -> int:
 
     def ndi():
         from .frames import FrameSet
-        from .outputs.ndi_output import NDI_AVAILABLE, NDI_ERROR, NdiOutput
+        from .outputs.ndi_output import NdiOutput, ndi_error
         from .renderer import new_canvas
-        if not NDI_AVAILABLE:
-            raise RuntimeError(NDI_ERROR)
+        if ndi_error():
+            raise RuntimeError(ndi_error())
         out = NdiOutput("selftest", "both", 320, 180, 25)
         out.push(FrameSet(new_canvas(320, 180), 1))
         out.close()
         return "3 flux NDI créés"
 
     def streamdeck():
-        from .control.streamdeck_control import STREAMDECK_ERROR, STREAMDECK_LIB
-        if not STREAMDECK_LIB:
-            raise RuntimeError(STREAMDECK_ERROR)
+        from .control.streamdeck_control import streamdeck_error
+        if streamdeck_error():
+            raise RuntimeError(streamdeck_error())
         from StreamDeck.DeviceManager import DeviceManager
         try:
             n = len(DeviceManager().enumerate())
@@ -259,8 +282,8 @@ def selftest(report_path: str) -> int:
         assert headers == ["NOM", "FONCTION"] and rows == [["Marie", "DG"]], (headers, rows)
         return f"QR code {len(m)}x{len(m)}, minuteur, {len(PATTERNS)} mires, lecture Excel"
 
-    for name, fn in (("Rendu", render), ("Images", images), ("Vidéo", video), ("v1.2", v12),
-                     ("NDI", ndi), ("Stream Deck", streamdeck), ("COM", com),
+    for name, fn in (("Rendu", render), ("Performance", perf), ("Images", images), ("Vidéo", video),
+                     ("v1.2", v12), ("NDI", ndi), ("Stream Deck", streamdeck), ("COM", com),
                      ("DeckLink (simulation)", decklink_sim), ("DeckLink (pilote)", decklink)):
         check(name, fn)
     lines.append("RESULTAT : " + ("OK" if ok else "ECHEC"))

@@ -19,9 +19,9 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ..control.streamdeck_control import STREAMDECK_ERROR, STREAMDECK_LIB
+from ..control.streamdeck_control import streamdeck_error
 from ..outputs.decklink_output import MODE_LABELS, auto_mode, compatible_modes, list_devices
-from ..outputs.ndi_output import NDI_AVAILABLE, NDI_ERROR
+from ..outputs.ndi_output import ndi_error
 from ..outputs.screen_output import screen_label
 from ..settings import ACTIONS, AppSettings
 
@@ -101,8 +101,8 @@ class SettingsDialog(QDialog):
         self.ndi_mode.addItem("Les 3 flux (alpha + FILL + KEY)", "both")
         self.ndi_mode.setCurrentIndex(max(0, self.ndi_mode.findData(settings.ndi_mode)))
         f.addRow("Mode", self.ndi_mode)
-        if not NDI_AVAILABLE:
-            lab = QLabel(f"NDI indisponible : {NDI_ERROR}")
+        if ndi_error():
+            lab = QLabel(f"NDI indisponible : {ndi_error()}")
             lab.setWordWrap(True)
             f.addRow(lab)
             self.ndi_on.setEnabled(False)
@@ -180,7 +180,7 @@ class SettingsDialog(QDialog):
         f.addRow("Écran PVW", self.pvw_screen)
         self.pvw_ndi = QCheckBox("Flux NDI « <nom de la source> PVW »")
         self.pvw_ndi.setChecked(settings.pvw_ndi)
-        self.pvw_ndi.setEnabled(NDI_AVAILABLE)
+        self.pvw_ndi.setEnabled(not ndi_error())
         f.addRow(self.pvw_ndi)
         self.pvw_dl = QComboBox()
         self.pvw_dl.addItem("Désactivée", "")
@@ -238,8 +238,8 @@ class SettingsDialog(QDialog):
             gl.addWidget(QLabel(f"Touche {i + 1}"), 2 + r * 2, c)
             gl.addWidget(cb, 3 + r * 2, c)
             self.sd_keys.append(cb)
-        if not STREAMDECK_LIB:
-            lab = QLabel(f"Bibliothèque Stream Deck indisponible : {STREAMDECK_ERROR}")
+        if streamdeck_error():
+            lab = QLabel(f"Bibliothèque Stream Deck indisponible : {streamdeck_error()}")
             lab.setWordWrap(True)
             gl.addWidget(lab, 9, 0, 1, 5)
         v.addWidget(g)

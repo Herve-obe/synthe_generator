@@ -11,18 +11,20 @@ NDI attend un alpha non prémultiplié en BGRA : on envoie donc l'image "straigh
 from __future__ import annotations
 
 import contextlib
+import functools
 import threading
 from fractions import Fraction
 
-try:
-    from cyndilib.sender import Sender
-    from cyndilib.video_frame import VideoSendFrame
-    from cyndilib.wrapper.ndi_structs import FourCC
-    NDI_AVAILABLE = True
-    NDI_ERROR = ""
-except Exception as exc:  # bibliothèque absente / runtime NDI introuvable
-    NDI_AVAILABLE = False
-    NDI_ERROR = str(exc)
+
+@functools.cache
+def ndi_error() -> str:
+    """Charge cyndilib et le runtime NDI au premier usage seulement (démarrage plus léger).
+    Renvoie "" si NDI est utilisable, sinon la cause."""
+    try:
+        import cyndilib.sender  # noqa: F401
+    except Exception as exc:  # bibliothèque absente / runtime NDI introuvable
+        return str(exc)
+    return ""
 
 
 def fps_fraction(fps: float) -> Fraction:
@@ -35,8 +37,8 @@ def fps_fraction(fps: float) -> Fraction:
 
 class NdiOutput:
     def __init__(self, name: str, mode: str, width: int, height: int, fps: float):
-        if not NDI_AVAILABLE:
-            raise RuntimeError(f"NDI indisponible : {NDI_ERROR}")
+        if ndi_error():
+            raise RuntimeError(f"NDI indisponible : {ndi_error()}")
         self.name = name
         self.mode = mode
         self.width, self.height, self.fps = width, height, fps
@@ -56,6 +58,9 @@ class NdiOutput:
         return f"NDI({self.name}, {self.mode})"
 
     def _make_sender(self, ndi_name: str):
+        from cyndilib.sender import Sender
+        from cyndilib.video_frame import VideoSendFrame
+        from cyndilib.wrapper.ndi_structs import FourCC
         vf = VideoSendFrame()
         vf.set_resolution(self.width, self.height)
         vf.set_frame_rate(fps_fraction(self.fps))

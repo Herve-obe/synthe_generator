@@ -7,20 +7,6 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QLineEdit
 
 
-@pytest.fixture
-def win(qapp, tmp_path, monkeypatch):
-    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path))
-    from synthe.settings import AppSettings
-    from synthe.ui.main_window import MainWindow
-    w = MainWindow(AppSettings(streamdeck_enabled=False, http_enabled=False, last_project=""))
-    w.resize(1600, 950)
-    w.show()
-    QTest.qWait(100)
-    yield w
-    w.doc.set_modified(False)
-    w.close()
-
-
 @pytest.mark.skipif(not shutil.which("ffmpeg"), reason="ffmpeg requis")
 def test_full_scenario(win, media_dir):
     from synthe.ui.media_import import make_media_element

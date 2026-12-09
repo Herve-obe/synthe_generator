@@ -116,6 +116,8 @@ class Playout(QObject):
         self._sink_errors = {}
         self._pending_log = {}    # saisie en direct : une ligne de journal par champ, après 1 s de calme
         self._frames_done = 0
+        self._load_peak = 0.0     # depuis la dernière lecture (take_load) : pic de charge
+        self._skipped = 0         # et images sautées (machine trop chargée)
         self._clock = QElapsedTimer()
         self._timer = QTimer(self)
         self._timer.setTimerType(Qt.TimerType.PreciseTimer)
@@ -142,7 +144,9 @@ class Playout(QObject):
             return
         if due > 5:  # rattrapage limité (machine chargée)
             self._frames_done += due - 1
+            self._skipped += due - 1
             due = 1
+        start = time.perf_counter()
         for _ in range(due):
             self._advance()
             self._frames_done += 1
@@ -150,6 +154,14 @@ class Playout(QObject):
         self.tick_preview()
         if self._pending_log:
             self.flush_journal()
+        self._load_peak = max(self._load_peak, (time.perf_counter() - start) * self.fps)
+
+    def take_load(self) -> tuple[float, int]:
+        """Depuis l'appel précédent : pic de charge (part de la période image prise par le
+        rendu et l'envoi aux sorties, 1.0 = 100 %) et nombre d'images sautées."""
+        load, skipped = self._load_peak, self._skipped
+        self._load_peak, self._skipped = 0.0, 0
+        return load, skipped
 
     def _advance(self):
         for inst in self.outgoing + ([self.program] if self.program else []):

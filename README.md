@@ -20,6 +20,16 @@ pilotage **Stream Deck**. Python + Qt (PySide6), multiplateforme (Windows, macOS
 | Fenêtre de création principale | Canevas WYSIWYG (même moteur que l'antenne), poignées, aimantation au centre, zones de sécurité 93 % / 90 %, annuler / rétablir |
 | Fenêtre de visu des sorties key et fill | Moniteurs **FILL**, **KEY** et **PROGRAMME** (sur damier), état d'antenne, état des sorties, boutons de transport. Détachable en fenêtre flottante |
 
+## Nouveautés 1.2.3 : performance
+
+| Fonction | Résumé |
+|---|---|
+| Préparation des sorties | FILL, KEY et alpha calculés sans copie, en entiers 32 bits, répartis sur plusieurs cœurs en 4K, et seulement pour les sorties actives. FILL + KEY + alpha, même machine (4 cœurs) : 11,8 vers 3,6 ms en 1080p, 58,5 vers 9,5 ms en 2160p |
+| Indicateur de charge | Barre d'état : part de la période image utilisée (pic sur 1 s), vert, orange au-delà de 80 %, rouge si des images sont sautées. L'infobulle dit quoi faire |
+| Démarrage plus léger | NDI (cyndilib), Stream Deck et Pillow chargés seulement à l'usage, comme la vidéo, DeckLink et Excel |
+| Autotest | Ligne « Performance » : temps de rendu et de préparation des sorties en 1080p et 2160p, comparés au budget (8 ms et 20 ms) |
+| Qualité du code | `ruff` et `vulture` bloquent la compilation en cas de remarque ; consignes dans `CLAUDE.md` |
+
 ## Nouveautés 1.2.2
 
 | Fonction | Résumé |
@@ -147,12 +157,20 @@ pip install -r requirements-dev.txt
 python -m pytest
 ```
 
+Avant chaque commit, ces deux contrôles doivent passer sans remarque (la CI les rejoue) :
+```bash
+ruff check .
+```
+```bash
+vulture
+```
+
 Architecture :
 ```text
 synthe/model.py        projet > dossiers > titres > éléments (JSON)
 synthe/media.py        ingest PNG/TGA, séquences, MOV alpha (PyAV), cache
 synthe/renderer.py     moteur de rendu unique (éditeur, vignettes, antenne)
-synthe/frames.py       extraction KEY / FILL (shaped / unshaped / alpha)
+synthe/frames.py       extraction KEY / FILL (shaped / unshaped / alpha), sans copie, multi-cœur
 synthe/playout.py      antenne : PLAY/PAUSE/NEXT/RETURN/FOLDER NEXT/OUT, transitions, PVW, mires
 synthe/timers.py       canaux de minuteur A à D
 synthe/patterns.py     mires de contrôle

@@ -2,12 +2,11 @@
 état d'antenne et commandes de transport."""
 from __future__ import annotations
 
-import numpy as np
 from PySide6.QtCore import QRectF, Qt, Signal
 from PySide6.QtGui import QColor, QFont, QImage, QPainter
 from PySide6.QtWidgets import QGridLayout, QHBoxLayout, QLabel, QPushButton, QSizePolicy, QVBoxLayout, QWidget
 
-from ..frames import qimage_bgra
+from ..frames import FrameSet, bgra_to_qimage
 from ..renderer import draw_checker
 
 MON_W = 480
@@ -113,16 +112,10 @@ class OutputMonitor(QWidget):
             return
         self._serial = fs.serial
         small = fs.program.scaledToWidth(MON_W, Qt.TransformationMode.SmoothTransformation)
-        if small.format() != QImage.Format.Format_ARGB32_Premultiplied:
-            small = small.convertToFormat(QImage.Format.Format_ARGB32_Premultiplied)
-        bgra = qimage_bgra(small)
-        a = bgra[..., 3]
-        fill = bgra.copy() if fs.shaped_fill else qimage_bgra(small.convertToFormat(QImage.Format.Format_ARGB32))
-        fill[..., 3] = 255
-        key = np.repeat(a[..., None], 4, axis=2)
-        key[..., 3] = 255
-        self.fill.set_image(_to_qimage(fill))
-        self.key.set_image(_to_qimage(key))
+        small = small.convertToFormat(QImage.Format.Format_ARGB32_Premultiplied)
+        mini = FrameSet(small, fs.serial, fs.shaped_fill)    # mêmes calculs que les sorties
+        self.fill.set_image(bgra_to_qimage(mini.fill_bgra()))
+        self.key.set_image(bgra_to_qimage(mini.key_bgra()))
         self.pgm.set_image(small)
 
     def show_status(self, st: dict, outputs_text: str):
@@ -141,8 +134,3 @@ class OutputMonitor(QWidget):
         self.lbl_state.setStyleSheet(f"background:{col};color:white;font-weight:bold;"
                                      f"font-size:15px;padding:8px;border-radius:4px")
 
-
-def _to_qimage(arr: np.ndarray) -> QImage:
-    arr = np.ascontiguousarray(arr)
-    h, w = arr.shape[:2]
-    return QImage(arr.data, w, h, w * 4, QImage.Format.Format_RGB32).copy()

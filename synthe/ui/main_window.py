@@ -42,6 +42,7 @@ from .properties import ElementPanel, LayersPanel, TitlePanel
 from .settings_dialog import SettingsDialog
 
 FILE_FILTER = "Projet SynthéGen (*.synthe);;JSON (*.json)"
+LOAD_WARN = 80   # % de la période image : au-delà, l'indicateur de charge passe à l'orange
 
 
 class MainWindow(QMainWindow):
@@ -135,6 +136,12 @@ class MainWindow(QMainWindow):
         self._apply_autosave_interval()
         self.status_lbl = QLabel()
         self.statusBar().addPermanentWidget(self.status_lbl)
+        self.load_lbl = QLabel()
+        self.load_lbl.setToolTip(
+            "Charge : part de la période image utilisée par le rendu et l'envoi aux sorties "
+            f"(pic sur 1 s).\nAu-delà de {LOAD_WARN} % : désactiver les sorties inutiles, fermer la "
+            "fenêtre de visu ou baisser la résolution du projet.")
+        self.statusBar().addPermanentWidget(self.load_lbl)
 
         self._restore_layout()
         self.apply_outputs()
@@ -451,6 +458,14 @@ class MainWindow(QMainWindow):
         self.status_lbl.setText(
             f"{p.width}x{p.height} @ {p.fps:g} i/s  |  Fill {'shaped' if self.settings.shaped_fill else 'unshaped'}"
             f"  |  HTTP : {self.control_status['http']}  |  Stream Deck : {self.control_status['streamdeck']}")
+        self._show_load(*self.playout.take_load())
+
+    def _show_load(self, load: float, skipped: int):
+        pct = round(load * 100)
+        color = "#c4161c" if pct >= 100 or skipped else "#c77800" if pct >= LOAD_WARN else "#3a8a3a"
+        text = f"Charge {pct} %" + (f" ({skipped} image(s) sautée(s))" if skipped else "")
+        self.load_lbl.setText(text)
+        self.load_lbl.setStyleSheet(f"color:white;background:{color};padding:0 6px;border-radius:3px")
 
     # ================================================================ antenne
     def _playout_state(self):

@@ -21,6 +21,23 @@ def qapp():
     yield app
 
 
+@pytest.fixture
+def win(qapp, tmp_path, monkeypatch):
+    """Fenêtre principale, sans Stream Deck ni API HTTP, réglages dans un dossier temporaire."""
+    from PySide6.QtTest import QTest
+
+    from synthe.settings import AppSettings
+    from synthe.ui.main_window import MainWindow
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path))
+    w = MainWindow(AppSettings(streamdeck_enabled=False, http_enabled=False, last_project=""))
+    w.resize(1600, 950)
+    w.show()
+    QTest.qWait(100)
+    yield w
+    w.doc.set_modified(False)
+    w.close()
+
+
 @pytest.fixture(scope="session")
 def media_dir(tmp_path_factory):
     """Génère des médias de test : PNG alpha, séquence TGA (RLE), MOV ProRes 4444 alpha."""
