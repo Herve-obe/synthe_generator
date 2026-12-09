@@ -35,7 +35,7 @@ def test_unknown_keys_ignored():
 def test_clone_new_ids():
     t = demo_project().folders[0].titles[0]
     c = t.clone()
-    assert c.id != t.id and all(a.id != b.id for a, b in zip(c.elements, t.elements))
+    assert c.id != t.id and all(a.id != b.id for a, b in zip(c.elements, t.elements, strict=True))
 
 
 def test_dynamic():

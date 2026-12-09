@@ -3,11 +3,23 @@ comportement."""
 from __future__ import annotations
 
 from PySide6.QtGui import QGuiApplication
-from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFormLayout,
-                               QGroupBox, QLabel, QLineEdit, QSpinBox, QTabWidget, QVBoxLayout,
-                               QWidget, QGridLayout)
+from PySide6.QtWidgets import (
+    QCheckBox,
+    QComboBox,
+    QDialog,
+    QDialogButtonBox,
+    QFormLayout,
+    QGridLayout,
+    QGroupBox,
+    QLabel,
+    QLineEdit,
+    QSpinBox,
+    QTabWidget,
+    QVBoxLayout,
+    QWidget,
+)
 
-from ..control.streamdeck_control import STREAMDECK_LIB, STREAMDECK_ERROR
+from ..control.streamdeck_control import STREAMDECK_ERROR, STREAMDECK_LIB
 from ..outputs.decklink_output import MODE_LABELS, auto_mode, compatible_modes, list_devices
 from ..outputs.ndi_output import NDI_AVAILABLE, NDI_ERROR
 from ..outputs.screen_output import screen_label

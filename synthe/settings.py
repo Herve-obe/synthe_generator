@@ -80,10 +80,10 @@ class AppSettings:
         return os.path.join(cls.config_dir(), "settings.json")
 
     @classmethod
-    def load(cls) -> "AppSettings":
+    def load(cls) -> AppSettings:
         path = cls.config_path()
         try:
-            with open(path, "r", encoding="utf-8") as fh:
+            with open(path, encoding="utf-8") as fh:
                 data = json.load(fh)
             names = {f.name for f in fields(cls)}
             return cls(**{k: v for k, v in data.items() if k in names})

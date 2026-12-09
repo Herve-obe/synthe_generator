@@ -1,4 +1,3 @@
-import numpy as np
 
 from synthe.frames import FrameSet
 from synthe.model import Element, Title

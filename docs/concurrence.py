@@ -1,9 +1,8 @@
 """Contenu de l'étude concurrentielle."""
+from doclib import H1, H2, H3, P, box, bullets, cover, table, toc
 from reportlab.lib import colors
 from reportlab.lib.units import cm
 from reportlab.platypus import CondPageBreak, KeepTogether, Spacer
-
-from doclib import H1, H2, H3, P, box, bullets, cover, table, toc
 
 # Couleurs de la matrice
 _C = {"Oui": "#DDF1E3", "Non": "#F7DEDE", "Partiel": "#FCEBD2", "?": "#ECEEF1"}

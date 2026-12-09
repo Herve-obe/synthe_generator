@@ -7,14 +7,26 @@
 from __future__ import annotations
 
 import os
-from typing import Dict
 
 from PySide6.QtCore import QRect, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QAction, QColor, QFont, QPainter, QPen, QPixmap
-from PySide6.QtWidgets import (QAbstractItemView, QHBoxLayout, QInputDialog, QLabel,
-                               QListView, QListWidget, QListWidgetItem, QMenu, QMessageBox,
-                               QPushButton, QSplitter, QStyle, QStyledItemDelegate, QVBoxLayout,
-                               QWidget)
+from PySide6.QtWidgets import (
+    QAbstractItemView,
+    QHBoxLayout,
+    QInputDialog,
+    QLabel,
+    QListView,
+    QListWidget,
+    QListWidgetItem,
+    QMenu,
+    QMessageBox,
+    QPushButton,
+    QSplitter,
+    QStyle,
+    QStyledItemDelegate,
+    QVBoxLayout,
+    QWidget,
+)
 
 from .. import journal
 from ..datasource import resync
@@ -27,7 +39,7 @@ ID_ROLE = Qt.ItemDataRole.UserRole
 
 
 class TitleDelegate(QStyledItemDelegate):
-    def __init__(self, panel: "BinPanel"):
+    def __init__(self, panel: BinPanel):
         super().__init__(panel)
         self.panel = panel
 
@@ -83,7 +95,7 @@ class BinPanel(QWidget):
         self.static = static_resolver
         self.program_id = None
         self.cued_id = None
-        self._thumbs: Dict[str, QPixmap] = {}
+        self._thumbs: dict[str, QPixmap] = {}
         self._dirty_thumbs = set()
         self._thumb_timer = QTimer(self)
         self._thumb_timer.setSingleShot(True)

@@ -15,7 +15,6 @@ import threading
 import time
 from collections import OrderedDict
 from concurrent.futures import ThreadPoolExecutor
-from typing import Dict, List, Optional
 
 import numpy as np
 from PySide6.QtGui import QImage
@@ -23,7 +22,6 @@ from PySide6.QtGui import QImage
 from .model import media_end
 
 IMAGE_EXT = {".png", ".tga", ".jpg", ".jpeg", ".bmp", ".tif", ".tiff", ".webp"}
-VIDEO_EXT = {".mov", ".mp4", ".mkv", ".avi", ".webm", ".mxf", ".m4v"}
 
 _SEQ_RE = re.compile(r"^(.*?)(\d+)(\.[A-Za-z0-9]+)$")
 
@@ -46,15 +44,15 @@ def load_image(path: str) -> QImage:
             im = im.convert("RGBA")
             arr = np.asarray(im)
         return rgba_array_to_qimage(arr)
-    except Exception:
+    except Exception as exc:
         img = QImage(path)
         if img.isNull():
-            raise IOError(f"Image illisible : {path}")
+            raise OSError(f"Image illisible : {path}") from exc
         return img.convertToFormat(QImage.Format.Format_ARGB32_Premultiplied)
 
 
 # ------------------------------------------------------------------- séquences
-def find_sequence(path: str) -> List[str]:
+def find_sequence(path: str) -> list[str]:
     """Retourne la liste triée des fichiers d'une séquence d'images.
 
     `path` peut être un dossier (toutes les images numérotées du dossier, groupe
@@ -63,7 +61,7 @@ def find_sequence(path: str) -> List[str]:
     if not path:
         return []
     if os.path.isdir(path):
-        groups: Dict[tuple, list] = {}
+        groups: dict[tuple, list] = {}
         for name in os.listdir(path):
             m = _SEQ_RE.match(name)
             if m and os.path.splitext(name)[1].lower() in IMAGE_EXT:
@@ -95,8 +93,8 @@ class ImageSequenceSource:
         self.path = path
         self.frames = find_sequence(path)
         self.cache_frames = cache_frames
-        self._cache: "OrderedDict[int, QImage]" = OrderedDict()
-        self._pending: Dict[int, object] = {}
+        self._cache: OrderedDict[int, QImage] = OrderedDict()
+        self._pending: dict[int, object] = {}
         self._lock = threading.Lock()
 
     @property
@@ -113,7 +111,7 @@ class ImageSequenceSource:
             self._pending.pop(idx, None)
         return img
 
-    def frame(self, idx: int, prefetch: int = 8) -> Optional[QImage]:
+    def frame(self, idx: int, prefetch: int = 8) -> QImage | None:
         n = self.frame_count
         if n == 0:
             return None
@@ -142,7 +140,7 @@ class ImageSequenceSource:
         return i0, max(1, i1 - i0)
 
     def frame_at(self, t: float, fps: float, loop: bool,
-                 start: float = 0.0, end: float = 0.0) -> Optional[QImage]:
+                 start: float = 0.0, end: float = 0.0) -> QImage | None:
         if self.frame_count == 0:
             return None
         i0, length = self.span(fps, start, end)
@@ -179,7 +177,7 @@ def timecode(seconds: float, fps: float = 25.0) -> str:
     return f"{h:02d}:{m:02d}:{s:02d}:{fr:02d}"
 
 
-def video_frame_at(path: str, t: float) -> Optional[QImage]:
+def video_frame_at(path: str, t: float) -> QImage | None:
     """Image affichée au temps t (s depuis le début du fichier) : recherche de l'image clé
     précédente puis décodage jusqu'à t. Rapide pour les codecs intra (ProRes, Animation)."""
     import av
@@ -201,7 +199,7 @@ def video_frame_at(path: str, t: float) -> Optional[QImage]:
         return rgba_array_to_qimage(last.to_ndarray(format="rgba")) if last is not None else None
 
 
-def video_first_frame(path: str) -> Optional[QImage]:
+def video_first_frame(path: str) -> QImage | None:
     import av
     with av.open(path) as c:
         for frame in c.decode(video=0):
@@ -227,13 +225,13 @@ class VideoSource:
         self.start = max(0.0, start)
         self.end = end if end > self.start else 0.0
         self.frame_dur = 1 / 25
-        self._frames: List[tuple] = []  # (temps, QImage)
+        self._frames: list[tuple] = []  # (temps, QImage)
         self._cond = threading.Condition()
         self._want_t = 0.0
         self._reset = False
         self._running = True
         self._eof = False
-        self.error: Optional[str] = None
+        self.error: str | None = None
         self._thread = threading.Thread(target=self._run, daemon=True,
                                         name=f"video:{os.path.basename(path)}")
         self._thread.start()
@@ -318,7 +316,7 @@ class VideoSource:
             return (not self.loop and self._eof and bool(self._frames)
                     and t >= self._frames[-1][0] + self.frame_dur - 1e-6)
 
-    def get(self, t: float, wait: float = 0.08) -> Optional[QImage]:
+    def get(self, t: float, wait: float = 0.08) -> QImage | None:
         deadline = time.monotonic() + wait
         with self._cond:
             if self._frames and t < self._frames[0][0] - 1e-3:
@@ -349,11 +347,11 @@ class StaticMediaResolver:
     SCRUB_CACHE = 8   # images de défilement gardées (1080p RGBA : environ 8 Mo chacune)
 
     def __init__(self):
-        self._cache: Dict[tuple, Optional[QImage]] = {}
-        self._seq: Dict[str, ImageSequenceSource] = {}
+        self._cache: dict[tuple, QImage | None] = {}
+        self._seq: dict[str, ImageSequenceSource] = {}
         # position de défilement affichée dans l'éditeur, par id d'élément (non enregistrée)
-        self.scrub: Dict[str, float] = {}
-        self._scrub_cache: "OrderedDict[tuple, Optional[QImage]]" = OrderedDict()
+        self.scrub: dict[str, float] = {}
+        self._scrub_cache: OrderedDict[tuple, QImage | None] = OrderedDict()
 
     def _key(self, el):
         try:
@@ -362,7 +360,7 @@ class StaticMediaResolver:
             mtime = 0
         return (el.type, el.path, mtime)
 
-    def __call__(self, el, t: float) -> Optional[QImage]:
+    def __call__(self, el, t: float) -> QImage | None:
         if not el.path:
             return None
         if el.type == "sequence":
@@ -400,7 +398,7 @@ class StaticMediaResolver:
                 self._cache[key] = None
         return self._cache[key]
 
-    def invalidate(self, path: Optional[str] = None):
+    def invalidate(self, path: str | None = None):
         if path is None:
             self._cache.clear()
             self._seq.clear()
@@ -420,10 +418,10 @@ class LiveMediaResolver:
 
     def __init__(self, static: StaticMediaResolver):
         self.static = static
-        self._videos: Dict[tuple, VideoSource] = {}
-        self._seqs: Dict[str, ImageSequenceSource] = {}
+        self._videos: dict[tuple, VideoSource] = {}
+        self._seqs: dict[str, ImageSequenceSource] = {}
 
-    def __call__(self, el, t: float) -> Optional[QImage]:
+    def __call__(self, el, t: float) -> QImage | None:
         if not el.path:
             return None
         action = media_end(el)

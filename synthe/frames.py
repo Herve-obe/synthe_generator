@@ -9,8 +9,6 @@ Sur un mélangeur, le réglage du keyer DOIT correspondre au type de fill envoy�
 """
 from __future__ import annotations
 
-from typing import Optional
-
 import numpy as np
 from PySide6.QtGui import QImage
 
@@ -30,10 +28,10 @@ class FrameSet:
         self.program = program          # ARGB32 prémultiplié
         self.serial = serial            # change quand le contenu change
         self.shaped_fill = shaped_fill
-        self._premult: Optional[np.ndarray] = None
-        self._straight: Optional[np.ndarray] = None
-        self._fill: Optional[np.ndarray] = None
-        self._key: Optional[np.ndarray] = None
+        self._premult: np.ndarray | None = None
+        self._straight: np.ndarray | None = None
+        self._fill: np.ndarray | None = None
+        self._key: np.ndarray | None = None
 
     @property
     def width(self) -> int:

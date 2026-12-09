@@ -4,13 +4,13 @@ import json
 import os
 import time
 import urllib.request
+from pathlib import Path
 
 import pytest
 
 from synthe import journal
 from synthe.autosave import AutoSaver, pid_alive
-from synthe.datasource import (auto_mapping, build_titles, guess_name_column, make_folder,
-                               read_table, resync)
+from synthe.datasource import auto_mapping, build_titles, guess_name_column, make_folder, read_table, resync
 from synthe.frames import FrameSet
 from synthe.model import Element, Folder, Project, Title, Transition, make_lower_third
 from synthe.patterns import PATTERNS, render_pattern
@@ -240,14 +240,14 @@ def test_journal(qapp, tmp_path):
         po.set_pattern("grid")
         po.timer_command("start", "A")
         po.timer_command("pause", "A")
-        text = open(journal.journal_path(), encoding="utf-8").read()
+        text = Path(journal.journal_path()).read_text(encoding="utf-8")
         assert "PLAY" in text and "« T1 »" in text and "OUT" in text
         assert "'Trois'" in text and "'Deux'" not in text
         assert "Grille" in text and "Minuteur A : start" in text
         po.sinks.append(_Broken())
         po.tick_render()
         po.tick_render()                           # une seule ligne d'erreur par panne
-        text = open(journal.journal_path(), encoding="utf-8").read()
+        text = Path(journal.journal_path()).read_text(encoding="utf-8")
         assert text.count("panne simulée") == 1
     finally:
         journal.set_logs_dir(None)
@@ -300,6 +300,7 @@ def test_read_csv_french_excel_export(tmp_path):
 
 def test_read_xlsx(tmp_path):
     import datetime
+
     import openpyxl
     wb = openpyxl.Workbook()
     ws = wb.active
@@ -395,6 +396,7 @@ def test_remote_page_javascript_compiles(tmp_path):
     casse tout le script sans erreur côté serveur. On le fait compiler par Node."""
     import shutil
     import subprocess
+
     from synthe.control.http_api import REMOTE_HTML
     node = shutil.which("node")
     if not node:

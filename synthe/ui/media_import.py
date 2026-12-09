@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import os
-from typing import Optional
 
 from PySide6.QtWidgets import QFileDialog, QMessageBox
 
@@ -21,7 +20,7 @@ CAPTIONS = {
 }
 
 
-def ask_media_path(parent, media_type: str) -> Optional[str]:
+def ask_media_path(parent, media_type: str) -> str | None:
     path, _ = QFileDialog.getOpenFileName(parent, CAPTIONS[media_type], "", FILTERS[media_type])
     return path or None
 
@@ -35,7 +34,7 @@ def make_media_element(path: str, media_type: str, frame_w: int, frame_h: int) -
     elif media_type == "sequence":
         frames = find_sequence(path)
         if not frames:
-            raise IOError("Aucune image numérotée trouvée (ex. nom_0001.tga, nom_0002.tga...)")
+            raise OSError("Aucune image numérotée trouvée (ex. nom_0001.tga, nom_0002.tga...)")
         img = load_image(frames[0])
         w, h = img.width(), img.height()
         name = f"{name.rstrip('0123456789_-. ')} ({len(frames)} img)"
@@ -43,7 +42,7 @@ def make_media_element(path: str, media_type: str, frame_w: int, frame_h: int) -
         info = probe_video(path)
         w, h = info["width"], info["height"]
         if video_first_frame(path) is None:
-            raise IOError("Impossible de décoder la vidéo")
+            raise OSError("Impossible de décoder la vidéo")
     s = min(1.0, frame_w / max(1, w), frame_h / max(1, h))
     w, h = w * s, h * s
     el = Element(type=media_type, name=name, path=path, x=round((frame_w - w) / 2),

@@ -8,14 +8,13 @@ Alternative sans accès USB direct : Bitfocus Companion ou toute action HTTP -> 
 from __future__ import annotations
 
 import threading
-from typing import Dict, Optional
 
 from ..settings import ACTIONS
 
 try:
+    from PIL import ImageDraw, ImageFont
     from StreamDeck.DeviceManager import DeviceManager
     from StreamDeck.ImageHelpers import PILHelper
-    from PIL import Image, ImageDraw, ImageFont
     STREAMDECK_LIB = True
     STREAMDECK_ERROR = ""
 except Exception as exc:
@@ -40,7 +39,7 @@ STATE_COLORS = {"normal": (20, 120, 70), "warn": (200, 120, 0), "end": (190, 20,
 
 
 class StreamDeckControl:
-    def __init__(self, bridge, key_map: Dict[str, str], brightness: int = 60):
+    def __init__(self, bridge, key_map: dict[str, str], brightness: int = 60):
         if not STREAMDECK_LIB:
             raise RuntimeError(f"Bibliothèque Stream Deck indisponible : {STREAMDECK_ERROR}")
         self.bridge = bridge
@@ -49,7 +48,7 @@ class StreamDeckControl:
         self.deck = None
         self.status: dict = {}
         self._lock = threading.Lock()
-        self._timer_shown: Dict[int, tuple] = {}
+        self._timer_shown: dict[int, tuple] = {}
 
     def start(self) -> str:
         decks = DeviceManager().enumerate()
@@ -99,7 +98,7 @@ class StreamDeckControl:
             draw.text(((w - tw) / 2, h - 16), sub, font=small, fill=(220, 220, 220))
         return PILHelper.to_native_key_format(self.deck, img)
 
-    def refresh(self, status: Optional[dict] = None):
+    def refresh(self, status: dict | None = None):
         if status is not None:
             self.status = status
         if self.deck is None:

@@ -86,6 +86,7 @@ def main(argv=None) -> int:
 def _offer_recovery(saver):
     """Session précédente mal terminée : proposer la sauvegarde de secours."""
     from PySide6.QtWidgets import QMessageBox
+
     from . import journal
     rec = saver.pending_recovery()
     if rec is None:
@@ -143,6 +144,7 @@ def selftest(report_path: str) -> int:
     def images():
         import numpy as np
         from PIL import Image
+
         from .media import ImageSequenceSource, load_image
         a = np.zeros((8, 8, 4), np.uint8)
         a[..., 3] = 200
@@ -157,6 +159,7 @@ def selftest(report_path: str) -> int:
     def video():
         import av
         import numpy as np
+
         from .media import VideoSource
         path = os.path.join(tmp, "t.mov")
         with av.open(path, "w") as c:
@@ -211,6 +214,7 @@ def selftest(report_path: str) -> int:
 
     def decklink_sim():
         import time
+
         from .frames import FrameSet
         from .outputs.decklink_output import DeckLinkOutput, SimulatedDeckLinkApi
         from .renderer import new_canvas

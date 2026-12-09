@@ -1,19 +1,41 @@
 """Panneaux de propriétés : élément sélectionné, réglages du titre, calques."""
 from __future__ import annotations
 
-import os
 import time
 
 from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtGui import QFont
-from PySide6.QtWidgets import (QCheckBox, QComboBox, QDoubleSpinBox, QFileDialog, QFontComboBox,
-                               QFormLayout, QGroupBox, QHBoxLayout, QLabel, QLineEdit,
-                               QListWidget, QListWidgetItem, QPlainTextEdit, QPushButton,
-                               QScrollArea, QSlider, QSpinBox, QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (
+    QCheckBox,
+    QComboBox,
+    QDoubleSpinBox,
+    QFontComboBox,
+    QFormLayout,
+    QGroupBox,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QListWidget,
+    QListWidgetItem,
+    QPlainTextEdit,
+    QPushButton,
+    QScrollArea,
+    QSlider,
+    QSpinBox,
+    QVBoxLayout,
+    QWidget,
+)
 
 from ..media import find_sequence, probe_video, timecode
-from ..model import (END_ACTIONS, TIMER_CHANNELS, TIMER_MODE_LABELS, TRANSITION_LABELS,
-                     TRANSITIONS, default_name, media_end)
+from ..model import (
+    END_ACTIONS,
+    TIMER_CHANNELS,
+    TIMER_MODE_LABELS,
+    TRANSITION_LABELS,
+    TRANSITIONS,
+    default_name,
+    media_end,
+)
 from .document import Document
 from .widgets import ColorEditor
 
@@ -46,7 +68,6 @@ class ElementPanel(QScrollArea):
         self.setWidgetResizable(True)
         self._bindings = []   # (getter, setter_widget)
         self._text_edit = None
-        self._built_for = None
         self._timing_cache = {}
         # lecture d'essai d'un média dans l'éditeur (barre de lecture)
         self._pv_timer = QTimer(self)

@@ -7,20 +7,33 @@ from __future__ import annotations
 
 import io
 import os
-from typing import List
 
 from PIL import Image as PILImage
 from pypdf import PdfReader
 from reportlab.lib import colors
-from reportlab.lib.enums import TA_CENTER, TA_LEFT
+from reportlab.lib.enums import TA_CENTER
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import cm
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
-from reportlab.platypus import (BaseDocTemplate, CondPageBreak, Flowable, Frame, Image,
-                                KeepTogether, ListFlowable, ListItem, PageBreak, PageTemplate,
-                                Paragraph, Spacer, Table, TableStyle, NextPageTemplate)
+from reportlab.platypus import (
+    BaseDocTemplate,
+    CondPageBreak,
+    Flowable,
+    Frame,
+    Image,
+    KeepTogether,
+    ListFlowable,
+    ListItem,
+    NextPageTemplate,
+    PageBreak,
+    PageTemplate,
+    Paragraph,
+    Spacer,
+    Table,
+    TableStyle,
+)
 from reportlab.platypus.tableofcontents import TableOfContents
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -294,7 +307,7 @@ class Doc(BaseDocTemplate):
             self.notify("TOCEntry", (flowable.level - 1, flowable.plain, self.page, key))
 
 
-def cover(title, subtitle, lines: List[str]):
+def cover(title, subtitle, lines: list[str]):
     out = [Spacer(1, 6.2 * cm), P(title, "cover_t"), Spacer(1, 0.4 * cm), P(subtitle, "cover_s"),
            Spacer(1, 1.2 * cm)]
     for l in lines:

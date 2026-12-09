@@ -1,9 +1,7 @@
 """Contenu du protocole de test."""
+from doclib import H1, H2, H3, NAVY, CheckBox, P, TextField, box, bullets, code, cover, table, toc
 from reportlab.lib import colors
-from reportlab.lib.units import cm
 from reportlab.platypus import KeepTogether, PageBreak, Spacer
-
-from doclib import (H1, H2, H3, NAVY, CheckBox, P, TextField, box, bullets, code, cover, steps, table, toc)
 
 
 def tests(prefix, rows):

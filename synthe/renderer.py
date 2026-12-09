@@ -7,16 +7,15 @@ from __future__ import annotations
 
 import datetime
 import math
+from collections.abc import Callable
 from functools import lru_cache
-from typing import Callable, Optional
 
 from PySide6.QtCore import QPointF, QRectF, Qt
-from PySide6.QtGui import (QBrush, QColor, QFont, QFontMetricsF, QImage, QPainter,
-                           QPainterPath, QPen, QPolygonF)
+from PySide6.QtGui import QBrush, QColor, QFont, QFontMetricsF, QImage, QPainter, QPainterPath, QPen, QPolygonF
 
 from .model import Element, Title
 
-Resolver = Callable[[Element, float], Optional[QImage]]
+Resolver = Callable[[Element, float], QImage | None]
 
 
 def qcolor(rgba) -> QColor:
@@ -77,7 +76,7 @@ def element_text(el: Element) -> str:
     return expand_tokens(el.text)
 
 
-def text_path(el: Element, text: Optional[str] = None) -> QPainterPath:
+def text_path(el: Element, text: str | None = None) -> QPainterPath:
     """Construit le chemin vectoriel du texte (multi-lignes, alignements, autofit)."""
     if text is None:
         text = element_text(el)
@@ -115,7 +114,7 @@ def _fit_rect(el: Element, img: QImage) -> QRectF:
     return QRectF(el.x + (el.w - w) / 2, el.y + (el.h - h) / 2, w, h)
 
 
-def paint_element(p: QPainter, el: Element, t: float, resolver: Optional[Resolver]) -> None:
+def paint_element(p: QPainter, el: Element, t: float, resolver: Resolver | None) -> None:
     if not el.visible or el.opacity <= 0:
         return
     p.save()
@@ -266,7 +265,7 @@ def dynamic_signature(title: Title):
     return tuple(sig)
 
 
-def paint_title(p: QPainter, title: Title, t: float, resolver: Optional[Resolver]) -> None:
+def paint_title(p: QPainter, title: Title, t: float, resolver: Resolver | None) -> None:
     p.setRenderHint(QPainter.RenderHint.Antialiasing, True)
     p.setRenderHint(QPainter.RenderHint.TextAntialiasing, True)
     for el in title.elements:  # ordre de la liste = ordre d'empilement (bas -> haut)
@@ -280,7 +279,7 @@ def new_canvas(width: int, height: int) -> QImage:
 
 
 def render_title(title: Title, width: int, height: int, t: float = 0.0,
-                 resolver: Optional[Resolver] = None) -> QImage:
+                 resolver: Resolver | None = None) -> QImage:
     img = new_canvas(width, height)
     p = QPainter(img)
     paint_title(p, title, t, resolver)
@@ -289,7 +288,7 @@ def render_title(title: Title, width: int, height: int, t: float = 0.0,
 
 
 def render_thumbnail(title: Title, src_w: int, src_h: int, thumb_w: int,
-                     resolver: Optional[Resolver] = None, checker: bool = True) -> QImage:
+                     resolver: Resolver | None = None, checker: bool = True) -> QImage:
     """Vignette pour le chutier (rendu vectoriel direct à petite taille)."""
     thumb_h = int(round(thumb_w * src_h / src_w))
     img = QImage(thumb_w, thumb_h, QImage.Format.Format_ARGB32_Premultiplied)
@@ -304,9 +303,12 @@ def render_thumbnail(title: Title, src_w: int, src_h: int, thumb_w: int,
     return img
 
 
-def draw_checker(p: QPainter, rect: QRectF, cell: int = 16,
-                 c1: QColor = QColor(70, 70, 70), c2: QColor = QColor(100, 100, 100)) -> None:
+CHECKER_DARK, CHECKER_LIGHT = (70, 70, 70), (100, 100, 100)
+
+
+def draw_checker(p: QPainter, rect: QRectF, cell: int = 16) -> None:
     """Damier pour visualiser la transparence."""
+    c1, c2 = QColor(*CHECKER_DARK), QColor(*CHECKER_LIGHT)
     p.save()
     p.setClipRect(rect)
     p.fillRect(rect, c1)

@@ -22,13 +22,13 @@ SYNTHEGEN_DECKLINK_SIMULATION=1 (deux cartes simulées).
 """
 from __future__ import annotations
 
+import contextlib
 import ctypes
 import os
 import sys
 import threading
 import time
 from dataclasses import dataclass
-from typing import Dict, List, Optional, Tuple
 
 import numpy as np
 
@@ -43,7 +43,7 @@ def fourcc(code: str) -> int:
 
 # (clé, libellé, largeur, hauteur, images/s, entrelacé)
 # La clé est le code FourCC du mode vidéo DeckLink (BMDDisplayMode).
-VIDEO_MODES: List[Tuple[str, str, int, int, float, bool]] = [
+VIDEO_MODES: list[tuple[str, str, int, int, float, bool]] = [
     ("pal ", "576i50 (PAL)", 720, 576, 25.0, True),
     ("Hi50", "1080i50", 1920, 1080, 25.0, True),
     ("Hp25", "1080p25", 1920, 1080, 25.0, False),
@@ -66,7 +66,7 @@ VIDEO_MODES: List[Tuple[str, str, int, int, float, bool]] = [
     ("4k59", "2160p59.94", 3840, 2160, 59.94, False),
     ("4k60", "2160p60", 3840, 2160, 60.0, False),
 ]
-MODE_LABELS: Dict[str, str] = {m[0]: m[1] for m in VIDEO_MODES}
+MODE_LABELS: dict[str, str] = {m[0]: m[1] for m in VIDEO_MODES}
 
 # Noms des constantes du SDK, avec leur valeur de repli si la bibliothèque de types
 # ne les expose pas.
@@ -81,13 +81,13 @@ _MODE_CONST = {
 }
 
 
-def compatible_modes(width: int, height: int, fps: float) -> List[str]:
+def compatible_modes(width: int, height: int, fps: float) -> list[str]:
     """Modes DeckLink de même résolution et de même cadence d'images que le projet."""
     return [m[0] for m in VIDEO_MODES
             if m[2] == width and m[3] == height and abs(m[4] - fps) < 0.01]
 
 
-def auto_mode(width: int, height: int, fps: float) -> Optional[str]:
+def auto_mode(width: int, height: int, fps: float) -> str | None:
     """Mode par défaut : en 1080 à 25 ou 29,97 i/s, l'entrelacé (usage courant des
     mélangeurs HD) ; sinon le premier mode compatible."""
     modes = compatible_modes(width, height, fps)
@@ -97,7 +97,7 @@ def auto_mode(width: int, height: int, fps: float) -> Optional[str]:
     return modes[0] if modes else None
 
 
-def time_base(fps: float) -> Tuple[int, int]:
+def time_base(fps: float) -> tuple[int, int]:
     """(durée d'une image, échelle de temps) : 25 -> (1, 25) ; 29.97 -> (1001, 30000)."""
     f = fps_fraction(fps)
     return f.denominator, f.numerator
@@ -109,7 +109,6 @@ class DeviceInfo:
     name: str
     model: str
     external_keying: bool
-    internal_keying: bool
 
 
 # =================================================================== API réelle (COM)
@@ -126,7 +125,7 @@ class ComDeckLinkApi:
 
     # ---------------------------------------------------------------- typelib
     @staticmethod
-    def _registered_typelibs() -> List[Tuple[str, int, int, str]]:
+    def _registered_typelibs() -> list[tuple[str, int, int, str]]:
         import winreg
         found = []
         with winreg.OpenKey(winreg.HKEY_CLASSES_ROOT, "TypeLib") as root:
@@ -165,12 +164,12 @@ class ComDeckLinkApi:
     def _load_typelib(self):
         from comtypes.client import GetModule
         errors = []
-        candidates: List[object] = []
+        candidates: list[object] = []
         try:
             candidates += [(lib, ma, mi) for lib, ma, mi, _ in self._registered_typelibs()]
         except Exception as exc:  # noqa: BLE001
             errors.append(f"registre : {exc}")
-        sysdir = os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32")
+        sysdir = os.path.join(os.environ.get("SYSTEMROOT", r"C:\Windows"), "System32")
         candidates += [os.path.join(sysdir, n) for n in ("DeckLinkAPI64.dll", "DeckLinkAPI.dll")]
         for cand in candidates:
             if isinstance(cand, str) and not os.path.exists(cand):
@@ -218,7 +217,7 @@ class ComDeckLinkApi:
                     continue
         return None
 
-    def devices(self) -> List[DeviceInfo]:
+    def devices(self) -> list[DeviceInfo]:
         out = []
         for i, dl in enumerate(self._iterate()):
             try:
@@ -229,23 +228,16 @@ class ComDeckLinkApi:
                 model = dl.GetModelName()
             except Exception:  # noqa: BLE001
                 model = ""
-            ext = intl = False
+            ext = False
             attrs = self._attributes(dl)
             if attrs is not None:
-                try:
+                with contextlib.suppress(Exception):
                     ext = bool(attrs.GetFlag(self.const("BMDDeckLinkSupportsExternalKeying",
                                                         fourcc("keye"))))
-                except Exception:  # noqa: BLE001
-                    pass
-                try:
-                    intl = bool(attrs.GetFlag(self.const("BMDDeckLinkSupportsInternalKeying",
-                                                         fourcc("keyi"))))
-                except Exception:  # noqa: BLE001
-                    pass
-            out.append(DeviceInfo(i, str(name), str(model), ext, intl))
+            out.append(DeviceInfo(i, str(name), str(model), ext))
         return out
 
-    def open(self, index: int) -> "ComDevice":
+    def open(self, index: int) -> ComDevice:
         for i, dl in enumerate(self._iterate()):
             if i == index:
                 return ComDevice(self, dl)
@@ -313,7 +305,7 @@ class ComDevice:
         res = self.out.GetScheduledStreamTime(scale)
         return int(res[0] if isinstance(res, (tuple, list)) else res)
 
-    def reference_locked(self) -> Optional[bool]:
+    def reference_locked(self) -> bool | None:
         try:
             st = int(self.out.GetReferenceStatus())
         except Exception:  # noqa: BLE001
@@ -323,19 +315,13 @@ class ComDevice:
         return bool(st & self.api.const("bmdReferenceLocked", 2))
 
     def close(self):
-        try:
+        with contextlib.suppress(Exception):
             if self._scheduled:
                 self.out.StopScheduledPlayback(0, 1)
-        except Exception:  # noqa: BLE001
-            pass
-        try:
+        with contextlib.suppress(Exception):
             self.set_external_keyer(False)
-        except Exception:  # noqa: BLE001
-            pass
-        try:
+        with contextlib.suppress(Exception):
             self.out.DisableVideoOutput()
-        except Exception:  # noqa: BLE001
-            pass
         self.out = self.dl = None
 
 
@@ -355,8 +341,8 @@ class SimulatedDevice:
         self.info = info
         self.mode = None
         self.keyer_on = False
-        self.queue: List[Tuple[int, object]] = []
-        self._shown: List[object] = []
+        self.queue: list[tuple[int, object]] = []
+        self._shown: list[object] = []
         self._t0 = None
         self._scale = 1
         self._dur = 1
@@ -389,7 +375,7 @@ class SimulatedDevice:
             del self._shown[:-3]
 
     @property
-    def shown(self) -> List[object]:
+    def shown(self) -> list[object]:
         """Dernières images « sorties » par la carte simulée."""
         self._consume()
         return list(self._shown)
@@ -412,12 +398,12 @@ class SimulatedDevice:
 
 class SimulatedDeckLinkApi:
 
-    def __init__(self, devices: Optional[List[DeviceInfo]] = None):
+    def __init__(self, devices: list[DeviceInfo] | None = None):
         self._devices = devices if devices is not None else [
-            DeviceInfo(0, "DeckLink simulée (1)", "Simulation keyer externe", True, True),
-            DeviceInfo(1, "DeckLink simulée (2)", "Simulation sans keyer", False, False),
+            DeviceInfo(0, "DeckLink simulée (1)", "Simulation keyer externe", True),
+            DeviceInfo(1, "DeckLink simulée (2)", "Simulation sans keyer", False),
         ]
-        self.opened: List[SimulatedDevice] = []
+        self.opened: list[SimulatedDevice] = []
 
     def thread_init(self):
         pass
@@ -447,21 +433,14 @@ def get_api():
     global _API, _API_ERROR
     if _API is None and not _API_ERROR:
         try:
-            if os.environ.get("SYNTHEGEN_DECKLINK_SIMULATION"):
-                _API = SimulatedDeckLinkApi()
-            else:
-                _API = ComDeckLinkApi()
+            _API = SimulatedDeckLinkApi() if os.environ.get("SYNTHEGEN_DECKLINK_SIMULATION") else ComDeckLinkApi()
         except Exception as exc:  # noqa: BLE001
             _API_ERROR = str(exc)
     return _API
 
 
-def api_error() -> str:
-    get_api()
-    return _API_ERROR
 
-
-def list_devices() -> Tuple[List[DeviceInfo], str]:
+def list_devices() -> tuple[list[DeviceInfo], str]:
     api = get_api()
     if api is None:
         return [], _API_ERROR
@@ -507,12 +486,12 @@ class DeckLinkOutput:
         self._latest = None
         self._running = True
         self._ready = threading.Event()
-        self.error: Optional[str] = None
+        self.error: str | None = None
         self.late = 0            # images manquées (file vide)
         self.sent = 0
-        self.reference: Optional[bool] = None
-        self._devs: List[Tuple[str, object]] = []
-        self._frame_cache: Dict[str, Tuple[int, object]] = {}
+        self.reference: bool | None = None
+        self._devs: list[tuple[str, object]] = []
+        self._frame_cache: dict[str, tuple[int, object]] = {}
         self._next_t = 0
         self._thread = threading.Thread(target=self._run, daemon=True, name="decklink-out")
         self._thread.start()
@@ -522,7 +501,7 @@ class DeckLinkOutput:
             raise RuntimeError(self.error)
 
     @staticmethod
-    def _find(devices: List[DeviceInfo], name: str, role: str) -> DeviceInfo:
+    def _find(devices: list[DeviceInfo], name: str, role: str) -> DeviceInfo:
         if not devices:
             raise RuntimeError("aucune carte DeckLink détectée")
         for d in devices:
@@ -536,7 +515,7 @@ class DeckLinkOutput:
         return f"DeckLink({self.fill_info.name}, {self.mode}, {self.video_mode.strip()})"
 
     # ---------------------------------------------------------------- images
-    def _images(self, fs) -> Dict[str, object]:
+    def _images(self, fs) -> dict[str, object]:
         """Image à envoyer à chaque sortie, selon le mode."""
         if self.mode == "keyer":
             # BGRA avec alpha : la carte sort le FILL (RVB) et le KEY (alpha)
@@ -605,16 +584,12 @@ class DeckLinkOutput:
                 time.sleep(period / 4)
         finally:
             for _, dev in self._devs:
-                try:
+                with contextlib.suppress(Exception):
                     dev.close()
-                except Exception:  # noqa: BLE001
-                    pass
             self._devs = []
             self._frame_cache = {}
-            try:
+            with contextlib.suppress(Exception):
                 self.api.thread_exit()
-            except Exception:  # noqa: BLE001
-                pass
 
     def _service(self):
         dev0 = self._devs[0][1]

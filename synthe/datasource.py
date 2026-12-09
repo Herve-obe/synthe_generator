@@ -16,7 +16,6 @@ import datetime
 import io
 import os
 import unicodedata
-from typing import Dict, List, Optional, Tuple
 
 from .model import Folder, Title
 
@@ -46,7 +45,7 @@ def _cell(v) -> str:
     return str(v).strip()
 
 
-def list_sheets(path: str) -> List[str]:
+def list_sheets(path: str) -> list[str]:
     if os.path.splitext(path)[1].lower() in (".xlsx", ".xlsm"):
         import openpyxl
         wb = openpyxl.load_workbook(path, read_only=True, data_only=True)
@@ -76,7 +75,7 @@ def _sniff_delimiter(text: str) -> str:
         return max(counts, key=counts.get) if any(counts.values()) else ";"
 
 
-def read_table(path: str, sheet: Optional[str] = None) -> Tuple[List[str], List[List[str]]]:
+def read_table(path: str, sheet: str | None = None) -> tuple[list[str], list[list[str]]]:
     """Retourne (en-têtes, lignes). La première ligne non vide donne les en-têtes."""
     ext = os.path.splitext(path)[1].lower()
     if ext in (".xlsx", ".xlsm"):
@@ -120,7 +119,7 @@ def fillable_elements(template: Title):
     return [e for e in template.elements if e.type in FILLABLE]
 
 
-def auto_mapping(template: Title, headers: List[str]) -> Dict[str, str]:
+def auto_mapping(template: Title, headers: list[str]) -> dict[str, str]:
     """{id d'élément du gabarit: en-tête} quand le nom de l'élément = l'en-tête."""
     by_norm = {_norm(h): h for h in headers}
     out = {}
@@ -131,16 +130,16 @@ def auto_mapping(template: Title, headers: List[str]) -> Dict[str, str]:
     return out
 
 
-def guess_name_column(headers: List[str], mapping: Dict[str, str]) -> str:
+def guess_name_column(headers: list[str], mapping: dict[str, str]) -> str:
     for h in headers:
         if _norm(h) in ("titre", "title", "nomdutitre", "nom"):
             return h
     return next(iter(mapping.values()), AUTO_NAME)
 
 
-def build_titles(template: Title, headers: List[str], rows: List[List[str]],
-                 mapping: Dict[str, str], name_column: str = AUTO_NAME,
-                 media_dir: str = "") -> List[Title]:
+def build_titles(template: Title, headers: list[str], rows: list[list[str]],
+                 mapping: dict[str, str], name_column: str = AUTO_NAME,
+                 media_dir: str = "") -> list[Title]:
     """Un titre par ligne non vide (sur les colonnes utilisées)."""
     col = {h: i for i, h in enumerate(headers)}
     used = [col[h] for h in mapping.values() if h in col]
@@ -149,7 +148,7 @@ def build_titles(template: Title, headers: List[str], rows: List[List[str]],
         if used and not any(row[i] for i in used):
             continue
         t = template.clone()
-        for src, dst in zip(template.elements, t.elements):
+        for src, dst in zip(template.elements, t.elements, strict=True):
             h = mapping.get(src.id)
             if not h or h not in col:
                 continue
@@ -170,7 +169,7 @@ def build_titles(template: Title, headers: List[str], rows: List[List[str]],
     return titles
 
 
-def make_folder(path: str, sheet: Optional[str], template: Title, mapping: Dict[str, str],
+def make_folder(path: str, sheet: str | None, template: Title, mapping: dict[str, str],
                 name_column: str, folder_name: str, remember: bool = True) -> Folder:
     headers, rows = read_table(path, sheet)
     titles = build_titles(template, headers, rows, mapping, name_column, os.path.dirname(path))
@@ -181,7 +180,7 @@ def make_folder(path: str, sheet: Optional[str], template: Title, mapping: Dict[
     return f
 
 
-def resync(folder: Folder) -> Tuple[int, int]:
+def resync(folder: Folder) -> tuple[int, int]:
     """Relit la source du dossier et régénère ses titres. Retourne (avant, après).
     Les identifiants des titres sont conservés par position (le titre en attente
     reste à sa place)."""
@@ -195,7 +194,7 @@ def resync(folder: Folder) -> Tuple[int, int]:
     titles = build_titles(template, headers, rows, src.get("mapping", {}),
                           src.get("name_column", AUTO_NAME), os.path.dirname(src["path"]))
     before = len(folder.titles)
-    for old, new in zip(folder.titles, titles):
+    for old, new in zip(folder.titles, titles, strict=False):   # tailles différentes possibles
         new.id = old.id
     folder.titles = titles
     return before, len(titles)

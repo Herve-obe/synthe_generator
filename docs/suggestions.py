@@ -1,8 +1,7 @@
 """Contenu du document « Suggestions et améliorations »."""
+from doclib import H1, H2, H3, NAVY, CheckBox, P, TextField, box, bullets, cover, table, toc
 from reportlab.lib import colors
 from reportlab.platypus import KeepTogether, Spacer
-
-from doclib import (H1, H2, H3, NAVY, CheckBox, P, TextField, box, bullets, cover, table, toc)
 
 EFFORT = {"F": "Faible", "M": "Moyen", "E": "Élevé"}
 
@@ -19,7 +18,7 @@ def ideas(prefix, rows):
 def suggestion_sheet(n):
     def radio(prefix, labels, widths):
         cells, w = [], []
-        for lab, wd in zip(labels, widths):
+        for lab, wd in zip(labels, widths, strict=True):
             cells += [CheckBox(prefix), lab]
             w += [0.6, wd]
         return table([cells], w, header=False, zebra=False,

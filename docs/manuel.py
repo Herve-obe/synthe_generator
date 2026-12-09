@@ -1,8 +1,7 @@
 """Contenu du mode d'emploi."""
+from doclib import H1, H2, H3, P, box, bullets, code, cover, fig, steps, table, toc
 from reportlab.lib.units import cm
-from reportlab.platypus import CondPageBreak, PageBreak, Spacer
-
-from doclib import (H1, H2, H3, P, box, bullets, code, cover, fig, steps, table, toc)
+from reportlab.platypus import CondPageBreak, Spacer
 
 
 def story(version):

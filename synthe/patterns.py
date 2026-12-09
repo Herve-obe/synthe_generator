@@ -30,12 +30,12 @@ EBU_BARS = [(255, 255, 255), (191, 191, 0), (0, 191, 191), (0, 191, 0),
             (191, 0, 191), (191, 0, 0), (0, 0, 191), (0, 0, 0)]
 
 
-def _label(p: QPainter, text: str, rect: QRectF, size: float, color=QColor(255, 255, 255)):
+def _label(p: QPainter, text: str, rect: QRectF, size: float, color: QColor | None = None):
     f = QFont("Arial")
     f.setPixelSize(max(8, int(size)))
     f.setBold(True)
     p.setFont(f)
-    p.setPen(color)
+    p.setPen(color or QColor(255, 255, 255))
     p.drawText(rect, int(Qt.AlignmentFlag.AlignCenter), text)
 
 

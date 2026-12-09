@@ -12,7 +12,6 @@ from __future__ import annotations
 import datetime
 import threading
 import time
-from typing import Dict, Optional, Tuple
 
 from .model import TIMER_CHANNELS, Element
 
@@ -23,9 +22,9 @@ class TimerChannel:
         self.running = False
         self._acc = 0.0          # secondes écoulées avant le dernier départ
         self._start = 0.0        # instant monotonic du dernier départ
-        self.duration: Optional[float] = None   # durée imposée (API), sinon celle de l'élément
+        self.duration: float | None = None   # durée imposée (API), sinon celle de l'élément
 
-    def elapsed(self, now: Optional[float] = None) -> float:
+    def elapsed(self, now: float | None = None) -> float:
         if self.running:
             return self._acc + ((now if now is not None else time.monotonic()) - self._start)
         return self._acc
@@ -62,14 +61,14 @@ class TimerChannel:
 
 class TimerBank:
     def __init__(self):
-        self.channels: Dict[str, TimerChannel] = {c: TimerChannel(c) for c in TIMER_CHANNELS}
+        self.channels: dict[str, TimerChannel] = {c: TimerChannel(c) for c in TIMER_CHANNELS}
         self.lock = threading.Lock()
 
     def get(self, name: str) -> TimerChannel:
         name = (name or "A").strip().upper()[:1]
         return self.channels.get(name) or self.channels["A"]
 
-    def command(self, action: str, channel: str = "A", value: Optional[float] = None) -> str:
+    def command(self, action: str, channel: str = "A", value: float | None = None) -> str:
         """Commande opérateur. Retourne un libellé pour le journal."""
         ch = self.get(channel)
         with self.lock:
@@ -113,7 +112,7 @@ def format_seconds(seconds: float, fmt: str = "auto") -> str:
 
 
 def timer_display(el: Element, bank: TimerBank = BANK,
-                  now: Optional[float] = None) -> Tuple[str, str]:
+                  now: float | None = None) -> tuple[str, str]:
     """Texte à afficher et état ("normal" | "warn" | "end") d'un élément minuteur."""
     if el.timer_mode == "clock":
         t = datetime.datetime.now()

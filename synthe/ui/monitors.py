@@ -5,8 +5,7 @@ from __future__ import annotations
 import numpy as np
 from PySide6.QtCore import QRectF, Qt, Signal
 from PySide6.QtGui import QColor, QFont, QImage, QPainter
-from PySide6.QtWidgets import (QGridLayout, QHBoxLayout, QLabel, QPushButton, QSizePolicy,
-                               QVBoxLayout, QWidget)
+from PySide6.QtWidgets import QGridLayout, QHBoxLayout, QLabel, QPushButton, QSizePolicy, QVBoxLayout, QWidget
 
 from ..frames import qimage_bgra
 from ..renderer import draw_checker
@@ -118,10 +117,7 @@ class OutputMonitor(QWidget):
             small = small.convertToFormat(QImage.Format.Format_ARGB32_Premultiplied)
         bgra = qimage_bgra(small)
         a = bgra[..., 3]
-        if fs.shaped_fill:
-            fill = bgra.copy()
-        else:
-            fill = qimage_bgra(small.convertToFormat(QImage.Format.Format_ARGB32))
+        fill = bgra.copy() if fs.shaped_fill else qimage_bgra(small.convertToFormat(QImage.Format.Format_ARGB32))
         fill[..., 3] = 255
         key = np.repeat(a[..., None], 4, axis=2)
         key[..., 3] = 255

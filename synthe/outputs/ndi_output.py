@@ -10,9 +10,9 @@ NDI attend un alpha non prémultiplié en BGRA : on envoie donc l'image "straigh
 """
 from __future__ import annotations
 
+import contextlib
 import threading
 from fractions import Fraction
-from typing import List, Optional, Tuple
 
 try:
     from cyndilib.sender import Sender
@@ -41,12 +41,11 @@ class NdiOutput:
         self.mode = mode
         self.width, self.height, self.fps = width, height, fps
         self._latest = None
-        self._last_sent_serial = -1
         self._event = threading.Event()
         self._running = True
-        self._senders: List[Tuple[str, object]] = []
+        self._senders: list[tuple[str, object]] = []
         self._ready = threading.Event()
-        self.error: Optional[str] = None
+        self.error: str | None = None
         self._thread = threading.Thread(target=self._run, daemon=True, name="ndi-out")
         self._thread.start()
         self._ready.wait(5)
@@ -101,10 +100,8 @@ class NdiOutput:
                 except Exception as exc:
                     self.error = str(exc)
         for _, s in self._senders:
-            try:
+            with contextlib.suppress(Exception):
                 s.close()
-            except Exception:
-                pass
 
     def push(self, frameset):
         # On envoie une image par période : NDI préfère un flux régulier,
@@ -115,13 +112,11 @@ class NdiOutput:
     def connections(self) -> int:
         total = 0
         for _, s in self._senders:
-            try:
+            with contextlib.suppress(Exception):
                 total += s.get_num_connections(0)
-            except Exception:
-                pass
         return total
 
-    def stream_names(self) -> List[str]:
+    def stream_names(self) -> list[str]:
         names = []
         if self.mode in ("alpha", "both"):
             names.append(self.name)

@@ -8,6 +8,7 @@
 """
 from __future__ import annotations
 
+import contextlib
 import datetime
 import faulthandler
 import logging
@@ -15,10 +16,9 @@ import logging.handlers
 import os
 import sys
 import threading
-from typing import Optional
 
 _lock = threading.Lock()
-_dir: Optional[str] = None
+_dir: str | None = None
 _fault_file = None
 log = logging.getLogger("synthegen")
 
@@ -32,13 +32,13 @@ def logs_dir() -> str:
     return _dir
 
 
-def set_logs_dir(path: Optional[str]) -> None:
+def set_logs_dir(path: str | None) -> None:
     """Change le dossier des journaux (tests)."""
     global _dir
     _dir = path
 
 
-def journal_path(day: Optional[datetime.date] = None) -> str:
+def journal_path(day: datetime.date | None = None) -> str:
     day = day or datetime.date.today()
     return os.path.join(logs_dir(), f"journal_{day:%Y-%m-%d}.txt")
 
@@ -73,9 +73,9 @@ def setup_logging() -> str:
         previous(exc_type, exc, tb)
 
     sys.excepthook = hook
-    try:  # plantage natif (pilote, DLL) : pile Python écrite dans crash.log
-        _fault_file = open(os.path.join(logs_dir(), "crash.log"), "a", encoding="utf-8")
+    # plantage natif (pilote, DLL) : pile Python écrite dans crash.log. Le fichier reste
+    # ouvert pendant toute la session : faulthandler y écrit au moment du plantage.
+    with contextlib.suppress(OSError, RuntimeError, ValueError):
+        _fault_file = open(os.path.join(logs_dir(), "crash.log"), "a", encoding="utf-8")  # noqa: SIM115
         faulthandler.enable(_fault_file)
-    except (OSError, RuntimeError, ValueError):
-        pass
     return path

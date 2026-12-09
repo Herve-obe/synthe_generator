@@ -1,12 +1,17 @@
 """Sortie SDI DeckLink : logique de planification testée sur cartes simulées."""
 import time
 
-import numpy as np
 import pytest
 
 from synthe.frames import FrameSet
-from synthe.outputs.decklink_output import (DeckLinkOutput, DeviceInfo, SimulatedDeckLinkApi,
-                                            auto_mode, compatible_modes, fourcc, time_base)
+from synthe.outputs.decklink_output import (
+    DeckLinkOutput,
+    SimulatedDeckLinkApi,
+    auto_mode,
+    compatible_modes,
+    fourcc,
+    time_base,
+)
 from synthe.renderer import new_canvas
 
 
@@ -114,7 +119,7 @@ def test_two_outputs_must_differ(hd_api):
 
 
 def test_no_card():
-    api = SimulatedDeckLinkApi(devices=[DeviceInfo(0, "x", "x", True, True)][:0])
+    api = SimulatedDeckLinkApi(devices=[])
     with pytest.raises(RuntimeError, match="aucune carte"):
         DeckLinkOutput("keyer", "", "", "auto", 1920, 1080, 25, api=api)
 

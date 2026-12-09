@@ -3,8 +3,17 @@ from __future__ import annotations
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QColor, QPainter
-from PySide6.QtWidgets import (QColorDialog, QGridLayout, QHBoxLayout, QLabel, QLineEdit,
-                               QPushButton, QSlider, QSpinBox, QWidget)
+from PySide6.QtWidgets import (
+    QColorDialog,
+    QGridLayout,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QPushButton,
+    QSlider,
+    QSpinBox,
+    QWidget,
+)
 
 from ..renderer import draw_checker
 
@@ -82,17 +91,12 @@ class ColorEditor(QWidget):
         r, g, b, a = (list(rgba) + [255])[:4]
         self._block = True
         self.swatch.color = QColor(int(r), int(g), int(b), int(a))
-        for sp, v in zip(self.spins, (r, g, b)):
+        for sp, v in zip(self.spins, (r, g, b), strict=True):
             sp.setValue(int(v))
         self.alpha_spin.setValue(int(round(a * 100 / 255)))
         self.hex.setText(QColor(int(r), int(g), int(b)).name().upper())
         self.swatch.update()
         self._block = False
-
-    def _emit(self):
-        self.swatch.update()
-        if not self._block:
-            self.colorChanged.emit(self.rgba())
 
     def _from_spins(self):
         if self._block:

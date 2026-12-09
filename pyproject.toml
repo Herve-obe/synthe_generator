@@ -1,0 +1,15 @@
+# Qualité du code : ruff (analyse statique) et vulture (code mort).
+# Exécutés par la CI avant les tests ; toute remarque bloque la compilation.
+[tool.ruff]
+target-version = "py312"
+line-length = 120
+extend-exclude = ["build", "dist", "vulture_whitelist.py"]   # liste de noms pour vulture, pas du code
+
+[tool.ruff.lint]
+# F : erreurs (imports et variables inutilisés...), E9 : syntaxe, B : pièges courants,
+# UP : syntaxe Python moderne, SIM / RET / PIE : simplifications, I : ordre des imports
+select = ["F", "E9", "B", "UP", "SIM", "RET", "PIE", "I"]
+
+[tool.vulture]
+paths = ["synthe", "main.py", "vulture_whitelist.py"]
+min_confidence = 60

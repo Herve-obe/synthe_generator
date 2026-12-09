@@ -11,12 +11,12 @@ Le fichier projet de l'utilisateur n'est jamais écrasé par la sauvegarde de se
 """
 from __future__ import annotations
 
+import contextlib
 import datetime
 import json
 import os
 import sys
 from dataclasses import dataclass
-from typing import Optional
 
 from .model import Project
 from .settings import AppSettings
@@ -61,22 +61,22 @@ class Recovery:
 
 
 class AutoSaver:
-    def __init__(self, base_dir: Optional[str] = None):
+    def __init__(self, base_dir: str | None = None):
         self.base = base_dir or AppSettings.config_dir()
         self.dir = os.path.join(self.base, "autosave")
         os.makedirs(self.dir, exist_ok=True)
         self.lock_path = os.path.join(self.base, "session.lock")
         self.file = os.path.join(self.dir, "recovery.synthe")
         self.meta = os.path.join(self.dir, "recovery.json")
-        self.last_saved: Optional[datetime.datetime] = None
+        self.last_saved: datetime.datetime | None = None
 
     # ------------------------------------------------------------ session
-    def pending_recovery(self) -> Optional[Recovery]:
+    def pending_recovery(self) -> Recovery | None:
         """Sauvegarde laissée par une session qui ne s'est pas fermée normalement."""
         if not os.path.exists(self.lock_path):
             return None
         try:
-            with open(self.lock_path, "r", encoding="utf-8") as fh:
+            with open(self.lock_path, encoding="utf-8") as fh:
                 lock = json.load(fh)
         except (OSError, ValueError):
             lock = {}
@@ -85,7 +85,7 @@ class AutoSaver:
         if not os.path.exists(self.file):
             return None
         try:
-            with open(self.meta, "r", encoding="utf-8") as fh:
+            with open(self.meta, encoding="utf-8") as fh:
                 meta = json.load(fh)
         except (OSError, ValueError):
             meta = {}
@@ -100,17 +100,13 @@ class AutoSaver:
     def end(self) -> None:
         """Fermeture normale : plus rien à récupérer."""
         self.discard()
-        try:
+        with contextlib.suppress(OSError):
             os.remove(self.lock_path)
-        except OSError:
-            pass
 
     def discard(self) -> None:
         for p in (self.file, self.meta):
-            try:
+            with contextlib.suppress(OSError):
                 os.remove(p)
-            except OSError:
-                pass
 
     # ------------------------------------------------------------ écriture
     def save(self, project: Project) -> str:
@@ -130,7 +126,7 @@ class AutoSaver:
 
     @staticmethod
     def load(rec: Recovery) -> Project:
-        with open(rec.path, "r", encoding="utf-8") as fh:
+        with open(rec.path, encoding="utf-8") as fh:
             data = json.load(fh)
         base = os.path.dirname(os.path.abspath(rec.original_path)) if rec.original_path else ""
         p = Project.from_dict(data, base)

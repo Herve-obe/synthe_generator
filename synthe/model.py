@@ -5,39 +5,20 @@ projet (.synthe) reste lisible et éditable à la main si besoin.
 """
 from __future__ import annotations
 
+import contextlib
 import copy
 import json
 import os
 import uuid
-from dataclasses import dataclass, field, fields, asdict
-from typing import List, Optional
+from dataclasses import asdict, dataclass, field, fields
 
 FILE_VERSION = 1
 
-# Types d'éléments graphiques gérés
-ELEMENT_TYPES = (
-    "text",      # texte (génération de caractères)
-    "rect",      # rectangle (coins arrondis possibles)
-    "ellipse",   # ellipse / cercle
-    "line",      # ligne
-    "triangle",  # triangle
-    "image",     # image fixe PNG / TGA (alpha)
-    "sequence",  # séquence d'images TGA / PNG
-    "video",     # vidéo .MOV avec alpha (ProRes 4444, Animation, PNG...)
-    "timer",     # minuteur : compte à rebours, chronomètre ou horloge (v1.2)
-    "qrcode",    # QR code généré à partir du texte (v1.2)
-)
-
-# Éléments qui se dessinent comme du texte (police, alignement, contour, ombre)
-TEXT_LIKE_TYPES = ("text", "timer")
-
-TIMER_MODES = ("countdown", "countup", "clock")
 TIMER_MODE_LABELS = {
     "countdown": "Compte à rebours",
     "countup": "Chronomètre",
     "clock": "Horloge",
 }
-TIMER_FORMATS = ("auto", "mm:ss", "hh:mm:ss", "ss")
 TIMER_CHANNELS = ("A", "B", "C", "D")
 
 MEDIA_TYPES = ("image", "sequence", "video")
@@ -48,7 +29,6 @@ END_ACTIONS = {
     "hide": "Disparaître (élément masqué)",
     "out": "Sortie automatique du titre (OUT)",
 }
-SHAPE_TYPES = ("rect", "ellipse", "line", "triangle")
 
 TRANSITIONS = ("cut", "fade", "slide_left", "slide_right", "slide_up", "slide_down")
 TRANSITION_LABELS = {
@@ -73,6 +53,8 @@ def _filter_kwargs(cls, data: dict) -> dict:
 
 @dataclass
 class Element:
+    # text, rect, ellipse, line, triangle, image (PNG / TGA alpha), sequence (images numérotées),
+    # video (MOV alpha), timer (compte à rebours, chronomètre, horloge), qrcode
     type: str = "rect"
     id: str = field(default_factory=new_id)
     name: str = ""
@@ -86,8 +68,8 @@ class Element:
     visible: bool = True
     locked: bool = False
     # Couleurs RGBA 0-255. fill = couleur de remplissage / couleur du texte
-    fill: List[int] = field(default_factory=lambda: [255, 255, 255, 255])
-    stroke: List[int] = field(default_factory=lambda: [0, 0, 0, 255])
+    fill: list[int] = field(default_factory=lambda: [255, 255, 255, 255])
+    stroke: list[int] = field(default_factory=lambda: [0, 0, 0, 255])
     stroke_width: float = 0.0
     radius: float = 0.0
     # Texte
@@ -101,7 +83,7 @@ class Element:
     letter_spacing: float = 0.0
     autofit: bool = True     # réduit la police si le texte dépasse la largeur
     shadow: bool = False
-    shadow_color: List[int] = field(default_factory=lambda: [0, 0, 0, 160])
+    shadow_color: list[int] = field(default_factory=lambda: [0, 0, 0, 160])
     shadow_offset: float = 3.0
     # Médias
     path: str = ""
@@ -117,12 +99,12 @@ class Element:
     timer_format: str = "auto"        # auto | mm:ss | hh:mm:ss | ss
     timer_channel: str = "A"          # canal partagé A à D (pilotage commun)
     timer_warn: float = 60.0          # seuil d'alerte (s restantes, 0 = aucun)
-    warn_color: List[int] = field(default_factory=lambda: [255, 170, 0, 255])
-    end_color: List[int] = field(default_factory=lambda: [230, 30, 30, 255])
+    warn_color: list[int] = field(default_factory=lambda: [255, 170, 0, 255])
+    end_color: list[int] = field(default_factory=lambda: [230, 30, 30, 255])
     timer_overrun: bool = True        # affiche le dépassement (-00:12) après zéro
     timer_autostart: bool = False     # remise à zéro + départ au PLAY du titre
     # QR code (type "qrcode") : contenu dans "text", modules en "fill"
-    back_color: List[int] = field(default_factory=lambda: [255, 255, 255, 255])
+    back_color: list[int] = field(default_factory=lambda: [255, 255, 255, 255])
 
     def __post_init__(self):
         if self.type in ("video", "sequence"):
@@ -132,7 +114,7 @@ class Element:
             self.loop = self.end_action == "loop"
 
     @classmethod
-    def from_dict(cls, data: dict) -> "Element":
+    def from_dict(cls, data: dict) -> Element:
         el = cls(**_filter_kwargs(cls, data))
         el.media_in = max(0.0, float(el.media_in))
         el.media_out = max(0.0, float(el.media_out))
@@ -143,7 +125,7 @@ class Element:
     def to_dict(self) -> dict:
         return asdict(self)
 
-    def clone(self) -> "Element":
+    def clone(self) -> Element:
         el = copy.deepcopy(self)
         el.id = new_id()
         return el
@@ -153,7 +135,7 @@ class Element:
         return self.type in MEDIA_TYPES
 
 
-def media_end(el: "Element") -> str:
+def media_end(el: Element) -> str:
     """Action en fin de lecture d'un média animé."""
     return el.end_action if el.end_action in END_ACTIONS else ("loop" if el.loop else "hold")
 
@@ -179,7 +161,7 @@ class Transition:
     frames: int = 12
 
     @classmethod
-    def from_dict(cls, data: dict) -> "Transition":
+    def from_dict(cls, data: dict) -> Transition:
         t = cls(**_filter_kwargs(cls, data or {}))
         if t.type not in TRANSITIONS:
             t.type = "cut"
@@ -192,15 +174,15 @@ class Title:
     """Un synthé (titrage) : une pile d'éléments + transitions."""
     name: str = "Nouveau titre"
     id: str = field(default_factory=new_id)
-    elements: List[Element] = field(default_factory=list)
+    elements: list[Element] = field(default_factory=list)
     transition_in: Transition = field(default_factory=Transition)
     transition_out: Transition = field(default_factory=Transition)
     auto_out: float = 0.0     # secondes à l'antenne avant sortie auto (0 = manuel)
     notes: str = ""
 
     @classmethod
-    def from_dict(cls, data: dict) -> "Title":
-        t = cls(
+    def from_dict(cls, data: dict) -> Title:
+        return cls(
             name=data.get("name", "Titre"),
             id=data.get("id") or new_id(),
             elements=[Element.from_dict(e) for e in data.get("elements", [])],
@@ -209,7 +191,6 @@ class Title:
             auto_out=float(data.get("auto_out", 0.0)),
             notes=data.get("notes", ""),
         )
-        return t
 
     def to_dict(self) -> dict:
         return {
@@ -222,28 +203,26 @@ class Title:
             "notes": self.notes,
         }
 
-    def clone(self) -> "Title":
+    def clone(self) -> Title:
         t = Title.from_dict(copy.deepcopy(self.to_dict()))
         t.id = new_id()
         for e in t.elements:
             e.id = new_id()
         return t
 
-    def find(self, element_id: str) -> Optional[Element]:
+    def find(self, element_id: str) -> Element | None:
         for e in self.elements:
             if e.id == element_id:
                 return e
         return None
 
-    def find_by_name(self, name: str) -> Optional[Element]:
+    def find_by_name(self, name: str) -> Element | None:
         low = name.strip().lower()
         for e in self.elements:
             if e.name.strip().lower() == low:
                 return e
         return None
 
-    def text_elements(self) -> List[Element]:
-        return [e for e in self.elements if e.type == "text"]
 
     def is_dynamic(self) -> bool:
         """Vrai si le rendu change dans le temps (vidéo, séquence, horloge)."""
@@ -259,10 +238,10 @@ class Title:
                 return True
         return False
 
-    def timer_elements(self) -> List[Element]:
+    def timer_elements(self) -> list[Element]:
         return [e for e in self.elements if e.type == "timer"]
 
-    def field_elements(self) -> List[Element]:
+    def field_elements(self) -> list[Element]:
         """Éléments remplissables en direct : textes et QR codes."""
         return [e for e in self.elements if e.type in ("text", "qrcode")]
 
@@ -272,13 +251,13 @@ class Folder:
     """Un dossier du chutier."""
     name: str = "Dossier"
     id: str = field(default_factory=new_id)
-    titles: List[Title] = field(default_factory=list)
+    titles: list[Title] = field(default_factory=list)
     # Source de données (import CSV / Excel) pour resynchroniser le dossier :
     # {"path", "sheet", "template", "mapping", "name_column"}
     source: dict = field(default_factory=dict)
 
     @classmethod
-    def from_dict(cls, data: dict) -> "Folder":
+    def from_dict(cls, data: dict) -> Folder:
         return cls(
             name=data.get("name", "Dossier"),
             id=data.get("id") or new_id(),
@@ -300,7 +279,7 @@ class Project:
     width: int = 1920
     height: int = 1080
     fps: float = 25.0
-    folders: List[Folder] = field(default_factory=list)
+    folders: list[Folder] = field(default_factory=list)
     path: str = ""  # chemin du fichier, non sérialisé
 
     # ------------------------------------------------------------------ accès
@@ -318,9 +297,6 @@ class Project:
                 return i
         return -1
 
-    def all_titles(self):
-        for f in self.folders:
-            yield from f.titles
 
     # ------------------------------------------------------- sérialisation
     def to_dict(self, base_dir: str = "") -> dict:
@@ -339,14 +315,12 @@ class Project:
                 for t in f["titles"]:
                     for e in t["elements"]:
                         if e.get("path"):
-                            try:
+                            with contextlib.suppress(ValueError):
                                 e["path_rel"] = os.path.relpath(e["path"], base_dir)
-                            except ValueError:  # autre lecteur sous Windows
-                                pass
         return data
 
     @classmethod
-    def from_dict(cls, data: dict, base_dir: str = "") -> "Project":
+    def from_dict(cls, data: dict, base_dir: str = "") -> Project:
         p = cls(
             name=data.get("name", "Sans titre"),
             width=int(data.get("width", 1920)),
@@ -356,9 +330,9 @@ class Project:
         )
         # Résolution des chemins médias : absolu, sinon relatif au projet
         raw_folders = data.get("folders", [])
-        for f, rf in zip(p.folders, raw_folders):
-            for t, rt in zip(f.titles, rf.get("titles", [])):
-                for e, re_ in zip(t.elements, rt.get("elements", [])):
+        for f, rf in zip(p.folders, raw_folders, strict=True):
+            for t, rt in zip(f.titles, rf.get("titles", []), strict=True):
+                for e, re_ in zip(t.elements, rt.get("elements", []), strict=True):
                     if e.path and not os.path.exists(e.path) and base_dir:
                         rel = re_.get("path_rel")
                         if rel:
@@ -378,8 +352,8 @@ class Project:
         self.path = path
 
     @classmethod
-    def load(cls, path: str) -> "Project":
-        with open(path, "r", encoding="utf-8") as fh:
+    def load(cls, path: str) -> Project:
+        with open(path, encoding="utf-8") as fh:
             data = json.load(fh)
         p = cls.from_dict(data, os.path.dirname(os.path.abspath(path)))
         p.path = path

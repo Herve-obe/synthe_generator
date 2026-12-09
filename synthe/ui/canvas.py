@@ -2,8 +2,6 @@
 déplacement, redimensionnement et zones de sécurité."""
 from __future__ import annotations
 
-from typing import Optional
-
 from PySide6.QtCore import QEvent, QPointF, QRectF, Qt, Signal
 from PySide6.QtGui import QColor, QFont, QPainter, QPen
 from PySide6.QtWidgets import QWidget
@@ -13,7 +11,6 @@ from ..renderer import draw_checker, paint_title
 from .document import Document
 
 HANDLE = 7  # demi-taille des poignées (pixels écran)
-TOOLS = ("select", "text", "rect", "ellipse", "line", "triangle", "timer", "qrcode")
 
 
 class EditorCanvas(QWidget):
@@ -27,7 +24,7 @@ class EditorCanvas(QWidget):
         self.settings = settings
         self.tool = "select"
         self.background = "checker"   # checker | black | grey
-        self.on_air_id: Optional[str] = None
+        self.on_air_id: str | None = None
         self.setMouseTracking(True)
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.setMinimumSize(480, 270)
@@ -161,7 +158,7 @@ class EditorCanvas(QWidget):
                 ("b", QPointF(cx, r.bottom())), ("bl", r.bottomLeft()), ("l", QPointF(r.left(), cy))]
 
     # ------------------------------------------------------------ souris
-    def _hit(self, pt) -> Optional[Element]:
+    def _hit(self, pt) -> Element | None:
         title = self.doc.current_title()
         if not title:
             return None
@@ -228,7 +225,7 @@ class EditorCanvas(QWidget):
             sel = self.doc.selected()
             cursor = Qt.CursorShape.ArrowCursor if self.tool == "select" else Qt.CursorShape.CrossCursor
             if sel is not None and not sel.locked and self.tool == "select":
-                for name, c in self._handles(sel):
+                for _name, c in self._handles(sel):
                     if abs(c.x() - ev.position().x()) <= HANDLE and abs(c.y() - ev.position().y()) <= HANDLE:
                         cursor = Qt.CursorShape.SizeAllCursor
             self.setCursor(cursor)

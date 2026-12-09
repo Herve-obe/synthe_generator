@@ -19,7 +19,6 @@ from __future__ import annotations
 import json
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from typing import Optional
 from urllib.parse import parse_qs, urlparse
 
 from PySide6.QtCore import QObject, Qt, Signal
@@ -120,7 +119,7 @@ class _QuietServer(ThreadingHTTPServer):
     erreur : on le note dans le journal technique au lieu d'écrire sur la console
     (inexistante dans l'exécutable Windows)."""
 
-    def handle_error(self, request, client_address):
+    def handle_error(self, _request, client_address):
         import sys
         exc = sys.exc_info()[1]
         from .. import journal
@@ -142,8 +141,8 @@ class HttpControl:
         self.status_provider = status_provider
         self.fields_provider = fields_provider or (lambda target: {"title": None, "fields": []})
         self.host, self.port = host, port
-        self._server: Optional[ThreadingHTTPServer] = None
-        self._thread: Optional[threading.Thread] = None
+        self._server: ThreadingHTTPServer | None = None
+        self._thread: threading.Thread | None = None
 
     def start(self):
         bridge, status, fields = self.bridge, self.status_provider, self.fields_provider

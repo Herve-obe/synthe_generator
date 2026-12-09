@@ -3,7 +3,7 @@ import shutil
 import pytest
 
 from synthe.media import ImageSequenceSource, VideoSource, find_sequence, load_image, probe_video
-from synthe.model import Element, Title
+from synthe.model import Title
 from synthe.renderer import render_title
 from synthe.ui.media_import import make_media_element
 

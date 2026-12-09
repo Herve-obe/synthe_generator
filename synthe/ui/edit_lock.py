@@ -21,8 +21,9 @@ LOCKED_TEXT = "Titrage verrouillé (antenne)"
 UNLOCKED_TEXT = "Titrage déverrouillé"
 
 
-def padlock_pixmap(locked: bool, size: int = 32, color: QColor = QColor(255, 255, 255)) -> QPixmap:
-    """Cadenas dessiné au QPainter (aucun fichier image à embarquer)."""
+def padlock_pixmap(locked: bool, size: int = 32) -> QPixmap:
+    """Cadenas blanc dessiné au QPainter (aucun fichier image à embarquer)."""
+    color = QColor(255, 255, 255)
     pm = QPixmap(size, size)
     pm.fill(Qt.GlobalColor.transparent)
     p = QPainter(pm)

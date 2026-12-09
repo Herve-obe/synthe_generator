@@ -61,7 +61,7 @@ def test_full_scenario(win, media_dir):
     assert win.playout.on_air() and win.playout.program_title() is title
     le = [x for x in win.live.findChildren(QLineEdit) if x.text() == "Texte"][0]
     QTest.keyClicks(le, " live")
-    assert title.text_elements()[0].text == "Texte live"
+    assert next(e for e in title.elements if e.type == "text").text == "Texte live"
     QTest.qWait(100)
     assert win.monitor.key.image is not None and win.monitor.fill.image is not None
     win.playout.execute("out")
@@ -114,7 +114,7 @@ def test_v12_interface(win, tmp_path):
     # import d'un tableau à partir du bandeau de démonstration
     csv = tmp_path / "plateau.csv"
     csv.write_text("NOM;FONCTION\nAnne;Régie\nBruno;Son\n", encoding="utf-8")
-    tpl = next(t for t in win.doc.project.all_titles() if t.find_by_name("FONCTION"))
+    tpl = next(t for f in win.doc.project.folders for t in f.titles if t.find_by_name("FONCTION"))
     dlg = DataImportDialog(win, win.doc.project, tpl.id)
     dlg.path.setText(str(csv))
     dlg._load()

@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import time
-from typing import List, Optional, Tuple
 
 from PySide6.QtCore import QObject, Signal
 
@@ -22,12 +21,12 @@ class Document(QObject):
     def __init__(self, project: Project):
         super().__init__()
         self.project = project
-        self.current_title_id: Optional[str] = None
-        self.selected_id: Optional[str] = None
+        self.current_title_id: str | None = None
+        self.selected_id: str | None = None
         self._modified = False
-        self._undo: List[Tuple[str, dict]] = []
-        self._redo: List[Tuple[str, dict]] = []
-        self._last_ck: Tuple[str, float] = ("", 0.0)
+        self._undo: list[tuple[str, dict]] = []
+        self._redo: list[tuple[str, dict]] = []
+        self._last_ck: tuple[str, float] = ("", 0.0)
 
     # ---------------------------------------------------------------- projet
     def set_project(self, project: Project):
@@ -49,12 +48,12 @@ class Document(QObject):
             self.modified_changed.emit(value)
 
     # --------------------------------------------------------------- titre
-    def current_title(self) -> Optional[Title]:
+    def current_title(self) -> Title | None:
         if not self.current_title_id:
             return None
         return self.project.find_title(self.current_title_id)[2]
 
-    def set_current_title(self, title_id: Optional[str]):
+    def set_current_title(self, title_id: str | None):
         if title_id == self.current_title_id:
             return
         self.current_title_id = title_id
@@ -62,17 +61,17 @@ class Document(QObject):
         self.current_title_changed.emit()
         self.selection_changed.emit()
 
-    def selected(self) -> Optional[Element]:
+    def selected(self) -> Element | None:
         t = self.current_title()
         return t.find(self.selected_id) if (t and self.selected_id) else None
 
-    def select(self, element_id: Optional[str]):
+    def select(self, element_id: str | None):
         if element_id != self.selected_id:
             self.selected_id = element_id
             self.selection_changed.emit()
 
     # --------------------------------------------------------- modifications
-    def checkpoint(self, key: str = "", title: Optional[Title] = None):
+    def checkpoint(self, key: str = "", title: Title | None = None):
         """À appeler AVANT une modification d'un titre (alimente l'historique).
 
         Les modifications successives avec la même clé en moins d'une seconde
@@ -91,7 +90,7 @@ class Document(QObject):
             self._undo.pop(0)
         self._redo.clear()
 
-    def notify(self, title: Optional[Title] = None):
+    def notify(self, title: Title | None = None):
         """À appeler APRÈS une modification du contenu d'un titre."""
         title = title or self.current_title()
         if title is not None:
@@ -137,7 +136,7 @@ class Document(QObject):
         self._swap(self._redo, self._undo)
 
     # ------------------------------------------------------- opérations
-    def add_element(self, el: Element, title: Optional[Title] = None):
+    def add_element(self, el: Element, title: Title | None = None):
         title = title or self.current_title()
         if title is None:
             return

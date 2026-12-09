@@ -9,11 +9,12 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.dirname(HERE))
 
-from doclib import build  # noqa: E402
 import concurrence  # noqa: E402
 import manuel  # noqa: E402
 import protocole  # noqa: E402
 import suggestions  # noqa: E402
+from doclib import build  # noqa: E402
+
 from synthe import __version__  # noqa: E402
 
 DOCS = [

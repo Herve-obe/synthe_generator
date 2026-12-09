@@ -2,15 +2,24 @@
 propriétés (droite), visu des sorties KEY/FILL et saisie live (bas)."""
 from __future__ import annotations
 
+import contextlib
 import os
 
 from PySide6.QtCore import QByteArray, QSettings, Qt, QTimer
 from PySide6.QtGui import QAction, QActionGroup, QKeySequence, QShortcut
-from PySide6.QtWidgets import (QDockWidget, QFileDialog, QLabel, QMainWindow, QMessageBox,
-                               QTabWidget, QToolBar, QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (
+    QDockWidget,
+    QFileDialog,
+    QLabel,
+    QMainWindow,
+    QMessageBox,
+    QTabWidget,
+    QToolBar,
+    QVBoxLayout,
+    QWidget,
+)
 
-from .. import APP_NAME, __version__
-from .. import journal
+from .. import APP_NAME, __version__, journal
 from ..autosave import AutoSaver
 from ..control.http_api import CommandBridge, HttpControl, connect_bridge
 from ..control.streamdeck_control import StreamDeckControl
@@ -138,10 +147,8 @@ class MainWindow(QMainWindow):
     def _initial_project(self) -> Project:
         last = self.settings.last_project
         if last and os.path.exists(last):
-            try:
+            with contextlib.suppress(Exception):
                 return Project.load(last)
-            except Exception:
-                pass
         return demo_project()
 
     def _default_dock_sizes(self):
@@ -301,12 +308,10 @@ class MainWindow(QMainWindow):
         for out in self.pvw_outputs:
             if out in self.playout.preview_sinks:
                 self.playout.preview_sinks.remove(out)
-            try:
+            with contextlib.suppress(Exception):
                 out.close()
                 if isinstance(out, QWidget):
                     out.deleteLater()
-            except Exception:  # noqa: BLE001
-                pass
         self.pvw_outputs = []
         for attr in ("ndi", "decklink"):
             out = getattr(self, attr)
@@ -440,10 +445,8 @@ class MainWindow(QMainWindow):
     def _refresh_outputs_status(self):
         self.monitor.show_status(self.playout.status, self._outputs_text())
         if self.streamdeck:
-            try:
+            with contextlib.suppress(Exception):
                 self.streamdeck.refresh_timers(self.playout.timer_status())
-            except Exception:  # noqa: BLE001
-                pass
         p = self.doc.project
         self.status_lbl.setText(
             f"{p.width}x{p.height} @ {p.fps:g} i/s  |  Fill {'shaped' if self.settings.shaped_fill else 'unshaped'}"
@@ -528,11 +531,9 @@ class MainWindow(QMainWindow):
                 self.statusBar().showMessage(f"API : champ texte « {name} » introuvable", 5000)
             return
         if action == "cue":
-            try:
+            with contextlib.suppress(ValueError):
                 self.playout.cue(int(params.get("folder", self.playout.cue_folder)),
                                  int(params.get("title", 0)))
-            except ValueError:
-                pass
             return
         if action == "timer":
             value = params.get("value")

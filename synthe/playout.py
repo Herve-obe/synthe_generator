@@ -13,7 +13,6 @@ from __future__ import annotations
 
 import re
 import time
-from typing import List, Optional
 
 from PySide6.QtCore import QElapsedTimer, QObject, Qt, QTimer, Signal
 from PySide6.QtGui import QPainter
@@ -93,27 +92,27 @@ class Playout(QObject):
     taken = Signal(str)            # id du titre passé à l'antenne (IN) : arme le verrou d'édition
 
     def __init__(self, project: Project, settings: AppSettings,
-                 static_resolver: Optional[StaticMediaResolver] = None):
+                 static_resolver: StaticMediaResolver | None = None):
         super().__init__()
         self.project = project
         self.settings = settings
         self.static = static_resolver or StaticMediaResolver()
-        self.sinks: List[object] = []
-        self.preview_sinks: List[object] = []     # sortie PVW (titre en attente)
-        self.pattern: Optional[str] = None        # mire active (remplace le programme)
+        self.sinks: list[object] = []
+        self.preview_sinks: list[object] = []     # sortie PVW (titre en attente)
+        self.pattern: str | None = None        # mire active (remplace le programme)
         self.timers = BANK
         self.cue_folder = 0
         self.cue_index = 0
-        self.program: Optional[OnAir] = None
-        self.outgoing: List[OnAir] = []
+        self.program: OnAir | None = None
+        self.outgoing: list[OnAir] = []
         self.paused = False
         self._dirty = True
         self._serial = 0
-        self._frameset: Optional[FrameSet] = None
+        self._frameset: FrameSet | None = None
         self._sig = None
         self._pvw_dirty = True
         self._pvw_key = None
-        self._pvw_frameset: Optional[FrameSet] = None
+        self._pvw_frameset: FrameSet | None = None
         self._sink_errors = {}
         self._pending_log = {}    # saisie en direct : une ligne de journal par champ, après 1 s de calme
         self._frames_done = 0
@@ -159,10 +158,10 @@ class Playout(QObject):
             inst.advance(self.paused)
         # sortie automatique
         p = self.program
-        if p and p.phase == "on" and not self.paused and p.title.auto_out > 0:
-            if p.media_frame >= p.title.auto_out * self.fps:
-                journal.event("AUTO", f"sortie automatique de « {p.title.name} »")
-                self.out()
+        if (p and p.phase == "on" and not self.paused and p.title.auto_out > 0
+                and p.media_frame >= p.title.auto_out * self.fps):
+            journal.event("AUTO", f"sortie automatique de « {p.title.name} »")
+            self.out()
         # fin d'un média réglé sur "Sortie automatique du titre" (v1.2.2)
         if p and p.phase == "on" and not self.paused:
             t = p.media_frame / self.fps
@@ -242,7 +241,7 @@ class Playout(QObject):
         return fs
 
     # ----------------------------------------------------------- preview (PVW)
-    def render_preview(self, title: Optional[Title]):
+    def render_preview(self, title: Title | None):
         img = new_canvas(self.project.width, self.project.height)
         if title is not None:
             p = QPainter(img)
@@ -250,7 +249,7 @@ class Playout(QObject):
             p.end()
         return img
 
-    def tick_preview(self) -> Optional[FrameSet]:
+    def tick_preview(self) -> FrameSet | None:
         """Rend le titre en attente (image fixe, minuteurs vivants) pour les sorties PVW."""
         if not self.preview_sinks:
             return None
@@ -266,7 +265,7 @@ class Playout(QObject):
         return self._pvw_frameset
 
     # ----------------------------------------------------------- mires
-    def set_pattern(self, name: Optional[str]):
+    def set_pattern(self, name: str | None):
         name = name if name in PATTERNS else None
         if name == self.pattern:
             return
@@ -303,7 +302,7 @@ class Playout(QObject):
 
     # ----------------------------------------------------------- état
     def set_project(self, project: Project):
-        self.clear(immediate=True)
+        self.clear()
         self.project = project
         self.cue_folder = 0
         self.cue_index = 0
@@ -317,17 +316,17 @@ class Playout(QObject):
         self.cue_folder = max(0, min(self.cue_folder, len(self.project.folders) - 1))
         return self.project.folders[self.cue_folder]
 
-    def cued_title(self) -> Optional[Title]:
+    def cued_title(self) -> Title | None:
         f = self.current_folder()
         if not f or not f.titles:
             return None
         self.cue_index = max(0, min(self.cue_index, len(f.titles) - 1))
         return f.titles[self.cue_index]
 
-    def program_title(self) -> Optional[Title]:
+    def program_title(self) -> Title | None:
         return self.program.title if self.program and self.program.phase != "done" else None
 
-    def program_title_id(self) -> Optional[str]:
+    def program_title_id(self) -> str | None:
         t = self.program_title()
         return t.id if t else None
 
@@ -375,7 +374,7 @@ class Playout(QObject):
             "play": self.play, "pause": self.pause, "next": self.next,
             "return": self.previous, "previous": self.previous,
             "folder_next": self.folder_next, "folder_previous": self.folder_previous,
-            "out": self.out, "clear": lambda: self.clear(True),
+            "out": self.out, "clear": self.clear,
         }.get(action)
         if handler is None:
             return False
@@ -401,7 +400,7 @@ class Playout(QObject):
         if folder is not None:
             self.cue(self.project.folder_index(folder.id), idx)
 
-    def take(self, title: Optional[Title]):
+    def take(self, title: Title | None):
         if title is None:
             return
         if self.program:
@@ -449,7 +448,7 @@ class Playout(QObject):
             self.paused = False
             self._changed()
 
-    def clear(self, immediate: bool = True):
+    def clear(self):
         if self.program is not None or self.outgoing:
             journal.event("CLEAR", "sorties vidées")
         for inst in self.outgoing + ([self.program] if self.program else []):
@@ -465,10 +464,9 @@ class Playout(QObject):
             return
         new = max(0, min(len(f.titles) - 1, self.cue_index + delta))
         self.cue_index = new
-        if self.settings.navigate_takes and self.on_air():
-            if f.titles[new].id != self.program_title_id():
-                self.take(f.titles[new])
-                return
+        if self.settings.navigate_takes and self.on_air() and f.titles[new].id != self.program_title_id():
+            self.take(f.titles[new])
+            return
         self._changed()
 
     def next(self):

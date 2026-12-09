@@ -42,10 +42,11 @@ def test_http_api(qapp):
 
 
 def test_ndi_sender(qapp):
+    from fractions import Fraction
+
     from synthe.frames import FrameSet
     from synthe.outputs.ndi_output import NDI_AVAILABLE, NdiOutput, fps_fraction
     from synthe.renderer import new_canvas
-    from fractions import Fraction
     assert fps_fraction(29.97) == Fraction(30000, 1001)
     assert fps_fraction(25) == Fraction(25, 1)
     if not NDI_AVAILABLE:

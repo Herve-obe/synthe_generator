@@ -129,6 +129,7 @@ def test_playback_bar(qapp, media_dir, tmp_path, monkeypatch):
     """Barre de lecture des propriétés : défilement, marquage IN / OUT, fin de lecture."""
     from PySide6.QtTest import QTest
     from PySide6.QtWidgets import QComboBox, QPushButton, QSlider
+
     from synthe.settings import AppSettings
     from synthe.ui.main_window import MainWindow
     from synthe.ui.media_import import make_media_element
