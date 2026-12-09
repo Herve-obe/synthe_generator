@@ -4,9 +4,10 @@ from __future__ import annotations
 
 import contextlib
 import os
+from functools import partial
 
 from PySide6.QtCore import QByteArray, QSettings, Qt, QTimer
-from PySide6.QtGui import QAction, QActionGroup, QKeySequence, QShortcut
+from PySide6.QtGui import QAction, QActionGroup, QGuiApplication, QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QDockWidget,
     QFileDialog,
@@ -28,6 +29,7 @@ from ..model import Project, demo_project
 from ..outputs.decklink_output import DeckLinkOutput
 from ..outputs.ndi_output import NdiOutput
 from ..outputs.screen_output import ScreenOutput
+from ..outputs.supervisor import OutputSupervisor, Slot
 from ..patterns import PATTERNS
 from ..playout import Playout
 from ..settings import AppSettings
@@ -58,10 +60,8 @@ class MainWindow(QMainWindow):
         connect_bridge(self.bridge, self.on_remote_command)
         self.http = None
         self.streamdeck = None
-        self.ndi = None
-        self.decklink = None
-        self.pvw_outputs = []
-        self.screens = {}
+        self.outputs = OutputSupervisor(self.playout)
+        QGuiApplication.instance().screenAdded.connect(lambda _s: self.outputs.retry_now())
         self.autosaver = autosaver
         self.control_status = {"http": "désactivée", "streamdeck": "désactivé"}
 
@@ -311,84 +311,39 @@ class MainWindow(QMainWindow):
             sc.activated.connect(lambda a=action: self.playout.execute(a))
 
     # ================================================================ sorties
-    def _close_outputs(self):
-        for out in self.pvw_outputs:
-            if out in self.playout.preview_sinks:
-                self.playout.preview_sinks.remove(out)
-            with contextlib.suppress(Exception):
-                out.close()
-                if isinstance(out, QWidget):
-                    out.deleteLater()
-        self.pvw_outputs = []
-        for attr in ("ndi", "decklink"):
-            out = getattr(self, attr)
-            if out in self.playout.sinks:
-                self.playout.sinks.remove(out)
-            if out:
-                out.close()
-                setattr(self, attr, None)
-        for w in self.screens.values():
-            if w in self.playout.sinks:
-                self.playout.sinks.remove(w)
-            w.close()
-            w.deleteLater()
-        self.screens = {}
-
-    def apply_outputs(self):
-        self._close_outputs()
+    def _output_slots(self) -> tuple[list[Slot], list[str]]:
+        """Sorties demandées par les réglages, et avertissements de configuration."""
         s, p = self.settings, self.doc.project
-        errors = []
+        fmt = (p.width, p.height, p.fps)
+        slots, warnings = [], []
         own_screen = self.screen().name() if self.screen() else ""
-        for kind, name in (("fill", s.screen_fill), ("key", s.screen_key)):
+        for kind, name in (("fill", s.screen_fill), ("key", s.screen_key), ("pvw", s.pvw_screen)):
             if name:
                 if name == own_screen:
-                    errors.append(f"Attention : la sortie {kind.upper()} recouvre l'écran de l'interface")
-                try:
-                    w = ScreenOutput(kind, name)
-                    self.screens[kind] = w
-                    self.playout.sinks.append(w)
-                except Exception as exc:
-                    errors.append(f"Écran {kind.upper()} : {exc}")
+                    warnings.append(f"Attention : la sortie {kind.upper()} recouvre l'écran de l'interface : "
+                                    "choisir un autre écran dans Sorties > Paramètres")
+                slots.append(Slot(f"Écran {kind.upper()}", partial(ScreenOutput, kind, name), kind == "pvw"))
         if s.ndi_enabled:
-            try:
-                self.ndi = NdiOutput(s.ndi_name, s.ndi_mode, p.width, p.height, p.fps)
-                self.playout.sinks.append(self.ndi)
-            except Exception as exc:
-                errors.append(f"NDI : {exc}")
-        if s.decklink_enabled:
-            try:
-                self.decklink = DeckLinkOutput(s.decklink_mode, s.decklink_fill, s.decklink_key,
-                                               s.decklink_video_mode, p.width, p.height, p.fps)
-                self.playout.sinks.append(self.decklink)
-            except Exception as exc:
-                errors.append(f"SDI DeckLink : {exc}")
-        # ---- preview (PVW) : titre en attente
-        if s.pvw_screen:
-            try:
-                w = ScreenOutput("pvw", s.pvw_screen)
-                self.pvw_outputs.append(w)
-            except Exception as exc:
-                errors.append(f"Écran PVW : {exc}")
+            slots.append(Slot("NDI", partial(NdiOutput, s.ndi_name, s.ndi_mode, *fmt)))
         if s.pvw_ndi:
-            try:
-                self.pvw_outputs.append(NdiOutput(s.ndi_name, "pvw", p.width, p.height, p.fps))
-            except Exception as exc:
-                errors.append(f"NDI PVW : {exc}")
+            slots.append(Slot("NDI PVW", partial(NdiOutput, s.ndi_name, "pvw", *fmt), True))
+        if s.decklink_enabled:
+            slots.append(Slot("SDI", partial(DeckLinkOutput, s.decklink_mode, s.decklink_fill, s.decklink_key,
+                                             s.decklink_video_mode, *fmt)))
         if s.pvw_decklink:
-            used = {s.decklink_fill, s.decklink_key} if s.decklink_enabled else set()
-            if s.pvw_decklink in used:
-                errors.append("SDI PVW : sortie déjà utilisée par le programme")
+            if s.decklink_enabled and s.pvw_decklink in (s.decklink_fill, s.decklink_key):
+                warnings.append("SDI PVW : sortie déjà utilisée par le programme : en choisir une autre dans "
+                                "Sorties > Paramètres > Preview (PVW)")
             else:
-                try:
-                    self.pvw_outputs.append(DeckLinkOutput("fill", s.pvw_decklink, "",
-                                                           s.decklink_video_mode, p.width,
-                                                           p.height, p.fps))
-                except Exception as exc:
-                    errors.append(f"SDI PVW : {exc}")
-        self.playout.preview_sinks.extend(self.pvw_outputs)
-        self.playout.mark_dirty()
-        for e in errors:
-            journal.event("ERREUR", e)
+                slots.append(Slot("SDI PVW", partial(DeckLinkOutput, "fill", s.pvw_decklink, "",
+                                                     s.decklink_video_mode, *fmt), True))
+        return slots, warnings
+
+    def apply_outputs(self):
+        slots, warnings = self._output_slots()
+        for w in warnings:
+            journal.event("ERREUR", w)
+        errors = warnings + self.outputs.configure(slots)
         if errors:
             self.statusBar().showMessage(" | ".join(errors), 15000)
         self._refresh_outputs_status()
@@ -423,34 +378,9 @@ class MainWindow(QMainWindow):
                 self.status_lbl.setToolTip(f"Stream Deck : {exc}")
         self._refresh_outputs_status()
 
-    def _outputs_text(self) -> str:
-        parts = []
-        for kind in ("fill", "key"):
-            w = self.screens.get(kind)
-            parts.append(f"Écran {kind.upper()} : {w.screen_name if w else 'off'}")
-        if self.ndi:
-            parts.append(f"NDI : {', '.join(self.ndi.stream_names())} "
-                         f"({self.ndi.connections()} connexion(s))")
-        else:
-            parts.append("NDI : off")
-        if self.decklink:
-            parts.append(self.decklink.outputs_text())
-        elif self.settings.decklink_enabled:
-            parts.append("SDI : en défaut (voir Sorties > Relancer les sorties)")
-        if self.pvw_outputs:
-            names = []
-            for o in self.pvw_outputs:
-                if isinstance(o, ScreenOutput):
-                    names.append(f"écran {o.screen_name}")
-                elif isinstance(o, NdiOutput):
-                    names.append(f"NDI {o.name} PVW")
-                else:
-                    names.append(f"SDI {o.fill_info.name}")
-            parts.append("PVW : " + ", ".join(names))
-        return " | ".join(parts)
-
     def _refresh_outputs_status(self):
-        self.monitor.show_status(self.playout.status, self._outputs_text())
+        self.outputs.check()
+        self.monitor.show_status(self.playout.status, self.outputs.status())
         if self.streamdeck:
             with contextlib.suppress(Exception):
                 self.streamdeck.refresh_timers(self.playout.timer_status())
@@ -712,7 +642,7 @@ class MainWindow(QMainWindow):
         self.playout.stop()
         self.playout.clear()
         self.playout.flush_journal(force=True)
-        self._close_outputs()
+        self.outputs.close()
         if self.http:
             self.http.close()
         if self.streamdeck:

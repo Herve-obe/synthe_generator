@@ -20,6 +20,15 @@ pilotage **Stream Deck**. Python + Qt (PySide6), multiplateforme (Windows, macOS
 | Fenêtre de création principale | Canevas WYSIWYG (même moteur que l'antenne), poignées, aimantation au centre, zones de sécurité 93 % / 90 %, annuler / rétablir |
 | Fenêtre de visu des sorties key et fill | Moniteurs **FILL**, **KEY** et **PROGRAMME** (sur damier), état d'antenne, état des sorties, boutons de transport. Détachable en fenêtre flottante |
 
+## Nouveautés 1.2.4 : stabilité
+
+| Fonction | Résumé |
+|---|---|
+| Relance automatique des sorties | Chaque sortie (écrans, NDI, SDI) est surveillée chaque seconde. Une sortie en panne est fermée et relancée seule après 2, 4, 8 puis toutes les 10 s, sans toucher aux autres. La visu affiche **EN DÉFAUT**, la cause et le délai avant le nouvel essai ; le journal note une ligne par cause et le rétablissement |
+| Écran débranché | La fenêtre de sortie se masque au débranchement et revient seule au rebranchement ; un écran absent au lancement est attendu au lieu de bloquer les autres sorties |
+| Messages d'erreur | Chaque message dit quoi faire : sorties écran, NDI, DeckLink, Stream Deck, médias, import de tableaux |
+| Endurance automatisée | Test de 4 000 images avec changements de titre et panne répétée d'une sortie : la sortie saine reçoit toutes les images, la mémoire reste stable |
+
 ## Nouveautés 1.2.3 : performance
 
 | Fonction | Résumé |

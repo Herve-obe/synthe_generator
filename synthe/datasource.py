@@ -186,9 +186,11 @@ def resync(folder: Folder) -> tuple[int, int]:
     reste à sa place)."""
     src = folder.source
     if not src or not src.get("path"):
-        raise ValueError("ce dossier n'a pas de source de données")
+        raise ValueError("ce dossier n'a pas de source de données : importer le tableau avec le menu du dossier, "
+                         "Importer un tableau (CSV / Excel), case « Mémoriser la source » cochée")
     if not os.path.exists(src["path"]):
-        raise FileNotFoundError(f"fichier introuvable : {src['path']}")
+        raise FileNotFoundError(f"fichier introuvable : {src['path']} : le remettre à cet emplacement "
+                                "ou réimporter le tableau")
     template = Title.from_dict(src["template"])
     headers, rows = read_table(src["path"], src.get("sheet") or None)
     titles = build_titles(template, headers, rows, src.get("mapping", {}),

@@ -117,7 +117,7 @@ class ComDeckLinkApi:
 
     def __init__(self):
         if sys.platform != "win32":
-            raise RuntimeError("cartes DeckLink gérées sous Windows uniquement")
+            raise RuntimeError("cartes DeckLink gérées sous Windows uniquement : utiliser NDI ou les sorties écran")
         import comtypes  # noqa: F401
         import comtypes.client
         self._comtypes = comtypes
@@ -181,7 +181,8 @@ class ComDeckLinkApi:
             except Exception as exc:  # noqa: BLE001
                 errors.append(f"{cand} : {exc}")
         detail = f" ({'; '.join(errors)})" if errors else ""
-        raise RuntimeError("pilote Blackmagic Desktop Video non détecté" + detail)
+        raise RuntimeError(f"pilote Blackmagic Desktop Video non détecté{detail} : l'installer (site Blackmagic "
+                           "Design) puis redémarrer le PC")
 
     def const(self, name: str, fallback: int) -> int:
         return int(getattr(self.mod, name, fallback))
@@ -241,7 +242,7 @@ class ComDeckLinkApi:
         for i, dl in enumerate(self._iterate()):
             if i == index:
                 return ComDevice(self, dl)
-        raise RuntimeError(f"sortie DeckLink n° {index + 1} introuvable")
+        raise RuntimeError(f"sortie DeckLink n° {index + 1} introuvable : vérifier la carte dans Desktop Video Setup")
 
 
 class ComDevice:
@@ -467,18 +468,20 @@ class DeckLinkOutput:
         self.width, self.height, self.fps = width, height, fps
         vm = auto_mode(width, height, fps) if video_mode in ("", "auto") else video_mode
         if vm is None or vm not in compatible_modes(width, height, fps):
+            fmt = f"({width}x{height} à {fps:g} i/s)"
             raise RuntimeError(
-                f"aucun mode SDI DeckLink ne correspond au format du projet "
-                f"({width}x{height} à {fps:g} i/s)" if vm is None else
-                f"le mode {MODE_LABELS.get(vm, vm)} ne correspond pas au format du projet "
-                f"({width}x{height} à {fps:g} i/s)")
+                f"aucun mode SDI DeckLink ne correspond au format du projet {fmt} : choisir un format SDI "
+                "dans Sorties > Paramètres > Format et sorties, ou utiliser NDI" if vm is None else
+                f"le mode {MODE_LABELS.get(vm, vm)} ne correspond pas au format du projet {fmt} : choisir "
+                "« Automatique » dans Sorties > Paramètres > Sortie SDI DeckLink")
         self.video_mode = vm
         self.duration, self.scale = time_base(fps)
         devices = self.api.devices()
         self.fill_info = self._find(devices, fill_device, "FILL")
         self.key_info = self._find(devices, key_device, "KEY") if mode == "two" else None
         if self.key_info is not None and self.key_info.index == self.fill_info.index:
-            raise RuntimeError("les sorties FILL et KEY doivent être deux sorties DeckLink différentes")
+            raise RuntimeError("les sorties FILL et KEY doivent être deux sorties DeckLink différentes : en choisir "
+                               "deux dans Sorties > Paramètres > Sortie SDI DeckLink")
         if mode == "keyer" and not self.fill_info.external_keying:
             raise RuntimeError(
                 f"« {self.fill_info.name} » ne propose pas le keyer externe : choisir le mode "
@@ -503,16 +506,15 @@ class DeckLinkOutput:
     @staticmethod
     def _find(devices: list[DeviceInfo], name: str, role: str) -> DeviceInfo:
         if not devices:
-            raise RuntimeError("aucune carte DeckLink détectée")
+            raise RuntimeError("aucune carte DeckLink détectée : vérifier la carte et son pilote dans "
+                               "Desktop Video Setup")
         for d in devices:
             if d.name == name:
                 return d
         if not name:
             return devices[0] if role == "FILL" else devices[min(1, len(devices) - 1)]
-        raise RuntimeError(f"sortie {role} « {name} » introuvable")
-
-    def __repr__(self):
-        return f"DeckLink({self.fill_info.name}, {self.mode}, {self.video_mode.strip()})"
+        raise RuntimeError(f"sortie {role} « {name} » introuvable : la choisir de nouveau dans "
+                           "Sorties > Paramètres > Sortie SDI DeckLink")
 
     # ---------------------------------------------------------------- images
     def _images(self, fs) -> dict[str, object]:
@@ -555,7 +557,7 @@ class DeckLinkOutput:
         try:
             self.api.thread_init()
         except Exception as exc:  # noqa: BLE001
-            self.error = f"initialisation COM impossible : {exc}"
+            self.error = f"initialisation COM impossible ({exc}) : redémarrer SynthéGen"
             self._ready.set()
             return
         try:
@@ -566,7 +568,8 @@ class DeckLinkOutput:
                 for _, dev in self._devs:
                     dev.start(0, self.scale)
             except Exception as exc:  # noqa: BLE001
-                self.error = f"ouverture de la sortie DeckLink impossible : {exc}"
+                self.error = (f"ouverture de la sortie DeckLink impossible ({exc}) : fermer Media Express "
+                              "et les autres logiciels Blackmagic")
                 self._ready.set()
                 return
             self._ready.set()
@@ -580,7 +583,7 @@ class DeckLinkOutput:
                         last_ref = now
                         self.reference = self._devs[0][1].reference_locked()
                 except Exception as exc:  # noqa: BLE001
-                    self.error = str(exc)
+                    self.error = f"sortie SDI interrompue ({exc})"
                 time.sleep(period / 4)
         finally:
             for _, dev in self._devs:
@@ -625,7 +628,10 @@ class DeckLinkOutput:
     def push(self, frameset):
         self._latest = frameset
 
-    def outputs_text(self) -> str:
+    def fault(self) -> str:
+        return self.error or ("" if self._thread.is_alive() else "fil de la sortie SDI arrêté")
+
+    def describe(self) -> str:
         vm = MODE_LABELS.get(self.video_mode, self.video_mode)
         if self.mode == "keyer":
             where = f"{self.fill_info.name} (keyer externe)"
@@ -635,8 +641,7 @@ class DeckLinkOutput:
             where = f"FILL {self.fill_info.name}, KEY {self.key_info.name}"
         ref = {None: "", True: ", réf. verrouillée", False: ", réf. NON verrouillée"}[self.reference]
         late = f", {self.late} image(s) manquée(s)" if self.late else ""
-        err = f", erreur : {self.error}" if self.error else ""
-        return f"SDI : {where} {vm}{ref}{late}{err}"
+        return f"{where} {vm}{ref}{late}"
 
     def close(self):
         self._running = False

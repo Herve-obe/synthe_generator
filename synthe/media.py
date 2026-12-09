@@ -47,7 +47,7 @@ def load_image(path: str) -> QImage:
     except Exception as exc:
         img = QImage(path)
         if img.isNull():
-            raise OSError(f"Image illisible : {path}") from exc
+            raise OSError(f"Image illisible : {path} : la réexporter en PNG ou en TGA") from exc
         return img.convertToFormat(QImage.Format.Format_ARGB32_Premultiplied)
 
 

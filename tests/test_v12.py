@@ -244,11 +244,11 @@ def test_journal(qapp, tmp_path):
         assert "PLAY" in text and "« T1 »" in text and "OUT" in text
         assert "'Trois'" in text and "'Deux'" not in text
         assert "Grille" in text and "Minuteur A : start" in text
-        po.sinks.append(_Broken())
+        broken = _Broken()
+        po.sinks.append(broken)
         po.tick_render()
-        po.tick_render()                           # une seule ligne d'erreur par panne
-        text = Path(journal.journal_path()).read_text(encoding="utf-8")
-        assert text.count("panne simulée") == 1
+        po.tick_render()            # la panne est relevée pour le superviseur (journal : test_v124)
+        assert po.sink_errors == {broken: "panne simulée"}
     finally:
         journal.set_logs_dir(None)
 

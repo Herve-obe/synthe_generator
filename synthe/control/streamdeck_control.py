@@ -44,7 +44,7 @@ STATE_COLORS = {"normal": (20, 120, 70), "warn": (200, 120, 0), "end": (190, 20,
 class StreamDeckControl:
     def __init__(self, bridge, key_map: dict[str, str], brightness: int = 60):
         if streamdeck_error():
-            raise RuntimeError(f"Bibliothèque Stream Deck indisponible : {streamdeck_error()}")
+            raise RuntimeError(f"Bibliothèque Stream Deck indisponible ({streamdeck_error()}) : réinstaller SynthéGen")
         self.bridge = bridge
         self.key_map = {int(k): v for k, v in key_map.items() if v and v != "none"}
         self.brightness = brightness
@@ -66,7 +66,8 @@ class StreamDeckControl:
             self.deck = deck
             self.refresh()
             return f"{deck.deck_type()} ({deck.key_count()} touches)"
-        raise RuntimeError("Aucun Stream Deck détecté (logiciel Elgato fermé ?)")
+        raise RuntimeError("Aucun Stream Deck détecté : le brancher, fermer le logiciel Elgato Stream Deck, puis "
+                           "Sorties > Relancer le contrôle")
 
     def _on_key(self, deck, key: int, pressed: bool):
         if pressed and key in self.key_map:

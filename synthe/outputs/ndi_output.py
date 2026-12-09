@@ -38,7 +38,7 @@ def fps_fraction(fps: float) -> Fraction:
 class NdiOutput:
     def __init__(self, name: str, mode: str, width: int, height: int, fps: float):
         if ndi_error():
-            raise RuntimeError(f"NDI indisponible : {ndi_error()}")
+            raise RuntimeError(f"NDI indisponible ({ndi_error()}) : réinstaller SynthéGen")
         self.name = name
         self.mode = mode
         self.width, self.height, self.fps = width, height, fps
@@ -53,9 +53,6 @@ class NdiOutput:
         self._ready.wait(5)
         if self.error:
             raise RuntimeError(self.error)
-
-    def __repr__(self):
-        return f"NDI({self.name}, {self.mode})"
 
     def _make_sender(self, ndi_name: str):
         from cyndilib.sender import Sender
@@ -80,7 +77,8 @@ class NdiOutput:
             if self.mode == "pvw":   # preview : image opaque composée sur noir
                 self._senders.append(("pvw", self._make_sender(f"{self.name} PVW")))
         except Exception as exc:
-            self.error = f"Création des flux NDI impossible : {exc}"
+            self.error = (f"création des flux NDI impossible ({exc}) : nouvel essai automatique ; "
+                          "si l'erreur persiste, redémarrer SynthéGen")
             self._ready.set()
             return
         self._ready.set()
@@ -103,7 +101,7 @@ class NdiOutput:
                 try:
                     sender.write_video(data.ravel())
                 except Exception as exc:
-                    self.error = str(exc)
+                    self.error = f"envoi NDI interrompu ({exc})"
         for _, s in self._senders:
             with contextlib.suppress(Exception):
                 s.close()
@@ -113,6 +111,12 @@ class NdiOutput:
         # même quand le contenu ne change pas.
         self._latest = frameset
         self._event.set()
+
+    def fault(self) -> str:
+        return self.error or ("" if self._thread.is_alive() else "fil d'envoi NDI arrêté")
+
+    def describe(self) -> str:
+        return f"{', '.join(self.stream_names())} ({self.connections()} connexion(s))"
 
     def connections(self) -> int:
         total = 0

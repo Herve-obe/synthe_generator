@@ -56,6 +56,9 @@ def story(version):
         "<b>Nouveautés 1.2.3</b> : préparation des sorties KEY / FILL de 3 à 6 fois plus rapide (répartie sur "
         "plusieurs cœurs en 4K), indicateur de charge dans la barre d'état, démarrage plus léger (NDI et Stream Deck "
         "chargés seulement à l'usage). Voir 11.9, Travailler en 4K.",
+        "<b>Nouveautés 1.2.4</b> : relance automatique d'une sortie en panne (écran débranché, flux NDI ou carte "
+        "DeckLink en erreur) sans toucher aux autres sorties, messages d'erreur qui disent quoi faire, test "
+        "d'endurance automatisé. Voir 11.10.",
     ]))
 
     # ------------------------------------------------------------------ 2
@@ -446,7 +449,8 @@ def story(version):
         "Pavé d'état : <b>À L'ANTENNE</b> (rouge), <b>EN PAUSE</b> (orange), <b>HORS ANTENNE</b> (gris).",
         "<b>FILL</b> : signal couleur sur noir. <b>KEY</b> : transparence en niveaux de gris. <b>PROGRAMME</b> : rendu final sur damier.",
         "Ligne <b>Sorties</b> : écrans actifs, flux NDI avec le nombre de récepteurs connectés, sortie SDI avec "
-        "son mode vidéo, l'état de la référence et le nombre d'images manquées.",
+        "son mode vidéo, l'état de la référence et le nombre d'images manquées. Une sortie en panne affiche "
+        "<b>EN DÉFAUT</b>, la cause, ce qu'il faut faire et le délai avant le nouvel essai (voir 11.10).",
     ]))
     s += H2("11.2 Paramètres des sorties")
     s.append(fig("12_param_sorties.png", "Sorties > Paramètres : format, type de FILL, écrans, NDI", width=0.62))
@@ -596,6 +600,23 @@ def story(version):
         "carte la gère.",
         "En NDI 4K, compter environ 250 Mbit/s par flux en 2160p60 (SpeedHQ) : réseau gigabit dédié conseillé.",
     ]))
+    s += H2("11.10 Sortie en panne : relance automatique")
+    s.append(P("Chaque sortie (écran FILL, KEY ou PVW, NDI, SDI) est surveillée chaque seconde. Une sortie en panne "
+               "est fermée et relancée seule, sans toucher aux autres : l'antenne continue sur les sorties saines. Les "
+               "nouveaux essais ont lieu après 2 s, 4 s, 8 s, puis toutes les 10 s tant que la cause persiste ; "
+               "<i>Sorties &gt; Relancer les sorties</i> force un essai immédiat."))
+    s.append(table([
+        ["Situation", "Ce qui se passe", "Ce qu'il faut faire"],
+        ["Écran de sortie débranché", "La fenêtre de sortie se masque, la visu affiche « EN DÉFAUT, écran débranché »",
+         "Le rebrancher : la sortie revient dès que Windows le détecte."],
+        ["Écran absent au lancement", "La barre d'état indique l'écran manquant ; nouvel essai automatique",
+         "Le brancher, ou choisir un autre écran dans Sorties &gt; Paramètres."],
+        ["Flux NDI en erreur", "Les flux sont recréés à chaque essai", "Si l'erreur persiste, redémarrer SynthéGen."],
+        ["Carte DeckLink occupée ou en erreur", "La sortie SDI est rouverte à chaque essai",
+         "Fermer Media Express et les autres logiciels Blackmagic ; vérifier la carte dans Desktop Video Setup."],
+    ], [4.2, 6.4, 6.4]))
+    s.append(P("Le journal d'exploitation note une ligne <b>ERREUR</b> par cause (« en panne : ... ; relance "
+               "automatique ») et une ligne <b>SORTIE</b> au rétablissement, jamais une ligne par image ni par essai."))
 
     s += H1("12. Pilotage par Stream Deck")
     s.append(fig("16_streamdeck.png", "affectation par défaut sur un Stream Deck 15 touches (PLAY rouge : titre à l'antenne)", width=0.55))
@@ -699,7 +720,7 @@ def story(version):
         ["MINUTEUR, MIRE", "Commandes de minuteur, mires activées ou arrêtées"],
         ["VERROU", "Verrouillage ou déverrouillage du titrage par l'opérateur, relâchement en fin d'antenne"],
         ["IMPORT", "Import et resynchronisation de tableaux"],
-        ["ERREUR, SORTIE", "Panne d'une sortie (une ligne par panne, pas une par image) et rétablissement"],
+        ["ERREUR, SORTIE", "Panne d'une sortie et relance automatique (une ligne par cause, pas une par essai), rétablissement"],
         ["SESSION", "Démarrage, fermeture normale, reprise après incident"],
     ], [5.0, 12.0]))
     s.append(P("Le même dossier contient <b>synthegen.log</b> (journal technique, 3 fichiers de 1 Mo en rotation) et "
@@ -742,6 +763,9 @@ def story(version):
         ["Vidéo MOV sans transparence", "Codec sans alpha (H.264, ProRes 422)", "Réexporter en ProRes 4444 ou Animation avec alpha. Vérifier « yuva » ou « argb » dans Infos."],
         ["Saccades à l'antenne", "Machine chargée, cadence élevée, médias lourds", "Fermer les autres logiciels, réduire le nombre de flux NDI, vérifier avec le protocole de test."],
         ["Police différente à l'antenne", "Police absente de la machine", "Installer la police, rouvrir le projet."],
+        ["Visu : « EN DÉFAUT » sur une sortie", "Écran débranché, carte ou flux en erreur",
+         "Lire la cause et l'action affichées ; la sortie se relance seule (11.10). Sorties &gt; Relancer les sorties "
+         "force un essai immédiat."],
         ["Écran de sortie recouvre l'interface", "Sortie affectée à l'écran principal", "Choisir un autre écran dans les paramètres (un avertissement s'affiche)."],
         ["Port 8765 indisponible", "Autre logiciel sur ce port", "Changer le port dans Paramètres > Contrôle."],
         ["« Aucune carte DeckLink disponible »", "Pilote Desktop Video absent, carte non reconnue",

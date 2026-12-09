@@ -26,27 +26,39 @@ def find_screen(name: str):
 
 class ScreenOutput(QWidget):
     def __init__(self, kind: str, screen_name: str):
+        assert kind in ("fill", "key", "pvw")
+        screen = find_screen(screen_name)   # avant de créer la fenêtre : rien à libérer en cas d'échec
+        if screen is None:
+            raise RuntimeError(f"écran « {screen_name} » non branché : le brancher (reprise automatique) "
+                               "ou choisir un autre écran dans Sorties > Paramètres")
         super().__init__(None, Qt.WindowType.FramelessWindowHint | Qt.WindowType.Tool
                          | Qt.WindowType.WindowStaysOnTopHint)
-        assert kind in ("fill", "key", "pvw")
         self.kind = kind
         self.screen_name = screen_name
         self.setWindowTitle(f"Sortie {kind.upper()}")
         self.setCursor(Qt.CursorShape.BlankCursor)
         self.setAttribute(Qt.WidgetAttribute.WA_OpaquePaintEvent, True)
+        self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose, True)
         self._image = None
         self._serial = -1
-        screen = find_screen(screen_name)
-        if screen is None:
-            raise RuntimeError(f"Écran introuvable : {screen_name}")
+        self._fault = ""
+        QGuiApplication.instance().screenRemoved.connect(self._screen_removed)
         self.setGeometry(screen.geometry())
         self.show()
         if self.windowHandle():
             self.windowHandle().setScreen(screen)
         self.setGeometry(screen.geometry())
 
-    def __repr__(self):
-        return f"Écran {self.kind.upper()} ({self.screen_name})"
+    def _screen_removed(self, screen):
+        if screen.name() == self.screen_name:
+            self.hide()   # sinon Qt replace la fenêtre sur l'écran principal, par-dessus l'interface
+            self._fault = "écran débranché : le rebrancher (reprise automatique)"
+
+    def fault(self) -> str:
+        return self._fault
+
+    def describe(self) -> str:
+        return self.screen_name
 
     def push(self, frameset):
         if frameset.serial == self._serial:

@@ -9,7 +9,8 @@ from ..media import find_sequence, load_image, probe_video, video_first_frame
 from ..model import Element
 
 FILTERS = {
-    "image": "Images avec alpha (*.png *.tga *.tif *.tiff *.webp);;Toutes images (*.png *.tga *.jpg *.jpeg *.bmp *.tif *.tiff *.webp)",
+    "image": "Images avec alpha (*.png *.tga *.tif *.tiff *.webp);;"
+             "Toutes images (*.png *.tga *.jpg *.jpeg *.bmp *.tif *.tiff *.webp)",
     "sequence": "Image de la séquence (*.tga *.png *.tif *.tiff)",
     "video": "Vidéos (*.mov *.mp4 *.mkv *.avi *.webm *.mxf *.m4v)",
 }
@@ -42,7 +43,8 @@ def make_media_element(path: str, media_type: str, frame_w: int, frame_h: int) -
         info = probe_video(path)
         w, h = info["width"], info["height"]
         if video_first_frame(path) is None:
-            raise OSError("Impossible de décoder la vidéo")
+            raise OSError("Impossible de décoder la vidéo : fichier endommagé ou codec non pris en charge ; "
+                          "la réexporter en ProRes 4444 ou en QuickTime Animation")
     s = min(1.0, frame_w / max(1, w), frame_h / max(1, h))
     w, h = w * s, h * s
     el = Element(type=media_type, name=name, path=path, x=round((frame_w - w) / 2),

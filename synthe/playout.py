@@ -113,7 +113,7 @@ class Playout(QObject):
         self._pvw_dirty = True
         self._pvw_key = None
         self._pvw_frameset: FrameSet | None = None
-        self._sink_errors = {}
+        self.sink_errors: dict[object, str] = {}   # sortie -> première erreur d'envoi (lue par le superviseur)
         self._pending_log = {}    # saisie en direct : une ligne de journal par champ, après 1 s de calme
         self._frames_done = 0
         self._load_peak = 0.0     # depuis la dernière lecture (take_load) : pic de charge
@@ -227,13 +227,8 @@ class Playout(QObject):
         for sink in list(sinks):
             try:
                 sink.push(fs)
-                if self._sink_errors.pop(id(sink), None):
-                    journal.event("SORTIE", f"{sink!r} rétablie")
             except Exception as exc:  # une sortie en défaut ne bloque pas les autres
-                if id(sink) not in self._sink_errors:  # une seule ligne par panne
-                    self._sink_errors[id(sink)] = str(exc)
-                    journal.event("ERREUR", f"sortie {sink!r} : {exc}")
-                    journal.log.warning("sortie %r : %s", sink, exc)
+                self.sink_errors.setdefault(sink, str(exc))
 
     def tick_render(self) -> FrameSet:
         """Rend l'image programme si nécessaire et la pousse vers les sorties."""

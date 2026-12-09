@@ -70,7 +70,7 @@ def test_keyer_output(qapp, hd_api):
         # shaped : rouge prémultiplié par l'alpha (BGRA : R en position 2)
         assert abs(int(frame[0, 0, 2]) - 128) <= 1 and frame[0, 0, 0] == 0
         assert out.sent >= 4
-        assert "keyer externe" in out.outputs_text()
+        assert "keyer externe" in out.describe()
     finally:
         out.close()
     assert dev.closed

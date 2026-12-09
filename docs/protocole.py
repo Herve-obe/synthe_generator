@@ -264,7 +264,7 @@ def story(version):
         (8, "Ligne verticale de 1 px : contrôler l'alignement KEY / FILL.", "Ligne parfaitement découpée, sans décalage d'un pixel."),
         (9, "Élément en mouvement (glissé, vidéo) : observer les bords au keyer.", "Pas de « fantôme » ni bord découpé en retard : KEY et FILL synchrones."),
         (10, "Logo avec ombre douce (PNG).", "Ombre en semi-transparence correcte au mélangeur."),
-        (11, "Débrancher puis rebrancher un écran de sortie, puis Sorties > Relancer les sorties.", "Sorties rétablies sans redémarrer SynthéGen."),
+        (11, "Débrancher puis rebrancher un écran de sortie.", "Sortie rétablie seule quelques secondes après le rebranchement, sans action (voir 18.1)."),
         (12, "Contrôler qu'aucune notification Windows ni fenêtre ne passe sur les écrans de sortie.", "Écrans de sortie toujours propres."),
     ]))
     s.append(box("Si le test I9 échoue (décalage KEY / FILL)",
@@ -293,7 +293,7 @@ def story(version):
         "keyer externe si la carte le permet. Projet en 1920 x 1080 à 25 i/s. Câbler FILL et KEY vers le mélangeur, "
         "brancher la référence de la régie sur la carte si elle a une entrée REF. Noter modèle, profil et pilote en 2.1."]))
     s.append(tests("Q", [
-        (1, "Autotest (--selftest) avec la carte installée.", "Ligne « DeckLink (pilote) » : la ou les sorties de la carte sont listées, avec « keyer externe » si disponible."),
+        (1, "Autotest (commande de la section 3) avec la carte installée.", "Ligne « DeckLink (pilote) » : la ou les sorties de la carte sont listées, avec « keyer externe » si disponible."),
         (2, "Paramètres > Sortie SDI DeckLink : vérifier la liste des sorties et des modes vidéo.", "Sorties de la carte présentes ; modes 1080i50 et 1080p25 proposés."),
         (3, "Mode keyer externe, mode vidéo automatique, valider.", "Visu : « SDI : » suivi du nom de la carte, « (keyer externe) 1080i50 » ; pas d'erreur dans la barre d'état."),
         (4, "Identifier les connecteurs FILL et KEY de la carte.", "FILL et KEY présents sur les entrées prévues du mélangeur (noter les connecteurs)."),
@@ -305,7 +305,7 @@ def story(version):
         (10, "Mode vidéo 1080p25 au lieu de 1080i50 (si le mélangeur l'accepte).", "Sortie conforme au nouveau mode après validation."),
         (11, "Mode deux sorties (si la carte en a deux) : FILL et KEY sur deux sorties.", "Incrustation correcte ; noter tout décalage KEY / FILL en remarque."),
         (12, "Choisir une sortie sans keyer externe en mode keyer externe.", "Message clair dans les paramètres et refus d'ouvrir la sortie, sans plantage."),
-        (13, "Ouvrir Media Express (ou un autre logiciel sur la carte), puis Sorties > Relancer les sorties.", "Message d'erreur explicite si la carte est occupée ; retour normal après fermeture."),
+        (13, "Ouvrir Media Express (ou un autre logiciel sur la carte), puis Sorties > Relancer les sorties.", "Message qui dit de fermer Media Express ; après sa fermeture, sortie SDI rétablie seule en 10 s au plus."),
         (14, "Vidéo MOV alpha + séquence TGA à l'antenne pendant 10 min.", "Compteur « images manquées » à 0 (ou noté en remarque)."),
         (15, "Débrancher puis rebrancher le câble SDI FILL.", "Signal rétabli dès le rebranchement, sans action dans SynthéGen."),
         (16, "SDI, écrans et NDI actifs en même temps.", "Les trois sorties identiques ; pas d'images manquées."),
@@ -434,6 +434,19 @@ def story(version):
         (3, "Couper l'alimentation de la machine (simulation de panne), redémarrer.", "Restauration proposée (copie de moins de 60 s) ; noter les pertes éventuelles."),
         (4, "Mise en veille de l'écran de contrôle principal.", "Sorties KEY / FILL et NDI non affectées."),
         (5, "Lancer un autre logiciel gourmand (navigateur avec vidéo) pendant l'antenne.", "Noter l'impact éventuel sur la fluidité."),
+    ]))
+
+    s += H2("18.1 Relance automatique des sorties (1.2.4)")
+    s.append(tests("O", [
+        (6, "Deux écrans + NDI actifs, titre animé à l'antenne : débrancher l'écran KEY.",
+         "Visu : « Écran KEY : EN DÉFAUT, écran débranché ... (nouvel essai dans n s) » ; FILL et NDI continuent sans saut ; "
+         "journal : ligne ERREUR « en panne ... relance automatique »."),
+        (7, "Laisser l'écran débranché 2 min, puis le rebrancher.", "Une seule ligne ERREUR pendant la panne ; interface réactive ; "
+                                                                    "sortie rétablie seule, ligne SORTIE « rétablie »."),
+        (8, "Fermer SynthéGen, débrancher un écran de sortie, relancer SynthéGen.", "Barre d'état : écran non branché et action à faire ; "
+                                                                                    "la sortie s'ouvre seule au branchement de l'écran."),
+        (9, "Pendant une panne, Sorties > Relancer les sorties.", "Essai immédiat ; les autres sorties ne sont pas interrompues."),
+        (10, "Relire les messages d'erreur rencontrés (barre d'état, visu, paramètres).", "Chaque message dit quoi faire."),
     ]))
 
     # ------------------------------------------------------------------ 17

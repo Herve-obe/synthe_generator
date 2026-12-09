@@ -1,0 +1,115 @@
+"""Superviseur des sorties : ouverture, surveillance et relance automatique.
+
+Chaque sortie demandée par les réglages est un « emplacement » : sa fabrique, l'instance
+vivante et son état. Une sortie en panne est retirée de l'antenne, puis rouverte à
+intervalles croissants (2, 4, 8 puis 10 s) jusqu'à ce qu'elle revienne ; les autres
+sorties et l'interface continuent sans interruption.
+
+Une sortie fournit : push(frameset), fault() -> "" si elle est saine, sinon la cause,
+describe() -> son état en clair, close().
+"""
+from __future__ import annotations
+
+import contextlib
+import time
+from collections.abc import Callable
+from dataclasses import dataclass
+
+from .. import journal
+
+RETRY_FIRST = 2.0     # s : délai avant le premier nouvel essai, doublé ensuite
+RETRY_MAX = 10.0      # s : délai maximal entre deux essais
+
+
+@dataclass(eq=False)
+class Slot:
+    label: str                      # « Écran FILL », « NDI », « SDI PVW »...
+    make: Callable[[], object]      # ouvre la sortie, lève une exception si impossible
+    preview: bool = False           # reçoit le titre en attente (PVW) et non le programme
+    out: object | None = None
+    fault: str = ""
+    retry_at: float = 0.0
+    delay: float = RETRY_FIRST
+
+
+class OutputSupervisor:
+    def __init__(self, playout, clock: Callable[[], float] = time.monotonic):
+        self.playout = playout
+        self.slots: list[Slot] = []
+        self._clock = clock
+
+    def configure(self, slots: list[Slot]) -> list[str]:
+        """Remplace toutes les sorties ; renvoie les erreurs d'ouverture à afficher."""
+        self.close()
+        self.slots = slots
+        return [f"{s.label} : {s.fault}" for s in slots if not self._open(s)]
+
+    def check(self):
+        """À appeler régulièrement (chaque seconde) : relève les pannes, relance ce qui doit l'être."""
+        now = self._clock()
+        for slot in self.slots:
+            if slot.out is not None:
+                cause = slot.out.fault() or self.playout.sink_errors.pop(slot.out, "")
+                if cause:
+                    self._release(slot)
+                    self._fail(slot, cause, live=True)
+            elif now >= slot.retry_at:
+                self._open(slot)
+
+    def retry_now(self):
+        """Nouvel essai immédiat des sorties en défaut (par exemple à l'arrivée d'un écran)."""
+        for slot in self.slots:
+            slot.retry_at = 0.0
+
+    def status(self) -> str:
+        if not self.slots:
+            return "aucune sortie active"
+        parts = []
+        for s in self.slots:
+            if s.out is not None:
+                parts.append(f"{s.label} : {s.out.describe()}")
+            else:
+                wait = max(0, round(s.retry_at - self._clock()))
+                parts.append(f"{s.label} : EN DÉFAUT, {s.fault} (nouvel essai dans {wait} s)")
+        return " | ".join(parts)
+
+    def close(self):
+        for slot in self.slots:
+            if slot.out is not None:
+                self._release(slot)
+        self.slots = []
+
+    # ---------------------------------------------------------------- interne
+    def _sinks(self, slot: Slot) -> list:
+        return self.playout.preview_sinks if slot.preview else self.playout.sinks
+
+    def _open(self, slot: Slot) -> bool:
+        try:
+            slot.out = slot.make()
+        except Exception as exc:  # une sortie qui ne s'ouvre pas ne bloque pas les autres
+            self._fail(slot, str(exc), live=False)
+            return False
+        if slot.fault:
+            journal.event("SORTIE", f"{slot.label} rétablie")
+        slot.fault, slot.delay = "", RETRY_FIRST
+        self._sinks(slot).append(slot.out)
+        self.playout.mark_dirty()
+        return True
+
+    def _release(self, slot: Slot):
+        out, slot.out = slot.out, None
+        sinks = self._sinks(slot)
+        if out in sinks:
+            sinks.remove(out)
+        self.playout.sink_errors.pop(out, None)
+        with contextlib.suppress(Exception):
+            out.close()
+
+    def _fail(self, slot: Slot, cause: str, live: bool):
+        if live:
+            journal.event("ERREUR", f"{slot.label} en panne : {cause} ; relance automatique")
+        elif cause != slot.fault:   # une ligne de journal par cause, pas par essai
+            journal.event("ERREUR", f"{slot.label} : {cause}")
+        slot.fault = cause
+        slot.retry_at = self._clock() + slot.delay
+        slot.delay = min(slot.delay * 2, RETRY_MAX)
