@@ -147,6 +147,9 @@ def test_playback_bar(qapp, media_dir, tmp_path, monkeypatch):
         buttons = {b.text(): b for b in panel.findChildren(QPushButton)}
         slider.setValue(800)                                    # curseur à 0,8 s
         assert abs(w.static.scrub[el.id] - 0.8) < 1e-6
+        deadline = time.monotonic() + 5                         # image décodée hors de l'interface
+        while time.monotonic() < deadline and abs(alpha(w.static(el, 0)) - 96) > 6:
+            time.sleep(0.01)
         assert abs(alpha(w.static(el, 0)) - 96) <= 6            # image affichée = 0,8 s
         buttons["Marquer IN"].click()
         slider.setValue(1600)

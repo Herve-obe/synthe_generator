@@ -70,7 +70,10 @@ class OutputMonitor(QWidget):
         self.lbl_state.setMinimumWidth(150)
         self.lbl_outputs = QLabel("-")
         self.lbl_outputs.setWordWrap(True)
-        st.addWidget(self.lbl_state, 0, 0, 2, 1)
+        self.lbl_media = QLabel("-")
+        self.lbl_media.setToolTip("Temps restant avant le point OUT du média à l'antenne "
+                                  "(avant le bouclage s'il boucle)")
+        st.addWidget(self.lbl_state, 0, 0, 3, 1)
         st.addWidget(QLabel("Antenne :"), 0, 1)
         st.addWidget(self.lbl_pgm, 0, 2)
         st.addWidget(QLabel("Suivant :"), 1, 1)
@@ -79,6 +82,8 @@ class OutputMonitor(QWidget):
         st.addWidget(self.lbl_folder, 0, 4)
         st.addWidget(QLabel("Sorties :"), 1, 3)
         st.addWidget(self.lbl_outputs, 1, 4)
+        st.addWidget(QLabel("Média :"), 2, 1)
+        st.addWidget(self.lbl_media, 2, 2)
         st.setColumnStretch(2, 1)
         st.setColumnStretch(4, 1)
         lay.addLayout(st)
@@ -117,6 +122,9 @@ class OutputMonitor(QWidget):
         self.fill.set_image(bgra_to_qimage(mini.fill_bgra()))
         self.key.set_image(bgra_to_qimage(mini.key_bgra()))
         self.pgm.set_image(small)
+
+    def show_media(self, countdown: str):
+        self.lbl_media.setText(f"<b>{countdown}</b>" if countdown else "-")
 
     def show_status(self, st: dict, outputs_text: str):
         self.lbl_pgm.setText(f"<b>{st.get('program') or '-'}</b>")

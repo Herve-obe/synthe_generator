@@ -2,6 +2,8 @@
 déplacement, redimensionnement et zones de sécurité."""
 from __future__ import annotations
 
+import math
+
 from PySide6.QtCore import QEvent, QPointF, QRectF, Qt, Signal
 from PySide6.QtGui import QColor, QFont, QPainter, QPen
 from PySide6.QtWidgets import QWidget
@@ -268,12 +270,11 @@ class EditorCanvas(QWidget):
                 if "b" in handle:
                     h = oh + dy
                 if shift and len(handle) == 2:
-                    # Maj : carré / cercle à la création, proportions conservées sinon
+                    # Maj : carré / cercle à la création, proportions conservées sinon ;
+                    # les signes suivent le sens du tracé (vers la gauche ou vers le haut)
                     ratio = 1.0 if (mode == "create" or not (ow and oh)) else abs(ow / oh)
-                    if abs(w) / ratio >= abs(h):
-                        nw, nh = abs(w), abs(w) / ratio
-                    else:
-                        nw, nh = abs(h) * ratio, abs(h)
+                    side = max(abs(w), abs(h) * ratio)
+                    nw, nh = math.copysign(side, w), math.copysign(side / ratio, h)
                     if "l" in handle:
                         x = ox + ow - nw
                     if "t" in handle:

@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import os
 
-from PySide6.QtCore import QRect, QSize, Qt, QTimer, Signal
+from PySide6.QtCore import QPoint, QRect, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QAction, QColor, QFont, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import (
     QAbstractItemView,
@@ -36,6 +36,36 @@ from .document import Document
 
 THUMB_W = 200
 ID_ROLE = Qt.ItemDataRole.UserRole
+
+
+class TitleList(QListWidget):
+    """Vignettes des titres. Déposer une vignette sur une autre lui donne sa place ; dans le vide, la fin.
+
+    Le glisser ne déplace rien dans la vue : il signale le déplacement, le chutier réordonne le
+    projet puis reconstruit la liste (pas de positions libres ni de vignette hors grille).
+    """
+    reordered = Signal(int, int)   # (ligne glissée, ligne de destination)
+
+    def drop_row(self, pos: QPoint) -> int:
+        item = self.itemAt(pos)
+        return self.row(item) if item else self.count() - 1
+
+    def dragMoveEvent(self, e):
+        super().dragMoveEvent(e)   # défilement automatique près des bords
+        if e.source() is self:
+            e.acceptProposedAction()
+        else:
+            e.ignore()
+
+    def dropEvent(self, e):
+        if e.source() is not self:
+            e.ignore()
+            return
+        e.setDropAction(Qt.DropAction.IgnoreAction)   # rien à retirer à la source : la liste est reconstruite
+        e.accept()
+        src, dst = self.currentRow(), self.drop_row(e.position().toPoint())
+        if src >= 0 and dst != src:
+            self.reordered.emit(src, dst)
 
 
 class TitleDelegate(QStyledItemDelegate):
@@ -131,20 +161,18 @@ class BinPanel(QWidget):
         bl = QVBoxLayout(bottom)
         bl.setContentsMargins(0, 0, 0, 0)
         bl.addWidget(QLabel("<b>Titres</b>  (clic = en attente, glisser = réordonner)"))
-        self.titles = QListWidget()
-        self.titles.setViewMode(QListView.ViewMode.IconMode)
-        self.titles.setFlow(QListView.Flow.LeftToRight)
+        self.titles = TitleList()
+        self.titles.setFlow(QListView.Flow.LeftToRight)   # liste ordonnée présentée en grille
         self.titles.setWrapping(True)
         self.titles.setResizeMode(QListView.ResizeMode.Adjust)
-        self.titles.setMovement(QListView.Movement.Snap)
         self.titles.setSpacing(2)
         self.titles.setUniformItemSizes(True)
         self.titles.setDragDropMode(QAbstractItemView.DragDropMode.InternalMove)
-        self.titles.setDefaultDropAction(Qt.DropAction.MoveAction)
+        self.titles.setDropIndicatorShown(False)   # la vignette visée cède sa place (TitleList)
         self.titles.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
         self.titles.setItemDelegate(TitleDelegate(self))
         self.titles.currentRowChanged.connect(self._title_picked)
-        self.titles.model().rowsMoved.connect(self._rows_moved)
+        self.titles.reordered.connect(self.move_title)
         self.titles.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.titles.customContextMenuRequested.connect(self._title_menu)
         bl.addWidget(self.titles)
@@ -213,7 +241,6 @@ class BinPanel(QWidget):
             for t in f.titles:
                 it = QListWidgetItem(t.name)
                 it.setData(ID_ROLE, t.id)
-                it.setFlags(it.flags() | Qt.ItemFlag.ItemIsDragEnabled)
                 self.titles.addItem(it)
                 if t.id == keep:
                     self.titles.setCurrentItem(it)
@@ -249,15 +276,12 @@ class BinPanel(QWidget):
             self.doc.set_current_title(f.titles[row].id)
             self.title_cued.emit(self.folders.currentRow(), row)
 
-    def _rows_moved(self, *_):
+    def move_title(self, src: int, dst: int):
+        """Place le titre de la ligne src à la ligne dst du dossier courant."""
         f = self.current_folder()
-        if not f:
-            return
-        order = [self.titles.item(i).data(ID_ROLE) for i in range(self.titles.count())]
-        by_id = {t.id: t for t in f.titles}
-        f.titles = [by_id[i] for i in order if i in by_id]
+        f.titles.insert(dst, f.titles.pop(src))
         self.doc.set_modified(True)
-        self.titles.viewport().update()
+        self._fill_titles()
         self.title_cued.emit(self.folders.currentRow(), max(0, self.titles.currentRow()))
 
     # ------------------------------------------------------------ actions dossiers

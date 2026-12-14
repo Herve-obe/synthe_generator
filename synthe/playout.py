@@ -19,7 +19,7 @@ from PySide6.QtGui import QPainter
 
 from . import journal
 from .frames import FrameSet
-from .media import LiveMediaResolver, StaticMediaResolver
+from .media import LiveMediaResolver, StaticMediaResolver, timecode
 from .model import Project, Title, media_end
 from .patterns import PATTERNS, render_pattern
 from .renderer import dynamic_signature, new_canvas, paint_title, transition_transform
@@ -155,6 +155,18 @@ class Playout(QObject):
         if self._pending_log:
             self.flush_journal()
         self._load_peak = max(self._load_peak, (time.perf_counter() - start) * self.fps)
+
+    def media_countdown(self) -> str:
+        """Décompte du premier média animé du titre à l'antenne : « NOM -hh:mm:ss:ii », vide sinon."""
+        p = self.program
+        if p is None or p.phase not in ("in", "on"):
+            return ""
+        for el in p.title.elements:
+            if el.visible and el.type in ("video", "sequence"):
+                left = p.resolver.remaining(el, p.media_frame / self.fps)
+                if left is not None:
+                    return f"{el.name} -{timecode(left, self.fps)}" + (" (boucle)" if media_end(el) == "loop" else "")
+        return ""
 
     def take_load(self) -> tuple[float, int]:
         """Depuis l'appel précédent : pic de charge (part de la période image prise par le

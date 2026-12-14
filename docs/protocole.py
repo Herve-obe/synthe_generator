@@ -123,7 +123,8 @@ def story(version):
         (2, "Détacher la visu des sorties (Fenêtres > Détacher) et la placer sur un 2e écran de contrôle.", "Fenêtre flottante fonctionnelle, moniteurs à jour."),
         (3, "Créer un dossier, le renommer (double-clic), le supprimer.", "Opérations correctes ; impossible de supprimer le dernier dossier."),
         (4, "+ Bandeau, + Vide, Dupliquer, Supprimer un titre.", "Vignettes mises à jour, numérotation correcte."),
-        (5, "Réordonner les titres par glisser-déposer.", "Nouvel ordre respecté par NEXT / RETURN."),
+        (5, "Glisser la 1re vignette sur la 3e, puis une vignette dans le vide après la dernière.", "La vignette prend la place de la 3e, "
+                                                                                                 "puis passe en fin de dossier ; grille alignée ; nouvel ordre respecté par NEXT / RETURN."),
         (6, "Clic droit > Déplacer vers un autre dossier.", "Titre déplacé, absent du dossier d'origine."),
         (7, "Cliquer un titre.", "Cadre vert NEXT sur la vignette ; titre affiché dans la création ; « Suivant » mis à jour dans la visu."),
         (8, "Modifier un texte dans la création.", "Vignette du chutier mise à jour en moins d'une seconde."),
@@ -162,7 +163,8 @@ def story(version):
         (1, "+ PNG/TGA : PNG 32 bits avec ombre douce.", "Alpha conservé : zones transparentes et dégradé d'ombre corrects sur le KEY."),
         (2, "+ PNG/TGA : image TGA 32 bits (avec et sans compression RLE si possible).", "Image correcte, ni inversée ni décalée, alpha conservé."),
         (3, "+ Séq. TGA : choisir une image au milieu de la séquence.", "Toute la séquence détectée (nombre d'images affiché dans le nom et les Infos)."),
-        (4, "Séquence à l'antenne : cadence du projet, fin de lecture Boucle puis Tenir la dernière image.", "Lecture fluide à la bonne vitesse ; sinon tenue sur la dernière image."),
+        (4, "Séquence importée, PLAY sans rien régler ; puis OUT, Fin de lecture Boucle, PLAY.", "D'abord lecture unique à la bonne vitesse, "
+                                                                                              "dernière image tenue ; puis boucle sans image noire."),
         (5, "+ MOV : ProRes 4444 avec alpha.", "Infos : codec prores, format « yuva... » ; transparence correcte à l'antenne."),
         (6, "+ MOV : QuickTime Animation avec alpha.", "Infos : format « argb » ou équivalent ; transparence correcte."),
         (7, "+ MOV sans alpha (H.264 ou ProRes 422).", "Vidéo opaque (KEY blanc sur toute la surface de la vidéo), pas de plantage."),
@@ -187,6 +189,10 @@ def story(version):
         (19, "PAUSE (F2) pendant la lecture, puis reprise ; PLAY du même titre après un OUT.", "Vidéo figée puis reprise au même "
                                                                                               "point ; nouveau PLAY : reprise au IN."),
         (20, "Ouvrir un projet enregistré en 1.2.1 contenant une vidéo en boucle.", "La vidéo reste en Boucle (réglage conservé)."),
+        (21, "Vidéo MP4 H.264 (1 min ou plus) : glisser le curseur de la barre de lecture d'un bout à l'autre, puis Lecture.",
+         "Interface fluide pendant le glissé ; image exacte moins d'une seconde après l'arrêt ; lecture d'essai à vitesse normale."),
+        (22, "Vidéo à l'antenne (IN / OUT réglés) : lire la ligne Média de la visu, PAUSE, reprise.", "Décompte jusqu'à "
+                                                                                                    "00:00:00:00 au point OUT ; figé en pause ; « (boucle) » si la vidéo boucle."),
     ]))
 
     # ------------------------------------------------------------------ 7
@@ -198,7 +204,7 @@ def story(version):
         (2, "Mode PowerPoint actif, titre à l'antenne : NEXT.", "Le titre suivant passe directement à l'antenne."),
         (3, "RETURN.", "Le titre précédent passe à l'antenne."),
         (4, "NEXT sur le dernier titre du dossier, RETURN sur le premier.", "Rien ne change (pas de bouclage), pas d'erreur."),
-        (5, "Mode PowerPoint désactivé (Paramètres > Comportement) : NEXT pendant l'antenne.", "Seul le titre en attente change ; l'antenne ne bouge pas jusqu'au PLAY."),
+        (5, "Mode PowerPoint désactivé (Fichier > Paramètres > Comportement, Ctrl+,) : NEXT pendant l'antenne.", "Seul le titre en attente change ; l'antenne ne bouge pas jusqu'au PLAY."),
         (6, "Titre contenant une vidéo : PAUSE, puis PAUSE.", "Vidéo figée (pavé EN PAUSE orange), puis reprise au même point."),
         (7, "PAUSE puis PLAY sur le même titre.", "Reprise de la lecture, pas de relance du titre."),
         (8, "FOLDER NEXT (plusieurs fois).", "Dossier suivant affiché, 1er titre en attente, antenne inchangée ; retour au 1er dossier après le dernier."),

@@ -116,6 +116,7 @@ class MainWindow(QMainWindow):
         self.monitor.command.connect(lambda a: self.playout.execute(a))
         self.canvas.request_text_edit.connect(self._focus_text)
         self.element_panel.preview_changed.connect(self.canvas.update)
+        self.static.seeker.ready.connect(self.canvas.update)
         self.doc.title_changed.connect(lambda _id: self.playout.mark_dirty())
         self.doc.modified_changed.connect(lambda _m: self._update_title_bar())
         self.doc.project_replaced.connect(self._project_replaced)
@@ -123,6 +124,7 @@ class MainWindow(QMainWindow):
         self.playout.taken.connect(self._arm_edit_lock)
         self.playout.content_changed.connect(self.doc.title_changed.emit)
         self.playout.frame_ready.connect(self.monitor.show_frame)
+        self.playout.frame_ready.connect(lambda _fs: self.monitor.show_media(self.playout.media_countdown()))
         self._status_timer = QTimer(self)
         self._status_timer.timeout.connect(self._refresh_outputs_status)
         self._status_timer.start(1000)
@@ -231,6 +233,9 @@ class MainWindow(QMainWindow):
         m.addAction("Enregistrer", self.save_project, QKeySequence.StandardKey.Save)
         m.addAction("Enregistrer sous...", self.save_project_as, QKeySequence("Ctrl+Shift+S"))
         m.addSeparator()
+        # sorties, contrôle et comportement : même fenêtre, depuis Fichier ou Sorties
+        settings_action = m.addAction("Paramètres...", self.open_settings, QKeySequence("Ctrl+,"))
+        m.addSeparator()
         m.addAction("Projet de démonstration", lambda: self._replace_project(demo_project()))
         m.addSeparator()
         m.addAction("Quitter", self.close, QKeySequence.StandardKey.Quit)
@@ -280,7 +285,7 @@ class MainWindow(QMainWindow):
             tm.addSeparator()
 
         m = mb.addMenu("&Sorties")
-        m.addAction("Paramètres des sorties et du contrôle...", self.open_settings, QKeySequence("Ctrl+,"))
+        m.addAction(settings_action)
         pm = m.addMenu("Mire de contrôle")
         self.pattern_actions = {}
         group = QActionGroup(self)

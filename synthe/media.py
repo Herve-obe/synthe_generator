@@ -17,6 +17,7 @@ from collections import OrderedDict
 from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
+from PySide6.QtCore import QObject, Signal
 from PySide6.QtGui import QImage
 
 from .model import media_end
@@ -225,6 +226,7 @@ class VideoSource:
         self.start = max(0.0, start)
         self.end = end if end > self.start else 0.0
         self.frame_dur = 1 / 25
+        self.length = 0.0               # durée jouée de IN à OUT (s), connue à l'ouverture du fichier
         self._frames: list[tuple] = []  # (temps, QImage)
         self._cond = threading.Condition()
         self._want_t = 0.0
@@ -255,6 +257,8 @@ class VideoSource:
         loop_offset = 0.0
         last_t = 0.0
         frame_dur = self.frame_dur = 1.0 / float(stream.average_rate or 25)
+        file_len = float(stream.duration * tb) if stream.duration else (container.duration or 0) / 1e6
+        self.length = max(0.0, (self.end or file_len) - self.start)
 
         def from_in():
             """Décodeur repositionné sur le point IN."""
@@ -340,18 +344,109 @@ class VideoSource:
                 self._cond.wait(remaining)
 
 
+class FrameSeeker(QObject):
+    """Images d'une vidéo pour l'éditeur (barre de lecture, lecture d'essai), décodées hors de
+    l'interface : l'interface ne se fige jamais, même sur un MP4 aux images clés espacées.
+
+    Seule la dernière demande compte. Le décodage avance depuis l'image courante tant que l'image
+    clé de la cible n'est pas plus loin (lue sans décodage sur un second accès au fichier), sinon
+    il repart de cette image clé. Le fichier est refermé après IDLE secondes sans demande.
+    """
+
+    ready = Signal()   # nouvelle image disponible (émis depuis le fil de décodage)
+    IDLE = 2.0         # s sans demande : fichier refermé (il reste renommable sous Windows)
+
+    def __init__(self):
+        super().__init__()
+        self._cond = threading.Condition()
+        self._target: tuple[str, float] | None = None   # dernière demande reçue
+        self._want: tuple[str, float] | None = None     # demande pas encore prise par le fil
+        self._shown: tuple[str, float, QImage] | None = None   # dernière image décodée
+        self._thread: threading.Thread | None = None
+
+    def frame(self, path: str, t: float) -> QImage | None:
+        """Demande l'image au temps t ; renvoie sans attendre la dernière image décodée de ce fichier."""
+        with self._cond:
+            if (path, t) != self._target:       # chaque rafraîchissement redemande la même image
+                self._target = self._want = (path, t)
+                if self._thread is None:
+                    self._thread = threading.Thread(target=self._run, daemon=True, name="video:barre")
+                    self._thread.start()
+                self._cond.notify()
+            shown = self._shown
+        return shown[2] if shown is not None and shown[0] == path else None
+
+    def clear(self):
+        with self._cond:
+            self._target = self._shown = None
+
+    def _run(self):
+        import av
+        path, files, frames, pos = None, (), None, 0.0
+        while True:
+            with self._cond:
+                if self._want is None and not self._cond.wait(self.IDLE if files else None):
+                    for f in files:
+                        f.close()
+                    path, files, frames = None, (), None
+                if self._want is None:
+                    continue
+                want, t = self._want
+                self._want = None
+            try:
+                if want != path:
+                    for f in files:
+                        f.close()
+                    path, files, frames = None, (), None
+                    files = (av.open(want), av.open(want))     # décodage, lecture des images clés
+                    stream, keys = files[0].streams.video[0], files[1].streams.video[0]
+                    stream.thread_type = "AUTO"
+                    tb = float(stream.time_base) if stream.time_base else 1 / 25
+                    start = float(stream.start_time * stream.time_base) if stream.start_time else 0.0
+                    half = 0.5 / float(stream.average_rate or 25)
+                    path = want
+                target = int((t + start) / tb) if t > 0 else 0
+                ahead = frames is not None and t >= pos - half
+                if not ahead or self._key_before(files[1], keys, target) * tb - start > pos + half:
+                    files[0].seek(target, stream=stream)
+                    frames = files[0].decode(stream)
+                elif abs(t - pos) <= half:
+                    continue                        # image déjà affichée
+                last = None
+                for last in frames:
+                    pos = (last.pts or 0) * tb - start
+                    if pos >= t - half or self._want is not None:
+                        break                       # image atteinte, ou nouvelle demande à servir
+                else:
+                    frames = None                   # fin du fichier : prochaine demande par recherche
+                if last is not None:
+                    img = rgba_array_to_qimage(last.to_ndarray(format="rgba"))
+                    with self._cond:
+                        self._shown = (path, pos, img)
+                    self.ready.emit()
+            except Exception:  # fichier illisible : l'éditeur garde l'image au point IN
+                path, frames = None, None
+
+    @staticmethod
+    def _key_before(container, stream, target: int) -> int:
+        """Horodatage de l'image clé qui précède target (lecture d'un paquet, sans décodage)."""
+        container.seek(target, stream=stream)
+        for packet in container.demux(stream):
+            if packet.pts is not None:
+                return packet.pts
+        return target
+
+
 # --------------------------------------------------------- résolveurs de média
 class StaticMediaResolver:
     """Pour l'éditeur et les vignettes : image fixe / première image (mise en cache)."""
-
-    SCRUB_CACHE = 8   # images de défilement gardées (1080p RGBA : environ 8 Mo chacune)
 
     def __init__(self):
         self._cache: dict[tuple, QImage | None] = {}
         self._seq: dict[str, ImageSequenceSource] = {}
         # position de défilement affichée dans l'éditeur, par id d'élément (non enregistrée)
         self.scrub: dict[str, float] = {}
-        self._scrub_cache: OrderedDict[tuple, QImage | None] = OrderedDict()
+        self.seeker = FrameSeeker()
 
     def _key(self, el):
         try:
@@ -372,18 +467,13 @@ class StaticMediaResolver:
             pos = self.scrub.get(el.id, el.media_in)
             return seq.frame(int(round(pos * el.fps)), prefetch=0)
         if el.type == "video":
-            # éditeur et vignettes : image au point IN, ou à la position de défilement
+            # éditeur : image à la position de défilement (décodée hors de l'interface),
+            # sinon et pour les vignettes : image au point IN
             pos = self.scrub.get(el.id)
             if pos is not None and abs(pos - el.media_in) > 1e-4:
-                key = self._key(el) + (round(pos, 3),)
-                if key not in self._scrub_cache:
-                    try:
-                        self._scrub_cache[key] = video_frame_at(el.path, pos)
-                    except Exception:
-                        self._scrub_cache[key] = None
-                    while len(self._scrub_cache) > self.SCRUB_CACHE:
-                        self._scrub_cache.popitem(last=False)
-                return self._scrub_cache[key]
+                img = self.seeker.frame(el.path, pos)
+                if img is not None:
+                    return img
         key = self._key(el) + ((round(el.media_in, 3),) if el.type == "video" else ())
         if key not in self._cache:
             try:
@@ -405,7 +495,7 @@ class StaticMediaResolver:
         else:
             self._cache = {k: v for k, v in self._cache.items() if k[1] != path}
             self._seq.pop(path, None)
-        self._scrub_cache.clear()
+        self.seeker.clear()
 
 
 def _end(el) -> float:
@@ -447,6 +537,18 @@ class LiveMediaResolver:
                 return None
             return seq.frame_at(t, el.fps, loop, el.media_in, el.media_out)
         return self.static(el, t)
+
+    def remaining(self, el, t: float) -> float | None:
+        """Temps restant avant le point OUT (ou avant le bouclage) ; None si la durée est inconnue."""
+        if el.type == "video":
+            vs = self._videos.get((el.id, el.path))
+            length = vs.length if vs else 0.0
+        else:
+            seq = self._seqs.get(el.path)
+            length = seq.span(el.fps, el.media_in, el.media_out)[1] / el.fps if seq else 0.0
+        if length <= 0:
+            return None
+        return length - t % length if media_end(el) == "loop" else max(0.0, length - t)
 
     def finished(self, el, t: float) -> bool:
         """Le média animé a-t-il fini sa lecture (point OUT dépassé, sans boucle) ?"""

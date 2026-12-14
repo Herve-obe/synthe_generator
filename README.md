@@ -20,6 +20,17 @@ pilotage **Stream Deck**. Python + Qt (PySide6), multiplateforme (Windows, macOS
 | Fenêtre de création principale | Canevas WYSIWYG (même moteur que l'antenne), poignées, aimantation au centre, zones de sécurité 93 % / 90 %, annuler / rétablir |
 | Fenêtre de visu des sorties key et fill | Moniteurs **FILL**, **KEY** et **PROGRAMME** (sur damier), état d'antenne, état des sorties, boutons de transport. Détachable en fenêtre flottante |
 
+## Nouveautés 1.2.5 : retours du protocole de test
+
+| Fonction | Résumé |
+|---|---|
+| Décompte du média | Visu des sorties, ligne **Média** : nom et temps restant (hh:mm:ss:ii) de la vidéo ou séquence à l'antenne jusqu'à son point OUT, ou jusqu'au bouclage. Figé en pause |
+| Barre de lecture sur MP4 | Les images de la barre de lecture et de la lecture d'essai sont décodées en arrière-plan ; le décodage avance sans repartir de l'image clé quand c'est inutile. MP4 H.264 1080p, image clé toutes les 10 s : interface bloquée 0,6 à 3,4 s par position avant, moins de 10 ms après |
+| Chutier | Glisser une vignette sur une autre lui donne sa place ; dans le vide, fin du dossier. Plus de vignette hors grille ni de dépôt refusé |
+| Tracé avec Maj | Le carré ou le cercle suit le sens du tracé (vers la gauche ou vers le haut) |
+| Séquences d'images | Jouées une fois puis dernière image tenue par défaut, comme les vidéos |
+| Menu Paramètres | Aussi dans *Fichier > Paramètres* (Ctrl+,) : sorties, contrôle et comportement (mode PowerPoint, édition en direct) |
+
 ## Nouveautés 1.2.4 : stabilité
 
 | Fonction | Résumé |
@@ -115,7 +126,7 @@ Les touches Page préc./Page suiv. permettent d'utiliser une télécommande de p
 
 ## Sorties
 
-Réglages : *Sorties > Paramètres des sorties et du contrôle* (Ctrl+,).
+Réglages : *Fichier > Paramètres* ou *Sorties > Paramètres* (Ctrl+,) : sorties, contrôle et comportement.
 
 - **Format** : 1920x1080, 1280x720, 3840x2160, 1080x1920 (vertical), 720x576... ; 23,976 à 60 i/s.
 - **Écrans FILL / KEY** : chaque sortie occupe un écran entier (sortie GPU vers convertisseur HDMI/SDI, puis entrées fill et key du mélangeur). Régler ces écrans à la résolution et à la cadence du projet.

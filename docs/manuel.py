@@ -59,6 +59,9 @@ def story(version):
         "<b>Nouveautés 1.2.4</b> : relance automatique d'une sortie en panne (écran débranché, flux NDI ou carte "
         "DeckLink en erreur) sans toucher aux autres sorties, messages d'erreur qui disent quoi faire, test "
         "d'endurance automatisé. Voir 11.10.",
+        "<b>Nouveautés 1.2.5</b> (retours du protocole de test) : décompte du média à l'antenne dans la visu (11.1), "
+        "barre de lecture et lecture d'essai fluides sur les MP4 (7.1), réordonnancement des vignettes corrigé (4.2), "
+        "séquences d'images jouées une fois par défaut, menu <i>Fichier &gt; Paramètres</i>.",
     ]))
 
     # ------------------------------------------------------------------ 2
@@ -141,7 +144,8 @@ def story(version):
         "<b>+ Bandeau</b> crée un bandeau bas d'écran prêt à l'emploi (fond, filet de couleur, champs NOM et FONCTION).",
         "<b>+ Vide</b> crée un titre vide. <b>Dupliquer</b> copie le titre sélectionné juste après lui.",
         "<b>Clic</b> sur une vignette : le titre devient le titre en attente (NEXT, cadre vert) et s'affiche dans la fenêtre de création.",
-        "<b>Glisser-déposer</b> une vignette : change l'ordre de passage (ordre utilisé par NEXT et RETURN).",
+        "<b>Glisser-déposer</b> une vignette sur une autre : elle prend sa place (les suivantes se décalent) ; "
+        "déposée dans le vide après la dernière, elle passe en fin de dossier. C'est l'ordre utilisé par NEXT et RETURN.",
         "<b>Clic droit</b> : Mettre à l'antenne, Renommer, Dupliquer, Déplacer vers un autre dossier, Supprimer, nouveaux titres.",
     ]))
     s.append(box("Repères de couleur", ["Cadre <font color='#C4161C'><b>rouge PGM</b></font> : titre à l'antenne. "
@@ -183,10 +187,11 @@ def story(version):
     s.append(table([
         ["Outil", "Utilisation", "Avec la touche Maj"],
         ["Sélection", "Cliquer un élément pour le sélectionner, glisser pour le déplacer, tirer une poignée pour le redimensionner.",
-         "Déplacement contraint à l'horizontale ou à la verticale ; redimensionnement proportionnel."],
+         "Déplacement contraint à l'horizontale ou à la verticale ; redimensionnement proportionnel par une poignée d'angle."],
         ["Texte", "Cliquer dans l'image : un bloc « Texte » est créé et le champ de saisie s'active dans Propriétés.", "-"],
         ["Rectangle", "Glisser pour dessiner. Un simple clic crée un rectangle de 300 x 200 px.", "Carré"],
-        ["Ellipse", "Glisser pour dessiner. Un simple clic crée un cercle de 300 px.", "Cercle"],
+        ["Ellipse", "Glisser pour dessiner, dans n'importe quelle direction. Un simple clic crée un cercle de 300 px.",
+         "Cercle"],
         ["Ligne", "Glisser du point de départ au point d'arrivée.", "Ligne horizontale ou verticale"],
         ["Triangle", "Glisser pour dessiner (pointe en haut).", "Triangle inscrit dans un carré"],
         ["Minuteur", "Cliquer pour placer un minuteur (compte à rebours de 5 min par défaut). Voir 6.5.", "-"],
@@ -350,11 +355,14 @@ def story(version):
                "la barre de lecture et le bouton Lecture servent à visionner le média dans la fenêtre de création."))
     s.append(table([
         ["Commande", "Effet"],
-        ["Fin de lecture", "<b>Tenir la dernière image</b> (défaut à l'import d'une vidéo depuis la 1.2.2) ; <b>Boucle</b> de IN à "
+        ["Fin de lecture", "<b>Tenir la dernière image</b> (défaut à l'import d'une vidéo depuis la 1.2.2, d'une séquence "
+                           "depuis la 1.2.5) ; <b>Boucle</b> de IN à "
                            "OUT ; <b>Disparaître</b> : l'élément s'efface, le reste du titre reste à l'antenne ; <b>Sortie "
                            "automatique du titre</b> : OUT du titre avec sa transition de sortie quand le média est fini."],
         ["Position", "Barre de lecture : l'image correspondante s'affiche dans la fenêtre de création. Repère en "
-                     "hh:mm:ss:ii (ii = image dans la seconde, à la cadence du média)."],
+                     "hh:mm:ss:ii (ii = image dans la seconde, à la cadence du média). Les images sont décodées en "
+                     "arrière-plan : l'interface reste fluide, même sur un MP4 H.264 aux images clés espacées "
+                     "(l'image exacte arrive une fraction de seconde après l'arrêt du curseur)."],
         ["Lecture", "Lecture d'essai du curseur jusqu'au point OUT (en boucle si la fin de lecture est Boucle). "
                     "Nouveau clic : arrêt."],
         ["Aller à IN / Aller à OUT", "Place le curseur sur le point d'entrée ou de sortie."],
@@ -414,7 +422,7 @@ def story(version):
     s.append(P("Les touches Page précédente / Page suivante permettent d'utiliser une télécommande de présentation (pointeur "
                "type « clicker ») pour RETURN et NEXT."))
     s += H2("9.3 Mode PowerPoint")
-    s.append(P("Activé par défaut (<i>Paramètres &gt; Comportement</i>). Quand un titre est à l'antenne, <b>NEXT</b> et "
+    s.append(P("Activé par défaut (<i>Fichier &gt; Paramètres &gt; Comportement</i>). Quand un titre est à l'antenne, <b>NEXT</b> et "
                "<b>RETURN</b> envoient <b>directement</b> le titre suivant ou précédent à l'antenne, comme dans une présentation. "
                "Quand rien n'est à l'antenne, ils déplacent seulement le titre en attente."))
     s.append(P("Désactivé, NEXT et RETURN ne font que déplacer le titre en attente : il faut ensuite PLAY. Ce mode est plus sûr "
@@ -422,7 +430,7 @@ def story(version):
     s.append(P("En fin et en début de dossier, NEXT et RETURN restent sur le dernier ou le premier titre (pas de bouclage)."))
     s += H2("9.4 Édition en direct ou copie figée")
     s.append(P("Activée par défaut : le titre à l'antenne et le titre modifié dans la fenêtre de création sont le même objet, toute "
-               "modification est diffusée immédiatement. Désactivée (<i>Paramètres &gt; Comportement</i>), une copie du titre est "
+               "modification est diffusée immédiatement. Désactivée (<i>Fichier &gt; Paramètres &gt; Comportement</i>), une copie du titre est "
                "figée au moment du PLAY : on peut retoucher le titre sans effet à l'antenne jusqu'au prochain PLAY. La saisie live "
                "agit toujours sur ce qui est diffusé. Dans les deux cas, le titrage est verrouillé à chaque PLAY (voir 5.3)."))
 
@@ -451,6 +459,8 @@ def story(version):
         "Ligne <b>Sorties</b> : écrans actifs, flux NDI avec le nombre de récepteurs connectés, sortie SDI avec "
         "son mode vidéo, l'état de la référence et le nombre d'images manquées. Une sortie en panne affiche "
         "<b>EN DÉFAUT</b>, la cause, ce qu'il faut faire et le délai avant le nouvel essai (voir 11.10).",
+        "Ligne <b>Média</b> : nom et temps restant (hh:mm:ss:ii) de la première vidéo ou séquence du titre à "
+        "l'antenne, jusqu'à son point OUT, ou jusqu'au bouclage avec la mention « (boucle) ». Figé en pause.",
     ]))
     s += H2("11.2 Paramètres des sorties")
     s.append(fig("12_param_sorties.png", "Sorties > Paramètres : format, type de FILL, écrans, NDI", width=0.62))
@@ -701,7 +711,7 @@ def story(version):
     s.append(fig("14_param_comportement.png", "Paramètres > Comportement", width=0.62))
     s += H2("14.1 Sauvegarde de secours")
     s.append(bullets([
-        "Toutes les 60 secondes (réglable dans <i>Paramètres &gt; Comportement</i>, 0 = désactivée), si le projet a changé, "
+        "Toutes les 60 secondes (réglable dans <i>Fichier &gt; Paramètres &gt; Comportement</i>, 0 = désactivée), si le projet a changé, "
         "une copie de secours est écrite dans le dossier de configuration (sous-dossier <b>autosave</b>). Le fichier "
         "projet .synthe n'est <b>jamais</b> écrasé par cette copie.",
         "À la fermeture normale, la copie est supprimée. Après un plantage ou une coupure de courant, le lancement suivant "

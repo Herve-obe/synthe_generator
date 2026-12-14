@@ -8,6 +8,8 @@ _.mousePressEvent
 _.mouseMoveEvent
 _.mouseReleaseEvent
 _.mouseDoubleClickEvent
+_.dragMoveEvent
+_.dropEvent
 _.closeEvent
 _.sizeHint
 _.paint
