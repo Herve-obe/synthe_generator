@@ -8,9 +8,9 @@ from dataclasses import asdict, dataclass, field, fields
 from PySide6.QtCore import QStandardPaths
 
 # Commandes d'antenne dans l'ordre des boutons de la visu et des touches Stream Deck par défaut,
-# avec leur raccourci clavier (notation Qt)
-TRANSPORT = (("play", "F1"), ("out", "F8"), ("pause", "F2"), ("previous", "F3"), ("next", "F4"),
-             ("folder_previous", "Shift+F5"), ("folder_next", "F5"))
+# avec leur raccourci clavier (F1 à F7 dans le même ordre)
+TRANSPORT = (("play", "F1"), ("out", "F2"), ("pause", "F3"), ("previous", "F4"), ("next", "F5"),
+             ("folder_previous", "F6"), ("folder_next", "F7"))
 
 # Actions pilotables (Stream Deck, HTTP, clavier)
 ACTIONS = {

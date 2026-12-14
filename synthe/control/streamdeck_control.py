@@ -25,7 +25,7 @@ def streamdeck_error() -> str:
     return ""
 
 COLORS = {
-    "play": (40, 40, 40), "pause": (40, 40, 40), "next": (25, 60, 110),
+    "play": (40, 40, 40), "pause": (160, 116, 0), "next": (25, 60, 110),   # PAUSE ambre comme dans la visu
     "previous": (25, 60, 110), "folder_next": (60, 40, 100), "folder_previous": (60, 40, 100),
     "out": (60, 60, 60),
     "timer_toggle_a": (20, 80, 60), "timer_reset_a": (20, 60, 50),
@@ -34,11 +34,17 @@ COLORS = {
 }
 # libellés courts pour les touches (les libellés longs sont pour les menus)
 KEY_LABELS = {
+    "previous": "PREV.",
     "timer_toggle_a": "MINUT. A", "timer_reset_a": "RAZ A",
     "timer_toggle_b": "MINUT. B", "timer_reset_b": "RAZ B",
     "pattern_toggle": "MIRE",
 }
 STATE_COLORS = {"normal": (20, 120, 70), "warn": (200, 120, 0), "end": (190, 20, 20)}
+
+
+def key_label(action: str) -> str:
+    """Libellé d'une action sur une touche : abrégé quand le nom complet ne tient pas."""
+    return KEY_LABELS.get(action, ACTIONS.get(action, action))
 
 
 class StreamDeckControl:
@@ -92,7 +98,7 @@ class StreamDeckControl:
                 return ImageFont.load_default()
 
         lines = label.split(" ")
-        font = fit(lines, (14, 13, 12, 11, 10))   # PREVIOUS ou FOLDER tiennent sur une touche de 72 px
+        font = fit(lines, (14, 13, 12, 11, 10))   # filet de sécurité : les libellés courts tiennent en 14
         y = h / 2 - 9 * len(lines) - (6 if sub else 0)
         for line in lines:
             tw = draw.textlength(line, font=font)
@@ -125,7 +131,7 @@ class StreamDeckControl:
                         color = (190, 20, 20)
                     sub = st.get("cued") or ""
                 elif action == "pause" and st.get("paused"):
-                    color = (200, 130, 0)
+                    color, sub = (240, 150, 0), "EN PAUSE"
                 elif action in ("folder_next", "folder_previous"):
                     sub = st.get("folder") or ""
                 elif action == "pattern_toggle" and st.get("pattern"):
@@ -134,8 +140,7 @@ class StreamDeckControl:
                     self._timer_shown.pop(key, None)
                     self._draw_timer(key, action, st.get("timers") or {})
                     continue
-                self.deck.set_key_image(key, self._key_image(
-                    KEY_LABELS.get(action, ACTIONS.get(action, action)), color, sub))
+                self.deck.set_key_image(key, self._key_image(key_label(action), color, sub))
 
     def _draw_timer(self, key: int, action: str, timers: dict):
         ch = timers.get(action[-1].upper()) or {}
@@ -148,7 +153,7 @@ class StreamDeckControl:
         if action.startswith("timer_reset"):
             color = (20, 60, 50)
         sub = disp + ("" if running else " II")
-        self.deck.set_key_image(key, self._key_image(KEY_LABELS.get(action, action), color, sub))
+        self.deck.set_key_image(key, self._key_image(key_label(action), color, sub))
 
     def refresh_timers(self, timers: dict):
         """Mise à jour légère, chaque seconde : seules les touches de minuteur sont redessinées."""

@@ -15,10 +15,17 @@ pilotage **Stream Deck**. Python + Qt (PySide6), multiplateforme (Windows, macOS
 | Génération des caractères en live | Panneau **Saisie live** : les champs texte du titre à l'antenne (ou du suivant) se modifient à chaque frappe. Champs dynamiques `{HEURE}`, `{HM}`, `{DATE}`. API HTTP `/api/text` |
 | Création graphique de base | Outils Texte, Rectangle (coins arrondis), Ellipse / Cercle (Maj), Ligne, Triangle. Panneau couleur **R, G, B + opacité (transparence) + hexa**, contour, ombre, rotation, opacité de calque |
 | Gestion du NDI | 1 flux avec alpha et/ou 2 flux séparés `<nom> FILL` + `<nom> KEY`. Runtime NDI embarqué (cyndilib) |
-| Pilotage Stream Deck (next, pause, play, return, folder next) | USB direct, touches illustrées avec l'état (PLAY rouge à l'antenne, PAUSE orange) + OUT. Affectation des 15 touches configurable. Alternative : API HTTP (Bitfocus Companion) |
+| Pilotage Stream Deck (play, out, pause, previous, next, folder prev., folder next) | USB direct, touches illustrées avec l'état (PLAY rouge à l'antenne, PAUSE ambre). Affectation des 15 touches configurable. Alternative : API HTTP (Bitfocus Companion) |
 | Chutier type PowerPoint | Dossiers + vignettes des titres, glisser-déposer pour réordonner, badges **PGM** (rouge) et **NEXT** (vert) |
 | Fenêtre de création principale | Canevas WYSIWYG (même moteur que l'antenne), poignées, aimantation au centre, zones de sécurité 93 % / 90 %, annuler / rétablir |
 | Fenêtre de visu des sorties key et fill | Moniteurs **FILL**, **KEY** et **PROGRAMME** (sur damier), état d'antenne, état des sorties, boutons de transport. Détachable en fenêtre flottante |
+
+## Nouveautés 1.2.7 : raccourcis dans l'ordre des boutons
+
+| Fonction | Résumé |
+|---|---|
+| Raccourcis clavier | F1 à F7 dans l'ordre des boutons : PLAY F1, OUT F2, PAUSE F3, PREVIOUS F4, NEXT F5, FOLDER PREV. F6, FOLDER NEXT F7. Tout effacer : Maj+F2 |
+| Stream Deck | Touche PAUSE en ambre comme dans la visu (plus vive avec la mention EN PAUSE) ; PREVIOUS abrégé en PREV. sur la touche |
 
 ## Nouveautés 1.2.6 : retours du protocole de test (suite)
 
@@ -27,7 +34,7 @@ pilotage **Stream Deck**. Python + Qt (PySide6), multiplateforme (Windows, macOS
 | Barre d'insertion | Pendant le glisser-déposer d'une vignette du chutier, une barre orange montre où elle sera insérée, comme la trieuse de diapositives de PowerPoint |
 | Boutons de transport | Dans cet ordre : PLAY, OUT, PAUSE, PREVIOUS (ex-RETURN), NEXT, FOLDER PREV., FOLDER NEXT. Même ordre sur le Stream Deck par défaut, la télécommande web et le menu Antenne. Les configurations existantes gardent leur disposition ; `/api/return` reste accepté |
 | Vignette des médias | Une vidéo ou une séquence qui commence au noir (ou transparente) montre dans sa vignette la première image visible (recherche en arrière-plan sur 10 s après le point IN) |
-| Stream Deck | Police réduite automatiquement quand un libellé est trop large pour la touche (PREVIOUS) |
+| Stream Deck | Police réduite automatiquement quand un libellé est trop large pour la touche |
 
 ## Nouveautés 1.2.5 : retours du protocole de test
 
@@ -120,12 +127,12 @@ Si vous préférez garder le logiciel Elgato ou Bitfocus Companion, utilisez l'A
 | Commande | Effet | Clavier |
 |---|---|---|
 | PLAY | Envoie le titre en attente à l'antenne ; après PAUSE, reprend | F1 |
-| OUT | Sortie du titre (transition de sortie) | F8 |
-| PAUSE | Fige vidéos, séquences et sortie auto (bascule) | F2 |
-| PREVIOUS | Titre précédent du dossier | F3 / Page préc. |
-| NEXT | Titre suivant du dossier | F4 / Page suiv. |
-| FOLDER PREV. | Dossier précédent (son 1er titre passe en attente) | Maj+F5 |
-| FOLDER NEXT | Dossier suivant (son 1er titre passe en attente) | F5 |
+| OUT | Sortie du titre (transition de sortie) ; Maj : tout effacer | F2 / Maj+F2 |
+| PAUSE | Fige vidéos, séquences et sortie auto (bascule) | F3 |
+| PREVIOUS | Titre précédent du dossier | F4 / Page préc. |
+| NEXT | Titre suivant du dossier | F5 / Page suiv. |
+| FOLDER PREV. | Dossier précédent (son 1er titre passe en attente) | F6 |
+| FOLDER NEXT | Dossier suivant (son 1er titre passe en attente) | F7 |
 | Minuteur A | Départ / pause ; Maj : remise à zéro | F9 / Maj+F9 |
 
 Les touches Page préc./Page suiv. permettent d'utiliser une télécommande de présentation.

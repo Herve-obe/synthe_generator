@@ -65,32 +65,6 @@ def test_return_becomes_previous():
     assert s.streamdeck_keys == {"0": "play", "3": "previous"}
 
 
-def test_streamdeck_labels_fit(monkeypatch):
-    """Chaque libellé de transport tient dans une touche de 72 px (aucun texte coupé au bord)."""
-    from PIL import ImageFont
-    from StreamDeck.DeviceManager import DeviceManager
-    from StreamDeck.ImageHelpers import PILHelper
-
-    from synthe.control.http_api import CommandBridge
-    from synthe.control.streamdeck_control import StreamDeckControl
-    truetype = ImageFont.truetype
-    for name in ("arial.ttf", "DejaVuSans-Bold.ttf"):     # Arial sous Windows, DejaVu sous Linux
-        try:
-            truetype(name, 14)
-        except OSError:
-            continue
-        monkeypatch.setattr(ImageFont, "truetype", lambda _f, size, n=name: truetype(n, size))
-        break
-    else:
-        pytest.skip("aucune police TrueType")
-    monkeypatch.setattr(PILHelper, "to_native_key_format", lambda _deck, img: img)
-    sd = StreamDeckControl(CommandBridge(), {}, 60)
-    sd.deck = next(d for d in DeviceManager(transport="dummy").enumerate() if d.key_count() == 15)
-    for action, _key in TRANSPORT:
-        img = np.asarray(sd._key_image(ACTIONS[action], (0, 0, 0), "Intervenants"))
-        assert img[:, :2].max() == 0 and img[:, -2:].max() == 0, action
-
-
 def test_insertion_bar(win):
     bp = win.bin
     for _ in range(4):

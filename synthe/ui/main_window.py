@@ -269,7 +269,7 @@ class MainWindow(QMainWindow):
             a.setShortcut(QKeySequence(key))
             a.setShortcutContext(Qt.ShortcutContext.ApplicationShortcut)
         m.addSeparator()
-        m.addAction("Tout effacer (cut)", lambda: self.playout.execute("clear"), QKeySequence("Shift+F8"))
+        m.addAction("Tout effacer (cut)", lambda: self.playout.execute("clear"), QKeySequence("Shift+F2"))   # Maj+OUT
 
         m.addSeparator()
         tm = m.addMenu("Minuteurs")
@@ -622,8 +622,8 @@ class MainWindow(QMainWindow):
         QMessageBox.about(self, APP_NAME,
                           f"<b>{APP_NAME} {__version__}</b><br>Générateur de caractères : sorties KEY/FILL "
                           "(écrans, NDI), ingest PNG/TGA/séquences/MOV alpha, pilotage Stream Deck et HTTP.<br><br>"
-                          "Raccourcis : F1 PLAY, F8 OUT, F2 PAUSE, F3 PREVIOUS, F4 NEXT, Maj+F5 FOLDER PREV., "
-                          "F5 FOLDER NEXT, PageUp/PageDown = PREVIOUS/NEXT.<br>"
+                          "Raccourcis : " + ", ".join(f"{key} {ACTIONS[a]}" for a, key in TRANSPORT)
+                          + ", Maj+F2 tout effacer, PageUp/PageDown = PREVIOUS/NEXT.<br>"
                           "F9 / Maj+F9 : minuteur A départ-pause / remise à zéro.<br>"
                           "Champs dynamiques dans les textes : {HEURE}, {HM}, {DATE}.")
 

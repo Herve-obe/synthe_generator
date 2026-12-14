@@ -65,6 +65,9 @@ def story(version):
         "<b>Nouveautés 1.2.6</b> : barre d'insertion pendant le glisser-déposer des vignettes (4.2), boutons de transport "
         "PLAY, OUT, PAUSE, PREVIOUS, NEXT, FOLDER PREV., FOLDER NEXT (9.2 ; RETURN devient PREVIOUS), vignette des "
         "vidéos et séquences qui commencent au noir (7.1).",
+        "<b>Nouveautés 1.2.7</b> : raccourcis F1 à F7 dans l'ordre des boutons (PLAY F1, OUT F2, PAUSE F3, PREVIOUS F4, "
+        "NEXT F5, FOLDER PREV. F6, FOLDER NEXT F7 ; tout effacer : Maj+F2), touche PAUSE du Stream Deck en ambre "
+        "comme dans la visu, libellé PREV. sur la touche Stream Deck (9.2, 12, 15).",
     ]))
 
     # ------------------------------------------------------------------ 2
@@ -378,7 +381,7 @@ def story(version):
     ], [4.0, 13.0]))
     s.append(Spacer(1, 8))
     s.append(bullets([
-        "À l'antenne, la lecture démarre au point IN à chaque PLAY. <b>PAUSE</b> (F2) fige la vidéo, nouvel appui : reprise.",
+        "À l'antenne, la lecture démarre au point IN à chaque PLAY. <b>PAUSE</b> (F3) fige la vidéo, nouvel appui : reprise.",
         "La sortie preview (PVW) et la fenêtre de création montrent l'image du point IN.",
         "Les vignettes du chutier montrent la première image visible après le point IN : une vidéo ou une séquence "
         "qui commence au noir (ou transparente) affiche ainsi son contenu dès l'import. La recherche se fait en "
@@ -419,13 +422,13 @@ def story(version):
     s.append(table([
         ["Commande", "Effet", "Clavier", "Stream Deck"],
         ["PLAY", "Envoie le titre en attente à l'antenne. Si le titre à l'antenne est en pause, reprend la lecture.", "F1", "Touche 1"],
-        ["OUT", "Sortie du titre à l'antenne avec sa transition de sortie.", "F8", "Touche 2"],
-        ["PAUSE", "Fige vidéos, séquences et décompte de sortie auto. Nouvel appui : reprise.", "F2", "Touche 3"],
-        ["PREVIOUS", "Titre précédent du dossier (s'appelait RETURN avant la 1.2.6).", "F3, Page préc.", "Touche 4"],
-        ["NEXT", "Titre suivant du dossier.", "F4, Page suiv.", "Touche 5"],
-        ["FOLDER PREV.", "Dossier précédent (le premier titre passe en attente, l'antenne n'est pas modifiée). Boucle au dernier dossier.", "Maj+F5", "Touche 6"],
-        ["FOLDER NEXT", "Dossier suivant (le premier titre passe en attente, l'antenne n'est pas modifiée). Boucle au premier dossier.", "F5", "Touche 7"],
-        ["Tout effacer", "Coupe immédiatement tout ce qui est à l'antenne (sans transition).", "Maj+F8", "-"],
+        ["OUT", "Sortie du titre à l'antenne avec sa transition de sortie.", "F2", "Touche 2"],
+        ["PAUSE", "Fige vidéos, séquences et décompte de sortie auto. Nouvel appui : reprise.", "F3", "Touche 3"],
+        ["PREVIOUS", "Titre précédent du dossier (s'appelait RETURN avant la 1.2.6 ; PREV. sur la touche Stream Deck).", "F4, Page préc.", "Touche 4"],
+        ["NEXT", "Titre suivant du dossier.", "F5, Page suiv.", "Touche 5"],
+        ["FOLDER PREV.", "Dossier précédent (le premier titre passe en attente, l'antenne n'est pas modifiée). Boucle au dernier dossier.", "F6", "Touche 6"],
+        ["FOLDER NEXT", "Dossier suivant (le premier titre passe en attente, l'antenne n'est pas modifiée). Boucle au premier dossier.", "F7", "Touche 7"],
+        ["Tout effacer", "Coupe immédiatement tout ce qui est à l'antenne (sans transition).", "Maj+F2", "-"],
     ], [2.8, 8.6, 2.6, 3.0]))
     s.append(P("Les touches Page précédente / Page suivante permettent d'utiliser une télécommande de présentation (pointeur "
                "type « clicker ») pour PREVIOUS et NEXT. Les boutons de la visu des sorties suivent le même ordre."))
@@ -647,8 +650,8 @@ def story(version):
         ["Touche", "Action par défaut", "Affichage"],
         ["1", "PLAY", "Rouge quand un titre est à l'antenne ; nom du titre en attente en bas de la touche."],
         ["2", "OUT", "-"],
-        ["3", "PAUSE", "Orange quand la lecture est en pause."],
-        ["4", "PREVIOUS", "-"],
+        ["3", "PAUSE", "Ambre, comme le bouton de la visu ; plus vif avec la mention EN PAUSE quand la lecture est en pause."],
+        ["4", "PREV.", "PREVIOUS, abrégé pour tenir sur la touche."],
         ["5", "NEXT", "-"],
         ["6", "FOLDER PREV.", "Nom du dossier courant en bas de la touche."],
         ["7", "FOLDER NEXT", "Nom du dossier courant en bas de la touche."],
@@ -752,13 +755,13 @@ def story(version):
     s.append(table([
         ["Raccourci", "Action", "Raccourci", "Action"],
         ["F1", "PLAY", "Ctrl+Z / Ctrl+Y", "Annuler / rétablir"],
-        ["F2", "PAUSE", "Ctrl+D", "Dupliquer l'élément"],
-        ["F3 / Page préc.", "PREVIOUS", "Suppr", "Supprimer l'élément"],
-        ["F4 / Page suiv.", "NEXT", "Flèches (Maj)", "Déplacer de 1 px (10 px)"],
-        ["F5", "FOLDER NEXT", "Ctrl+Maj+Haut / Bas", "Premier plan / arrière-plan"],
-        ["Maj+F5", "FOLDER PREV.", "Échap", "Outil Sélection, désélection"],
-        ["F8", "OUT", "Ctrl+,", "Paramètres"],
-        ["Maj+F8", "Tout effacer (cut)", "Ctrl+N / O / S", "Nouveau / Ouvrir / Enregistrer"],
+        ["F2", "OUT", "Ctrl+D", "Dupliquer l'élément"],
+        ["Maj+F2", "Tout effacer (cut)", "Suppr", "Supprimer l'élément"],
+        ["F3", "PAUSE", "Flèches (Maj)", "Déplacer de 1 px (10 px)"],
+        ["F4 / Page préc.", "PREVIOUS", "Ctrl+Maj+Haut / Bas", "Premier plan / arrière-plan"],
+        ["F5 / Page suiv.", "NEXT", "Échap", "Outil Sélection, désélection"],
+        ["F6", "FOLDER PREV.", "Ctrl+,", "Paramètres"],
+        ["F7", "FOLDER NEXT", "Ctrl+N / O / S", "Nouveau / Ouvrir / Enregistrer"],
         ["F9", "Minuteur A : départ / pause", "Maj+F9", "Minuteur A : remise à zéro"],
         ["Ctrl+L", "Verrouiller / déverrouiller le titrage", "", ""],
     ], [3.2, 3.9, 4.4, 5.5]))

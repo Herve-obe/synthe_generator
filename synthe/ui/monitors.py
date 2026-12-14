@@ -103,7 +103,7 @@ class OutputMonitor(QWidget):
         colors = {"play": "#b3261e", "out": "#555", "pause": "#a07400", "previous": "#2c4f7c", "next": "#2c4f7c",
                   "folder_previous": "#553a85", "folder_next": "#553a85"}
         for action, key in TRANSPORT:
-            b = QPushButton(f"{ACTIONS[action]}\n{key.replace('Shift', 'Maj')}")
+            b = QPushButton(f"{ACTIONS[action]}\n{key}")
             b.setMinimumHeight(46)
             b.setStyleSheet(f"QPushButton{{background:{colors[action]};color:white;font-weight:bold;"
                             f"border-radius:4px}}QPushButton:pressed{{background:#000}}")

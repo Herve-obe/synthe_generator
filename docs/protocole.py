@@ -187,7 +187,7 @@ def story(version):
                                                                                "le bandeau reste à l'antenne."),
         (18, "Fin de lecture Sortie automatique du titre, transition de sortie en fondu.", "OUT automatique à la fin du média, "
                                                                                           "avec le fondu ; ligne AUTO dans le journal."),
-        (19, "PAUSE (F2) pendant la lecture, puis reprise ; PLAY du même titre après un OUT.", "Vidéo figée puis reprise au même "
+        (19, "PAUSE (F3) pendant la lecture, puis reprise ; PLAY du même titre après un OUT.", "Vidéo figée puis reprise au même "
                                                                                               "point ; nouveau PLAY : reprise au IN."),
         (20, "Ouvrir un projet enregistré en 1.2.1 contenant une vidéo en boucle.", "La vidéo reste en Boucle (réglage conservé)."),
         (21, "Vidéo MP4 H.264 (1 min ou plus) : glisser le curseur de la barre de lecture d'un bout à l'autre, puis Lecture.",
@@ -200,7 +200,7 @@ def story(version):
 
     # ------------------------------------------------------------------ 7
     s += H1("7. Antenne et commandes")
-    s.append(P("Réaliser ces tests à la souris (boutons de la visu), puis vérifier les mêmes commandes au clavier (F1 à F8) "
+    s.append(P("Réaliser ces tests à la souris (boutons de la visu), puis vérifier les mêmes commandes au clavier (F1 à F7) "
                "et, en section 14, au Stream Deck."))
     s.append(tests("F", [
         (1, "Sélectionner un titre, PLAY.", "Titre à l'antenne : cadre rouge PGM, pavé « À L'ANTENNE », visible sur FILL / KEY."),
@@ -213,13 +213,13 @@ def story(version):
         (8, "FOLDER NEXT puis FOLDER PREV. (plusieurs fois).", "Dossier suivant ou précédent affiché, 1er titre en attente, antenne "
                                                                  "inchangée ; bouclage aux extrémités."),
         (9, "OUT.", "Sortie du titre avec sa transition ; pavé HORS ANTENNE ; KEY entièrement noir."),
-        (10, "Maj+F8 (tout effacer) pendant une transition.", "Antenne vidée immédiatement."),
+        (10, "Maj+F2 (tout effacer) pendant une transition.", "Antenne vidée immédiatement."),
         (11, "Clic droit sur une vignette > Mettre à l'antenne.", "Titre à l'antenne."),
-        (12, "Raccourcis F1 à F8 avec le focus dans un champ de propriétés ou de saisie live.", "Les commandes d'antenne fonctionnent quand même."),
+        (12, "Raccourcis F1 à F7 avec le focus dans un champ de propriétés ou de saisie live.", "Les commandes d'antenne fonctionnent quand même."),
         (13, "Télécommande de présentation (Page préc. / Page suiv.).", "PREVIOUS / NEXT."),
         (14, "Enchaîner 20 NEXT / PREVIOUS rapides.", "Aucun blocage ; l'état final correspond aux appuis."),
         (15, "Lire les boutons de la visu des sorties.", "De gauche à droite : PLAY, OUT, PAUSE, PREVIOUS, NEXT, FOLDER PREV., "
-                                                        "FOLDER NEXT, avec leur touche (F1, F8, F2, F3, F4, Maj+F5, F5)."),
+                                                        "FOLDER NEXT, avec leur touche F1 à F7 dans le même ordre."),
     ]))
     s += H2("7.1 Verrou du titrage (1.2.1)")
     s.append(tests("F", [
@@ -233,8 +233,8 @@ def story(version):
                                                              "modification diffusée (édition en direct)."),
         (19, "Zone déverrouillée : NEXT (mode PowerPoint) ou PLAY d'un autre titre, puis même test via Stream Deck "
              "et télécommande web.", "Le verrou se réactive à chaque passage IN, quelle que soit la commande."),
-        (20, "OUT (F8). Puis Ctrl+L hors antenne, Maj+F8, Ctrl+L.", "Après OUT, verrou relâché. Verrou manuel conservé "
-                                                                  "après Maj+F8, retiré par Ctrl+L. Lignes VERROU dans le journal."),
+        (20, "OUT (F2). Puis Ctrl+L hors antenne, Maj+F2, Ctrl+L.", "Après OUT, verrou relâché. Verrou manuel conservé "
+                                                                  "après Maj+F2, retiré par Ctrl+L. Lignes VERROU dans le journal."),
     ]))
 
     # ------------------------------------------------------------------ 8
@@ -384,7 +384,7 @@ def story(version):
         (1, "Logiciel Elgato fermé, Stream Deck branché, lancer SynthéGen.", "Barre d'état : modèle du Stream Deck ; touches illustrées."),
         (2, "Touches 1 à 7 par défaut : PLAY, OUT, PAUSE, PREVIOUS, NEXT, FOLDER PREV., FOLDER NEXT.", "Chaque touche déclenche "
                                                                                                          "la bonne commande ; libellés entiers, non coupés."),
-        (3, "État des touches.", "PLAY rouge à l'antenne ; PAUSE orange en pause ; nom du titre suivant et du dossier lisibles."),
+        (3, "État des touches.", "PLAY rouge à l'antenne ; PAUSE ambre, plus vif avec EN PAUSE en pause ; touche 4 lisible (PREV.) ; nom du titre suivant et du dossier lisibles."),
         (4, "Modifier l'affectation d'une touche et la luminosité dans Paramètres > Contrôle.", "Changement immédiat après validation."),
         (5, "Débrancher puis rebrancher le Stream Deck, Sorties > Relancer le contrôle.", "Pilotage rétabli."),
         (6, "Logiciel Elgato ouvert en même temps.", "SynthéGen indique « non connecté », sans plantage."),
