@@ -215,9 +215,11 @@ class VideoSource:
     Si t revient en arrière (re-prise d'antenne), le lecteur se repositionne au début.
     start / end : points IN et OUT dans le fichier (s) ; end = 0 : jusqu'à la fin.
     Sans boucle, la dernière image est tenue une fois le point OUT atteint.
+    Jusqu'au premier get(), seules les premières images sont décodées (préchargement du titre
+    en attente : l'image du point IN est prête au PLAY, deux images seulement en mémoire).
     """
 
-    AHEAD = 0.5  # secondes décodées à l'avance
+    AHEAD = 0.5  # secondes décodées à l'avance pendant la lecture
 
     def __init__(self, path: str, loop: bool = True, start: float = 0.0, end: float = 0.0):
         import av  # noqa: F401 (vérifie la présence de PyAV)
@@ -230,6 +232,7 @@ class VideoSource:
         self._frames: list[tuple] = []  # (temps, QImage)
         self._cond = threading.Condition()
         self._want_t = 0.0
+        self._ahead = 0.0               # AHEAD dès le premier get()
         self._reset = False
         self._running = True
         self._eof = False
@@ -273,7 +276,7 @@ class VideoSource:
             with self._cond:
                 while self._running and not self._reset and (
                         self._eof or (self._frames and
-                                      self._frames[-1][0] > self._want_t + self.AHEAD)):
+                                      self._frames[-1][0] > self._want_t + self._ahead)):
                     self._cond.wait(0.05)
                 if not self._running:
                     break
@@ -314,6 +317,11 @@ class VideoSource:
                 self._cond.notify_all()
         container.close()
 
+    @property
+    def ready(self) -> bool:
+        """Image du point IN décodée (ou fichier illisible : rien ne viendra)."""
+        return bool(self._frames) or self._eof or self.error is not None
+
     def finished(self, t: float) -> bool:
         """Vrai quand la lecture sans boucle a dépassé la dernière image (point OUT)."""
         with self._cond:
@@ -326,6 +334,7 @@ class VideoSource:
             if self._frames and t < self._frames[0][0] - 1e-3:
                 self._reset = True  # retour au début
             self._want_t = t
+            self._ahead = self.AHEAD
             self._cond.notify_all()
             while True:
                 best = None
@@ -591,6 +600,28 @@ class LiveMediaResolver:
         self.static = static
         self._videos: dict[tuple, VideoSource] = {}
         self._seqs: dict[str, ImageSequenceSource] = {}
+        self.waiting = False    # une vidéo n'avait pas encore son image du point IN (remis à zéro par l'appelant)
+
+    def _video(self, el) -> VideoSource | None:
+        """Lecteur de l'élément vidéo, (re)créé si son fichier, ses points IN / OUT ou sa boucle changent."""
+        key, loop = (el.id, el.path), media_end(el) == "loop"
+        vs = self._videos.get(key)
+        if vs is None or (vs.loop, vs.start, vs.end) != (loop, el.media_in, _end(el)):
+            if vs:
+                vs.close()
+            try:
+                vs = self._videos[key] = VideoSource(el.path, loop, el.media_in, el.media_out)
+            except Exception:
+                return None
+        return vs
+
+    def preroll(self, title) -> bool:
+        """Lance le décodage des vidéos du titre jusqu'à leur image du point IN, sans attendre.
+        Faux si le titre n'a pas de vidéo."""
+        for el in title.elements:
+            if el.visible and el.type == "video" and el.path:
+                self._video(el)
+        return bool(self._videos)
 
     def __call__(self, el, t: float) -> QImage | None:
         if not el.path:
@@ -598,15 +629,12 @@ class LiveMediaResolver:
         action = media_end(el)
         loop = action == "loop"
         if el.type == "video":
-            key = (el.id, el.path)
-            vs = self._videos.get(key)
-            if vs is None or (vs.loop, vs.start, vs.end) != (loop, el.media_in, _end(el)):
-                if vs:
-                    vs.close()
-                try:
-                    vs = self._videos[key] = VideoSource(el.path, loop, el.media_in, el.media_out)
-                except Exception:
-                    return None
+            vs = self._video(el)
+            if vs is None:
+                return None
+            if not vs.ready:        # jamais d'attente sur la première image : l'antenne ne se fige pas
+                self.waiting = True
+                return None
             if action == "hide" and vs.finished(t):
                 return None
             return vs.get(t)

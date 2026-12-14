@@ -68,6 +68,8 @@ def story(version):
         "<b>Nouveautés 1.2.7</b> : raccourcis F1 à F7 dans l'ordre des boutons (PLAY F1, OUT F2, PAUSE F3, PREVIOUS F4, "
         "NEXT F5, FOLDER PREV. F6, FOLDER NEXT F7 ; tout effacer : Maj+F2), touche PAUSE du Stream Deck en ambre "
         "comme dans la visu, libellé PREV. sur la touche Stream Deck (9.2, 12, 15).",
+        "<b>Nouveautés 1.2.8</b> : chaque vidéo démarre à l'antenne sur l'image exacte de son point IN ; les vidéos "
+        "du prochain titre sont préchargées et le décodage ne fige plus jamais les sorties (7.1).",
     ]))
 
     # ------------------------------------------------------------------ 2
@@ -381,7 +383,13 @@ def story(version):
     ], [4.0, 13.0]))
     s.append(Spacer(1, 8))
     s.append(bullets([
-        "À l'antenne, la lecture démarre au point IN à chaque PLAY. <b>PAUSE</b> (F3) fige la vidéo, nouvel appui : reprise.",
+        "À l'antenne, la lecture démarre au point IN à chaque PLAY : la première image diffusée est celle du point IN. "
+        "<b>PAUSE</b> (F3) fige la vidéo, nouvel appui : reprise.",
+        "Les vidéos du prochain titre (celui que PLAY, ou NEXT en mode PowerPoint, enverra à l'antenne) sont "
+        "préchargées jusqu'à leur image du point IN : au PLAY, la vidéo part sans délai. Si PLAY suit de trop près "
+        "la mise en attente, les sorties continuent sans se figer et la vidéo démarre au point IN dès que son "
+        "image est décodée (quelques centièmes de seconde, jusqu'à 0,5 s pour un MP4 H.264 1080p dont le IN est "
+        "loin d'une image clé).",
         "La sortie preview (PVW) et la fenêtre de création montrent l'image du point IN.",
         "Les vignettes du chutier montrent la première image visible après le point IN : une vidéo ou une séquence "
         "qui commence au noir (ou transparente) affiche ainsi son contenu dès l'import. La recherche se fait en "

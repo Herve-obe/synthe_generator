@@ -36,6 +36,7 @@ class OnAir:
         self.title = title
         self.resolver = resolver
         self.media_frame = 0       # horloge des médias (figée en pause)
+        self.shown = False         # image courante des médias affichée : l'horloge peut avancer
         self.phase = "in"          # in | on | out | done
         self.phase_frame = 0
         if self._frames(title.transition_in) == 0:
@@ -74,8 +75,15 @@ class OnAir:
         if self._frames(self.title.transition_out) == 0:
             self.phase = "done"
 
+    def paint(self, painter: QPainter, fps: float):
+        """Peint le titre à son temps média. Tant qu'une vidéo n'a pas son image du point IN,
+        l'horloge des médias reste au point IN : chaque média commence par sa première image."""
+        self.resolver.waiting = False
+        paint_title(painter, self.title, self.media_frame / fps, self.resolver)
+        self.shown = not self.resolver.waiting
+
     def advance(self, paused: bool):
-        if not paused:
+        if self.shown and not paused:
             self.media_frame += 1
         if self.phase in ("in", "out"):
             self.phase_frame += 1
@@ -105,6 +113,7 @@ class Playout(QObject):
         self.cue_index = 0
         self.program: OnAir | None = None
         self.outgoing: list[OnAir] = []
+        self._preroll: tuple[str, LiveMediaResolver] | None = None   # vidéos du prochain titre, déjà décodées
         self.paused = False
         self._dirty = True
         self._serial = 0
@@ -297,20 +306,19 @@ class Playout(QObject):
         img = new_canvas(w, h)
         p = QPainter(img)
         for inst in self.outgoing + ([self.program] if self.program else []):
-            t = inst.media_frame / self.fps
             op, dx, dy = transition_transform(inst.transition_kind(), inst.progress(), w, h)
             if op <= 0:
                 continue
             if op >= 1.0:
                 p.save()
                 p.translate(dx, dy)
-                paint_title(p, inst.title, t, inst.resolver)
+                inst.paint(p, self.fps)
                 p.restore()
             else:
                 # fondu "de groupe" : rendu dans un calque puis opacité globale
                 layer = new_canvas(w, h)
                 lp = QPainter(layer)
-                paint_title(lp, inst.title, t, inst.resolver)
+                inst.paint(lp, self.fps)
                 lp.end()
                 p.save()
                 p.setOpacity(op)
@@ -376,7 +384,29 @@ class Playout(QObject):
         self._dirty = True
         self._pvw_dirty = True
         self._update_status()
+        self._update_preroll()
         self.state_changed.emit()
+
+    def _next_take(self) -> Title | None:
+        """Titre que le prochain PLAY (ou NEXT en mode PowerPoint) enverra à l'antenne."""
+        cued = self.cued_title()
+        if cued is None or cued.id != self.program_title_id():
+            return cued
+        f = self.current_folder()
+        if self.settings.navigate_takes and self.cue_index + 1 < len(f.titles):
+            return f.titles[self.cue_index + 1]
+        return None
+
+    def _update_preroll(self):
+        """Précharge les vidéos du prochain titre : au PLAY, leur image du point IN est déjà prête."""
+        title = self._next_take()
+        if self._preroll and (title is None or self._preroll[0] != title.id):
+            self._preroll[1].close()
+            self._preroll = None
+        if title is not None and self._preroll is None:
+            resolver = LiveMediaResolver(self.static)
+            if resolver.preroll(title):
+                self._preroll = (title.id, resolver)
 
     # ----------------------------------------------------------- commandes
     def execute(self, action: str, **kw) -> bool:
@@ -435,7 +465,11 @@ class Playout(QObject):
             if el.timer_autostart and el.timer_mode != "clock" and el.timer_channel not in started:
                 started.add(el.timer_channel)
                 self.timers.command("restart", el.timer_channel)
-        self.program = OnAir(title, LiveMediaResolver(self.static))
+        if self._preroll and self._preroll[0] == title.id:
+            resolver, self._preroll = self._preroll[1], None
+        else:
+            resolver = LiveMediaResolver(self.static)
+        self.program = OnAir(title, resolver)
         self.paused = False
         f, _, _ = self.project.find_title(title.id)
         journal.event("PLAY", f"« {title.name} »" + (f" (dossier {f.name})" if f else "")

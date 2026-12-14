@@ -64,3 +64,22 @@ def media_dir(tmp_path_factory):
             "-c:v", "prores_ks", "-profile:v", "4444", "-pix_fmt", "yuva444p10le", str(mov)],
             check=True)
     return d
+
+
+@pytest.fixture(scope="session")
+def long_gop(tmp_path_factory):
+    """MP4 MPEG-4, 64 x 48, 25 i/s, 8 s, image clé toutes les 4 s ; l'image n a le niveau de gris n
+    (repère de position)."""
+    import av
+    path = tmp_path_factory.mktemp("gop") / "gop.mp4"
+    with av.open(str(path), "w") as c:
+        s = c.add_stream("mpeg4", rate=25)
+        s.width, s.height, s.pix_fmt, s.gop_size = 64, 48, "yuv420p", 100
+        s.codec_context.qmax = 2                      # qualité fixe : niveaux de gris fidèles
+        for i in range(200):
+            img = np.full((48, 64, 3), i, np.uint8)
+            for packet in s.encode(av.VideoFrame.from_ndarray(img, format="rgb24")):
+                c.mux(packet)
+        for packet in s.encode():
+            c.mux(packet)
+    return str(path)

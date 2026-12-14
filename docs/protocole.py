@@ -196,6 +196,11 @@ def story(version):
                                                                                                     "00:00:00:00 au point OUT ; figé en pause ; « (boucle) » si la vidéo boucle."),
         (23, "Importer une vidéo, puis une séquence, qui commencent au noir (ou transparentes).", "En moins de 2 s, la vignette du "
                                                                                                 "chutier montre la première image visible ; la fenêtre de création garde l'image du IN."),
+        (24, "MP4 H.264 1080p, IN à 8 s : mettre le titre en attente, attendre 1 s, PLAY.", "La première image diffusée est "
+                                                                                             "celle du IN, sans image noire ni saut."),
+        (25, "Même titre, mode PowerPoint : NEXT depuis le titre précédent à l'antenne, puis PLAY juste après une mise "
+             "en attente.", "Sorties jamais figées (le reste du titre et les minuteurs continuent) ; la vidéo démarre sur "
+                            "l'image du IN ; le décompte de la ligne Média part de la durée entière."),
     ]))
 
     # ------------------------------------------------------------------ 7

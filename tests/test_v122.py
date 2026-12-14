@@ -97,6 +97,9 @@ def test_hide_and_auto_out(qapp, media_dir):
     res = LiveMediaResolver(StaticMediaResolver())
     hide = Element(type="video", path=path, end_action="hide", media_in=1.5, w=320, h=180)
     try:
+        deadline = time.monotonic() + 3
+        while time.monotonic() < deadline and res(hide, 0.0) is None:   # première image, sans attente
+            time.sleep(0.01)
         assert res(hide, 0.0) is not None
         deadline = time.monotonic() + 3
         while time.monotonic() < deadline and not res.finished(hide, 1.0):

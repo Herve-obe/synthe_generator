@@ -2,7 +2,6 @@
 barre de lecture sur MP4, décompte du média à l'antenne)."""
 import time
 
-import pytest
 from PySide6.QtCore import QEvent, QPoint, QPointF, Qt
 from PySide6.QtGui import QMouseEvent
 from PySide6.QtWidgets import QApplication
@@ -13,26 +12,7 @@ from synthe.playout import Playout
 from synthe.settings import AppSettings
 from synthe.ui.media_import import make_media_element
 
-FPS, GOP, FRAMES = 25, 100, 200     # image clé toutes les 4 s, 8 s de vidéo
-
-
-@pytest.fixture(scope="module")
-def long_gop(tmp_path_factory):
-    """MP4 MPEG-4 à images clés espacées ; l'image n a le niveau de gris n (repère de position)."""
-    import av
-    import numpy as np
-    path = tmp_path_factory.mktemp("gop") / "gop.mp4"
-    with av.open(str(path), "w") as c:
-        s = c.add_stream("mpeg4", rate=FPS)
-        s.width, s.height, s.pix_fmt, s.gop_size = 64, 48, "yuv420p", GOP
-        s.codec_context.qmax = 2                      # qualité fixe : niveaux de gris fidèles
-        for i in range(FRAMES):
-            img = np.full((48, 64, 3), i, np.uint8)
-            for packet in s.encode(av.VideoFrame.from_ndarray(img, format="rgb24")):
-                c.mux(packet)
-        for packet in s.encode():
-            c.mux(packet)
-    return str(path)
+FPS = 25     # cadence de la vidéo long_gop (conftest.py)
 
 
 def level(img):
@@ -140,9 +120,10 @@ def test_media_countdown(qapp, long_gop):
     assert po.media_countdown() == ""                             # rien à l'antenne
     po.play()
     deadline = time.monotonic() + 5
-    while time.monotonic() < deadline and not po.media_countdown():
+    while time.monotonic() < deadline and not po.program.shown:   # image du point IN à l'antenne
         po.tick_render()
         time.sleep(0.01)
+    assert po.media_countdown() == "CLIP -00:00:04:00"            # le décompte part de la durée entière
     for _ in range(25):
         po._advance()
     assert po.media_countdown() == "CLIP -00:00:03:00"

@@ -20,6 +20,14 @@ pilotage **Stream Deck**. Python + Qt (PySide6), multiplateforme (Windows, macOS
 | Fenêtre de création principale | Canevas WYSIWYG (même moteur que l'antenne), poignées, aimantation au centre, zones de sécurité 93 % / 90 %, annuler / rétablir |
 | Fenêtre de visu des sorties key et fill | Moniteurs **FILL**, **KEY** et **PROGRAMME** (sur damier), état d'antenne, état des sorties, boutons de transport. Détachable en fenêtre flottante |
 
+## Nouveautés 1.2.8 : démarrage exact des vidéos
+
+| Fonction | Résumé |
+|---|---|
+| Image du point IN | La première image diffusée au PLAY est celle du point IN (auparavant, l'image suivante) |
+| Préchargement | Les vidéos du prochain titre (PLAY, ou NEXT en mode PowerPoint) sont décodées jusqu'à leur point IN pendant la mise en attente : au PLAY, la vidéo part sans délai |
+| Sorties jamais figées | Le premier décodage n'est plus attendu par l'antenne. MP4 H.264 1080p, IN à 8 s, PLAY immédiat : avant, sorties figées 3 x 84 ms, rien pendant 0,25 s, puis départ à IN + 3 images ; maintenant, sorties fluides et départ exact au IN |
+
 ## Nouveautés 1.2.7 : raccourcis dans l'ordre des boutons
 
 | Fonction | Résumé |
