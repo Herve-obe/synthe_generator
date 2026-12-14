@@ -437,6 +437,77 @@ class FrameSeeker(QObject):
         return target
 
 
+# ------------------------------------------------- vignettes : première image visible
+POSTER_SCAN = 10.0   # s explorées après le point IN pour trouver une image ni noire ni transparente
+
+
+def _visible(rgba: np.ndarray) -> bool:
+    """Plus de 1 % des points dépassent 10 % de niveau (couleur pondérée par l'alpha)."""
+    level = rgba[..., :3].max(axis=-1).astype(np.uint16) * rgba[..., 3] // 255
+    return bool((level > 25).mean() > 0.01)
+
+
+def first_visible_frame(kind: str, path: str, start: float, fps: float) -> QImage | None:
+    """Première image visible d'une vidéo ou d'une séquence à partir de start (s), ou None."""
+    if kind == "sequence":
+        from PIL import Image
+        i0 = int(round(start * fps))
+        for f in find_sequence(path)[i0:i0 + int(POSTER_SCAN * fps)]:
+            with Image.open(f) as im:
+                if _visible(np.asarray(im.convert("RGBA").resize((64, 36)))):
+                    return load_image(f)
+        return None
+    import av
+    with av.open(path) as c:
+        s = c.streams.video[0]
+        s.thread_type = "AUTO"
+        tb = float(s.time_base) if s.time_base else 1 / 25
+        t0 = float(s.start_time * s.time_base) if s.start_time else 0.0
+        half = 0.5 / float(s.average_rate or 25)
+        if start > 0:
+            c.seek(int((start + t0) / tb), stream=s)
+        for frame in c.decode(s):
+            ft = (frame.pts or 0) * tb - t0
+            if ft > start + POSTER_SCAN:
+                break
+            if ft >= start - half and _visible(frame.reformat(width=64, height=36, format="rgba").to_ndarray()):
+                return rgba_array_to_qimage(frame.to_ndarray(format="rgba"))
+    return None
+
+
+class PosterFinder(QObject):
+    """Images des vignettes des vidéos et séquences : la première image visible après le point IN
+    (une animation qui part du noir ou du transparent se reconnaît d'un coup d'œil), cherchée
+    en arrière-plan. En attendant, ou si tout est noir, la vignette montre l'image au point IN."""
+
+    ready = Signal()   # une image a été trouvée (émis depuis le fil de recherche)
+
+    def __init__(self):
+        super().__init__()
+        self._found: dict[tuple, QImage | None] = {}
+        self._pool: ThreadPoolExecutor | None = None
+
+    def get(self, key: tuple, el) -> QImage | None:
+        if key not in self._found:
+            self._found[key] = None       # recherche lancée (reste None si rien n'est visible)
+            if self._pool is None:
+                self._pool = ThreadPoolExecutor(1, thread_name_prefix="vignette")
+            self._pool.submit(self._find, key, el.type, el.path, el.media_in, el.fps)
+        return self._found[key]
+
+    def _find(self, key: tuple, *args):
+        try:
+            img = first_visible_frame(*args)
+        except Exception:  # fichier illisible : la vignette garde l'image au point IN
+            return
+        if img is not None:
+            self._found[key] = img
+            self.ready.emit()
+
+    def clear(self):
+        self._found.clear()
+
+
 # --------------------------------------------------------- résolveurs de média
 class StaticMediaResolver:
     """Pour l'éditeur et les vignettes : image fixe / première image (mise en cache)."""
@@ -447,6 +518,7 @@ class StaticMediaResolver:
         # position de défilement affichée dans l'éditeur, par id d'élément (non enregistrée)
         self.scrub: dict[str, float] = {}
         self.seeker = FrameSeeker()
+        self.posters = PosterFinder()
 
     def _key(self, el):
         try:
@@ -488,6 +560,14 @@ class StaticMediaResolver:
                 self._cache[key] = None
         return self._cache[key]
 
+    def poster(self, el, t: float) -> QImage | None:
+        """Pour les vignettes : première image visible des vidéos et séquences (voir PosterFinder)."""
+        if el.type in ("video", "sequence") and el.path:
+            img = self.posters.get(self._key(el) + (round(el.media_in, 3), el.fps), el)
+            if img is not None:
+                return img
+        return self(el, t)
+
     def invalidate(self, path: str | None = None):
         if path is None:
             self._cache.clear()
@@ -496,6 +576,7 @@ class StaticMediaResolver:
             self._cache = {k: v for k, v in self._cache.items() if k[1] != path}
             self._seq.pop(path, None)
         self.seeker.clear()
+        self.posters.clear()
 
 
 def _end(el) -> float:

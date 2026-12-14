@@ -44,7 +44,7 @@ def story(version):
         "Ingest d'images PNG et TGA avec alpha, de séquences d'images TGA et de vidéos .MOV avec alpha.",
         "Création graphique : texte, rectangle, ellipse ou cercle, ligne, triangle, couleurs RGB et transparence.",
         "Génération des caractères en live : modification des textes à l'antenne, champs heure et date.",
-        "Pilotage par Stream Deck (PLAY, PAUSE, RETURN, NEXT, FOLDER NEXT, OUT), clavier, réseau (HTTP).",
+        "Pilotage par Stream Deck (PLAY, OUT, PAUSE, PREVIOUS, NEXT, FOLDER PREV., FOLDER NEXT), clavier, réseau (HTTP).",
         "<b>Nouveautés 1.2</b> : minuteurs (compte à rebours, chronomètre, horloge) pilotables, QR codes, mires de "
         "contrôle des sorties, sortie preview (PVW), import de tableaux CSV / Excel (un titre par ligne), formulaire "
         "de saisie dans la télécommande web, sauvegarde de secours et journal d'exploitation.",
@@ -62,6 +62,9 @@ def story(version):
         "<b>Nouveautés 1.2.5</b> (retours du protocole de test) : décompte du média à l'antenne dans la visu (11.1), "
         "barre de lecture et lecture d'essai fluides sur les MP4 (7.1), réordonnancement des vignettes corrigé (4.2), "
         "séquences d'images jouées une fois par défaut, menu <i>Fichier &gt; Paramètres</i>.",
+        "<b>Nouveautés 1.2.6</b> : barre d'insertion pendant le glisser-déposer des vignettes (4.2), boutons de transport "
+        "PLAY, OUT, PAUSE, PREVIOUS, NEXT, FOLDER PREV., FOLDER NEXT (9.2 ; RETURN devient PREVIOUS), vignette des "
+        "vidéos et séquences qui commencent au noir (7.1).",
     ]))
 
     # ------------------------------------------------------------------ 2
@@ -144,8 +147,10 @@ def story(version):
         "<b>+ Bandeau</b> crée un bandeau bas d'écran prêt à l'emploi (fond, filet de couleur, champs NOM et FONCTION).",
         "<b>+ Vide</b> crée un titre vide. <b>Dupliquer</b> copie le titre sélectionné juste après lui.",
         "<b>Clic</b> sur une vignette : le titre devient le titre en attente (NEXT, cadre vert) et s'affiche dans la fenêtre de création.",
-        "<b>Glisser-déposer</b> une vignette sur une autre : elle prend sa place (les suivantes se décalent) ; "
-        "déposée dans le vide après la dernière, elle passe en fin de dossier. C'est l'ordre utilisé par NEXT et RETURN.",
+        "<b>Glisser-déposer</b> une vignette : pendant le glisser, une <b>barre orange</b> montre où elle sera insérée "
+        "(entre deux vignettes, comme dans la trieuse de diapositives de PowerPoint). Au lâcher, la vignette prend cette "
+        "place et les suivantes se décalent ; dans le vide après la dernière, elle passe en fin de dossier. "
+        "C'est l'ordre utilisé par NEXT et PREVIOUS.",
         "<b>Clic droit</b> : Mettre à l'antenne, Renommer, Dupliquer, Déplacer vers un autre dossier, Supprimer, nouveaux titres.",
     ]))
     s.append(box("Repères de couleur", ["Cadre <font color='#C4161C'><b>rouge PGM</b></font> : titre à l'antenne. "
@@ -215,7 +220,7 @@ def story(version):
                  "voir 9.4).", "warn"))
     s += H2("5.3 Verrou du titrage à l'antenne")
     s.append(P("Pour éviter de modifier par erreur un titre diffusé, <b>chaque passage à l'antenne (IN)</b> verrouille la zone "
-               "de modification du titrage : PLAY (F1), NEXT ou RETURN en mode PowerPoint, touche Stream Deck, API HTTP ou "
+               "de modification du titrage : PLAY (F1), NEXT ou PREVIOUS en mode PowerPoint, touche Stream Deck, API HTTP ou "
                "télécommande web, <i>Mettre à l'antenne</i> depuis le chutier."))
     s.append(fig("25_verrou_titrage.png", "titrage verrouillé après un PLAY : cadenas rouge, zone grisée", max_h=9 * cm))
     s.append(table([
@@ -374,7 +379,10 @@ def story(version):
     s.append(Spacer(1, 8))
     s.append(bullets([
         "À l'antenne, la lecture démarre au point IN à chaque PLAY. <b>PAUSE</b> (F2) fige la vidéo, nouvel appui : reprise.",
-        "Les vignettes du chutier et la sortie preview (PVW) montrent l'image du point IN.",
+        "La sortie preview (PVW) et la fenêtre de création montrent l'image du point IN.",
+        "Les vignettes du chutier montrent la première image visible après le point IN : une vidéo ou une séquence "
+        "qui commence au noir (ou transparente) affiche ainsi son contenu dès l'import. La recherche se fait en "
+        "arrière-plan sur les 10 premières secondes ; si tout est noir, la vignette garde l'image du point IN.",
         "Les projets enregistrés avant la 1.2.2 gardent leur réglage : une vidéo « en boucle » reste en boucle.",
         "Chaque sortie automatique sur fin de média est notée dans le journal (catégorie AUTO).",
     ]))
@@ -411,23 +419,23 @@ def story(version):
     s.append(table([
         ["Commande", "Effet", "Clavier", "Stream Deck"],
         ["PLAY", "Envoie le titre en attente à l'antenne. Si le titre à l'antenne est en pause, reprend la lecture.", "F1", "Touche 1"],
-        ["PAUSE", "Fige vidéos, séquences et décompte de sortie auto. Nouvel appui : reprise.", "F2", "Touche 2"],
-        ["RETURN", "Titre précédent du dossier.", "F3, Page préc.", "Touche 3"],
-        ["NEXT", "Titre suivant du dossier.", "F4, Page suiv.", "Touche 4"],
-        ["FOLDER NEXT", "Dossier suivant (le premier titre passe en attente, l'antenne n'est pas modifiée). Boucle au premier dossier.", "F5", "Touche 5"],
-        ["Dossier précédent", "Dossier précédent.", "Maj+F5", "Configurable"],
-        ["OUT", "Sortie du titre à l'antenne avec sa transition de sortie.", "F8", "Touche 6"],
+        ["OUT", "Sortie du titre à l'antenne avec sa transition de sortie.", "F8", "Touche 2"],
+        ["PAUSE", "Fige vidéos, séquences et décompte de sortie auto. Nouvel appui : reprise.", "F2", "Touche 3"],
+        ["PREVIOUS", "Titre précédent du dossier (s'appelait RETURN avant la 1.2.6).", "F3, Page préc.", "Touche 4"],
+        ["NEXT", "Titre suivant du dossier.", "F4, Page suiv.", "Touche 5"],
+        ["FOLDER PREV.", "Dossier précédent (le premier titre passe en attente, l'antenne n'est pas modifiée). Boucle au dernier dossier.", "Maj+F5", "Touche 6"],
+        ["FOLDER NEXT", "Dossier suivant (le premier titre passe en attente, l'antenne n'est pas modifiée). Boucle au premier dossier.", "F5", "Touche 7"],
         ["Tout effacer", "Coupe immédiatement tout ce qui est à l'antenne (sans transition).", "Maj+F8", "-"],
     ], [2.8, 8.6, 2.6, 3.0]))
     s.append(P("Les touches Page précédente / Page suivante permettent d'utiliser une télécommande de présentation (pointeur "
-               "type « clicker ») pour RETURN et NEXT."))
+               "type « clicker ») pour PREVIOUS et NEXT. Les boutons de la visu des sorties suivent le même ordre."))
     s += H2("9.3 Mode PowerPoint")
     s.append(P("Activé par défaut (<i>Fichier &gt; Paramètres &gt; Comportement</i>). Quand un titre est à l'antenne, <b>NEXT</b> et "
-               "<b>RETURN</b> envoient <b>directement</b> le titre suivant ou précédent à l'antenne, comme dans une présentation. "
+               "<b>PREVIOUS</b> envoient <b>directement</b> le titre suivant ou précédent à l'antenne, comme dans une présentation. "
                "Quand rien n'est à l'antenne, ils déplacent seulement le titre en attente."))
-    s.append(P("Désactivé, NEXT et RETURN ne font que déplacer le titre en attente : il faut ensuite PLAY. Ce mode est plus sûr "
+    s.append(P("Désactivé, NEXT et PREVIOUS ne font que déplacer le titre en attente : il faut ensuite PLAY. Ce mode est plus sûr "
                "quand l'opérateur prépare le titre suivant pendant qu'un autre est à l'antenne."))
-    s.append(P("En fin et en début de dossier, NEXT et RETURN restent sur le dernier ou le premier titre (pas de bouclage)."))
+    s.append(P("En fin et en début de dossier, NEXT et PREVIOUS restent sur le dernier ou le premier titre (pas de bouclage)."))
     s += H2("9.4 Édition en direct ou copie figée")
     s.append(P("Activée par défaut : le titre à l'antenne et le titre modifié dans la fenêtre de création sont le même objet, toute "
                "modification est diffusée immédiatement. Désactivée (<i>Fichier &gt; Paramètres &gt; Comportement</i>), une copie du titre est "
@@ -638,14 +646,17 @@ def story(version):
     s.append(table([
         ["Touche", "Action par défaut", "Affichage"],
         ["1", "PLAY", "Rouge quand un titre est à l'antenne ; nom du titre en attente en bas de la touche."],
-        ["2", "PAUSE", "Orange quand la lecture est en pause."],
-        ["3", "RETURN", "-"],
-        ["4", "NEXT", "-"],
-        ["5", "FOLDER NEXT", "Nom du dossier courant en bas de la touche."],
-        ["6", "OUT", "-"],
+        ["2", "OUT", "-"],
+        ["3", "PAUSE", "Orange quand la lecture est en pause."],
+        ["4", "PREVIOUS", "-"],
+        ["5", "NEXT", "-"],
+        ["6", "FOLDER PREV.", "Nom du dossier courant en bas de la touche."],
+        ["7", "FOLDER NEXT", "Nom du dossier courant en bas de la touche."],
     ], [2, 4, 11]))
     s.append(fig("13_param_controle.png", "Paramètres > Contrôle : API HTTP et affectation des 15 touches", width=0.62))
-    s.append(P("Chaque touche (1 à 15) peut recevoir PLAY, PAUSE, RETURN, NEXT, FOLDER NEXT, OUT, FOLDER PREV, "
+    s.append(P("Une configuration enregistrée avant la 1.2.6 garde sa disposition (RETURN y devient PREVIOUS) ; "
+               "les nouvelles touches par défaut ci-dessus s'appliquent aux nouvelles installations."))
+    s.append(P("Chaque touche (1 à 15) peut recevoir PLAY, OUT, PAUSE, PREVIOUS, NEXT, FOLDER PREV., FOLDER NEXT, "
                "les commandes de minuteur (MINUT. A ou B : départ / pause ; RAZ A ou B : remise à zéro), MIRE (barres "
                "EBU, nouvel appui : retour au programme) ou rien. Les touches de minuteur affichent le temps restant, "
                "en vert (normal), orange (alerte) ou rouge (fin), en gris à l'arrêt. "
@@ -674,7 +685,7 @@ def story(version):
     s.append(table([
         ["Adresse (GET ou POST)", "Effet"],
         ["/api/play, /api/pause, /api/out", "PLAY, PAUSE, OUT"],
-        ["/api/next, /api/return", "NEXT, RETURN"],
+        ["/api/next, /api/previous", "NEXT, PREVIOUS (/api/return reste accepté)"],
         ["/api/folder_next, /api/folder_previous", "Dossier suivant, précédent"],
         ["/api/status", "État en JSON : titre à l'antenne, en attente, dossier, pause, format"],
         ["/api/text?name=NOM&amp;value=Jean%20DUPONT", "Change le texte NOM du titre à l'antenne (ajouter &amp;target=cue pour le titre suivant)"],
@@ -742,10 +753,10 @@ def story(version):
         ["Raccourci", "Action", "Raccourci", "Action"],
         ["F1", "PLAY", "Ctrl+Z / Ctrl+Y", "Annuler / rétablir"],
         ["F2", "PAUSE", "Ctrl+D", "Dupliquer l'élément"],
-        ["F3 / Page préc.", "RETURN", "Suppr", "Supprimer l'élément"],
+        ["F3 / Page préc.", "PREVIOUS", "Suppr", "Supprimer l'élément"],
         ["F4 / Page suiv.", "NEXT", "Flèches (Maj)", "Déplacer de 1 px (10 px)"],
         ["F5", "FOLDER NEXT", "Ctrl+Maj+Haut / Bas", "Premier plan / arrière-plan"],
-        ["Maj+F5", "Dossier précédent", "Échap", "Outil Sélection, désélection"],
+        ["Maj+F5", "FOLDER PREV.", "Échap", "Outil Sélection, désélection"],
         ["F8", "OUT", "Ctrl+,", "Paramètres"],
         ["Maj+F8", "Tout effacer (cut)", "Ctrl+N / O / S", "Nouveau / Ouvrir / Enregistrer"],
         ["F9", "Minuteur A : départ / pause", "Maj+F9", "Minuteur A : remise à zéro"],

@@ -23,7 +23,7 @@ def test_http_api(qapp):
     http.start()
     try:
         base = f"http://127.0.0.1:{port}"
-        for a in ("play", "pause", "next", "return", "folder_next", "out"):
+        for a in ("play", "out", "pause", "previous", "next", "folder_previous", "folder_next", "return"):
             r = json.loads(urllib.request.urlopen(f"{base}/api/{a}", timeout=3).read())
             assert r["ok"]
         urllib.request.urlopen(f"{base}/api/text?name=NOM&value=J%C3%A9r%C3%B4me", timeout=3)
@@ -32,10 +32,11 @@ def test_http_api(qapp):
         html = urllib.request.urlopen(base + "/", timeout=3).read().decode()
         assert "FOLDER NEXT" in html
         deadline = time.time() + 2
-        while len(received) < 7 and time.time() < deadline:
+        while len(received) < 9 and time.time() < deadline:
             qapp.processEvents()
             time.sleep(0.01)
-        assert [a for a, _ in received] == ["play", "pause", "next", "return", "folder_next", "out", "text"]
+        assert [a for a, _ in received] == ["play", "out", "pause", "previous", "next", "folder_previous",
+                                             "folder_next", "return", "text"]
         assert received[-1][1] == {"name": "NOM", "value": "Jérôme"}
     finally:
         http.close()

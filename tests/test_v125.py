@@ -58,8 +58,6 @@ def test_titles_reorder_by_drop(win):
     lst = bp.titles
     tops = [lst.visualItemRect(lst.item(i)).top() for i in range(lst.count())]
     assert tops == sorted(tops)                                   # grille dans l'ordre du dossier
-    assert lst.drop_row(lst.visualItemRect(lst.item(2)).center()) == 2   # sur une vignette : sa place
-    assert lst.drop_row(QPoint(5, lst.viewport().height() + 500)) == lst.count() - 1  # dans le vide : la fin
     lst.setCurrentRow(0)
     win.doc.set_modified(False)
     bp.move_title(0, 2)

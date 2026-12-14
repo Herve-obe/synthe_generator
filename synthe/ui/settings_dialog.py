@@ -249,7 +249,7 @@ class SettingsDialog(QDialog):
         # ---------------------------------------------------- comportement
         w = QWidget()
         f = QFormLayout(w)
-        self.nav = QCheckBox("NEXT / RETURN envoient directement le titre à l'antenne "
+        self.nav = QCheckBox("NEXT / PREVIOUS envoient directement le titre à l'antenne "
                              "quand un titre est déjà à l'antenne (mode PowerPoint)")
         self.nav.setChecked(settings.navigate_takes)
         f.addRow(self.nav)

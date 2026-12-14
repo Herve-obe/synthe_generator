@@ -5,8 +5,8 @@ Commandes (Stream Deck / HTTP / clavier / boutons) :
   PLAY        : met le titre en attente à l'antenne (ou reprend après PAUSE)
   PAUSE       : fige les médias (vidéos, séquences) et la sortie auto ; bascule
   NEXT        : titre suivant du dossier (passe à l'antenne si mode "PowerPoint")
-  RETURN      : titre précédent du dossier (idem)
-  FOLDER NEXT : dossier suivant du chutier (premier titre en attente)
+  PREVIOUS    : titre précédent du dossier (idem ; « return » accepté, ancien nom)
+  FOLDER PREV. / FOLDER NEXT : dossier précédent / suivant du chutier (premier titre en attente)
   OUT         : sortie du titre à l'antenne (transition de sortie)
 """
 from __future__ import annotations

@@ -39,31 +39,85 @@ ID_ROLE = Qt.ItemDataRole.UserRole
 
 
 class TitleList(QListWidget):
-    """Vignettes des titres. Déposer une vignette sur une autre lui donne sa place ; dans le vide, la fin.
+    """Vignettes des titres. Pendant le glisser, une barre montre où la vignette sera insérée
+    (comme la trieuse de diapositives de PowerPoint) : verticale entre deux vignettes côte à côte,
+    horizontale entre deux vignettes en colonne.
 
-    Le glisser ne déplace rien dans la vue : il signale le déplacement, le chutier réordonne le
+    Le dépôt ne déplace rien dans la vue : il signale le déplacement, le chutier réordonne le
     projet puis reconstruit la liste (pas de positions libres ni de vignette hors grille).
     """
     reordered = Signal(int, int)   # (ligne glissée, ligne de destination)
+    BAR = QColor(255, 170, 0)
 
-    def drop_row(self, pos: QPoint) -> int:
-        item = self.itemAt(pos)
-        return self.row(item) if item else self.count() - 1
+    def __init__(self):
+        super().__init__()
+        self._insert: tuple[int, int] | None = None   # (point d'insertion, ordonnée du curseur) pendant le glisser
+
+    def _across(self) -> bool:
+        """Vignettes côte à côte (grille) plutôt qu'en colonne."""
+        return self.count() > 1 and self.visualItemRect(self.item(0)).top() == self.visualItemRect(self.item(1)).top()
+
+    def insert_index(self, pos: QPoint) -> int:
+        """Point d'insertion (0 à count) : nombre de vignettes avant le curseur dans l'ordre de lecture."""
+        across = self._across()
+        n = 0
+        for i in range(self.count()):
+            r = self.visualItemRect(self.item(i))
+            if across:
+                n += r.bottom() < pos.y() or (r.top() <= pos.y() <= r.bottom() and r.center().x() < pos.x())
+            else:
+                n += r.center().y() < pos.y()
+        return n
+
+    def _bar(self, index: int, y: int) -> QRect:
+        """Barre d'insertion : avant la vignette index, ou après la précédente si elle est sur la
+        ligne du curseur (fin de ligne d'une grille, fin du dossier)."""
+        before = self.visualItemRect(self.item(index - 1)) if index else None
+        if self._across():
+            if before is not None and (index == self.count() or before.top() <= y <= before.bottom()):
+                r, x = before, before.right()
+            else:
+                r = self.visualItemRect(self.item(index))
+                x = r.left()
+            return QRect(x - 2, r.top() + 4, 4, r.height() - 8)
+        r = before if index == self.count() else self.visualItemRect(self.item(index))
+        yb = r.bottom() if index == self.count() else r.top()
+        return QRect(r.left() + 4, yb - 2, r.width() - 8, 4)
+
+    def _show_insert(self, insert: tuple[int, int] | None):
+        if insert != self._insert:
+            self._insert = insert
+            self.viewport().update()
+
+    def paintEvent(self, e):
+        super().paintEvent(e)
+        if self._insert is not None and self.count():
+            p = QPainter(self.viewport())
+            p.fillRect(self._bar(*self._insert), self.BAR)
+            p.end()
 
     def dragMoveEvent(self, e):
         super().dragMoveEvent(e)   # défilement automatique près des bords
         if e.source() is self:
             e.acceptProposedAction()
+            pos = e.position().toPoint()
+            self._show_insert((self.insert_index(pos), pos.y()))
         else:
             e.ignore()
 
+    def dragLeaveEvent(self, e):
+        super().dragLeaveEvent(e)
+        self._show_insert(None)
+
     def dropEvent(self, e):
+        self._show_insert(None)
         if e.source() is not self:
             e.ignore()
             return
         e.setDropAction(Qt.DropAction.IgnoreAction)   # rien à retirer à la source : la liste est reconstruite
         e.accept()
-        src, dst = self.currentRow(), self.drop_row(e.position().toPoint())
+        src, ins = self.currentRow(), self.insert_index(e.position().toPoint())
+        dst = ins - 1 if ins > src else ins          # ligne finale, une fois la vignette retirée
         if src >= 0 and dst != src:
             self.reordered.emit(src, dst)
 
@@ -123,6 +177,7 @@ class BinPanel(QWidget):
         super().__init__()
         self.doc = doc
         self.static = static_resolver
+        static_resolver.posters.ready.connect(self._refresh_thumbs)   # première image visible trouvée
         self.program_id = None
         self.cued_id = None
         self._thumbs: dict[str, QPixmap] = {}
@@ -168,7 +223,7 @@ class BinPanel(QWidget):
         self.titles.setSpacing(2)
         self.titles.setUniformItemSizes(True)
         self.titles.setDragDropMode(QAbstractItemView.DragDropMode.InternalMove)
-        self.titles.setDropIndicatorShown(False)   # la vignette visée cède sa place (TitleList)
+        self.titles.setDropIndicatorShown(False)   # barre d'insertion dessinée par TitleList
         self.titles.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
         self.titles.setItemDelegate(TitleDelegate(self))
         self.titles.currentRowChanged.connect(self._title_picked)
@@ -200,7 +255,7 @@ class BinPanel(QWidget):
             if title is None:
                 return None
             img = render_thumbnail(title, self.doc.project.width, self.doc.project.height,
-                                   THUMB_W, self.static)
+                                   THUMB_W, self.static.poster)
             pix = self._thumbs[title_id] = QPixmap.fromImage(img)
         return pix
 
@@ -208,6 +263,10 @@ class BinPanel(QWidget):
         self._dirty_thumbs.add(title_id)
         if not self._thumb_timer.isActive():
             self._thumb_timer.start(150)
+
+    def _refresh_thumbs(self):
+        self._thumbs.clear()
+        self.titles.viewport().update()
 
     def _flush_thumbs(self):
         for tid in self._dirty_thumbs:
@@ -247,7 +306,7 @@ class BinPanel(QWidget):
         self.titles.blockSignals(False)
 
     def set_state(self, folder_index: int, title_index: int, program_id, cued_id):
-        """Synchronise l'affichage sur l'état d'antenne (FOLDER NEXT, NEXT, RETURN...)."""
+        """Synchronise l'affichage sur l'état d'antenne (FOLDER NEXT, NEXT, PREVIOUS...)."""
         self.program_id, self.cued_id = program_id, cued_id
         if folder_index != self.folders.currentRow() and 0 <= folder_index < self.folders.count():
             self.folders.blockSignals(True)

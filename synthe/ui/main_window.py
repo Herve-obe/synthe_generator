@@ -32,7 +32,7 @@ from ..outputs.screen_output import ScreenOutput
 from ..outputs.supervisor import OutputSupervisor, Slot
 from ..patterns import PATTERNS
 from ..playout import Playout
-from ..settings import AppSettings
+from ..settings import ACTIONS, TRANSPORT, AppSettings
 from .bin_panel import BinPanel
 from .canvas import EditorCanvas
 from .document import Document
@@ -261,11 +261,10 @@ class MainWindow(QMainWindow):
                                        QKeySequence("Ctrl+L"))
 
         m = mb.addMenu("&Antenne")
-        for action, label, key in (("play", "PLAY", "F1"), ("pause", "PAUSE", "F2"),
-                                   ("return", "RETURN (précédent)", "F3"), ("next", "NEXT (suivant)", "F4"),
-                                   ("folder_next", "FOLDER NEXT (dossier suivant)", "F5"),
-                                   ("folder_previous", "Dossier précédent", "Shift+F5"),
-                                   ("out", "OUT (sortie du titre)", "F8")):
+        hints = {"out": "sortie du titre", "previous": "titre précédent", "next": "titre suivant",
+                 "folder_previous": "dossier précédent", "folder_next": "dossier suivant"}
+        for action, key in TRANSPORT:
+            label = ACTIONS[action] + (f" ({hints[action]})" if action in hints else "")
             a = m.addAction(label, lambda a=action: self.playout.execute(a))
             a.setShortcut(QKeySequence(key))
             a.setShortcutContext(Qt.ShortcutContext.ApplicationShortcut)
@@ -309,8 +308,8 @@ class MainWindow(QMainWindow):
         m.addAction("À propos", self._about)
 
     def _build_shortcuts(self):
-        # Télécommandes de présentation (PageUp / PageDown) : RETURN / NEXT
-        for key, action in (("PgDown", "next"), ("PgUp", "return")):
+        # Télécommandes de présentation (PageUp / PageDown) : PREVIOUS / NEXT
+        for key, action in (("PgDown", "next"), ("PgUp", "previous")):
             sc = QShortcut(QKeySequence(key), self)
             sc.setContext(Qt.ShortcutContext.ApplicationShortcut)
             sc.activated.connect(lambda a=action: self.playout.execute(a))
@@ -623,8 +622,8 @@ class MainWindow(QMainWindow):
         QMessageBox.about(self, APP_NAME,
                           f"<b>{APP_NAME} {__version__}</b><br>Générateur de caractères : sorties KEY/FILL "
                           "(écrans, NDI), ingest PNG/TGA/séquences/MOV alpha, pilotage Stream Deck et HTTP.<br><br>"
-                          "Raccourcis : F1 PLAY, F2 PAUSE, F3 RETURN, F4 NEXT, F5 FOLDER NEXT, F8 OUT, "
-                          "PageUp/PageDown = RETURN/NEXT.<br>"
+                          "Raccourcis : F1 PLAY, F8 OUT, F2 PAUSE, F3 PREVIOUS, F4 NEXT, Maj+F5 FOLDER PREV., "
+                          "F5 FOLDER NEXT, PageUp/PageDown = PREVIOUS/NEXT.<br>"
                           "F9 / Maj+F9 : minuteur A départ-pause / remise à zéro.<br>"
                           "Champs dynamiques dans les textes : {HEURE}, {HM}, {DATE}.")
 

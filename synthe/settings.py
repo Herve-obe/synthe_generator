@@ -7,15 +7,20 @@ from dataclasses import asdict, dataclass, field, fields
 
 from PySide6.QtCore import QStandardPaths
 
+# Commandes d'antenne dans l'ordre des boutons de la visu et des touches Stream Deck par défaut,
+# avec leur raccourci clavier (notation Qt)
+TRANSPORT = (("play", "F1"), ("out", "F8"), ("pause", "F2"), ("previous", "F3"), ("next", "F4"),
+             ("folder_previous", "Shift+F5"), ("folder_next", "F5"))
+
 # Actions pilotables (Stream Deck, HTTP, clavier)
 ACTIONS = {
     "play": "PLAY",
-    "pause": "PAUSE",
-    "return": "RETURN",
-    "next": "NEXT",
-    "folder_next": "FOLDER NEXT",
     "out": "OUT",
-    "folder_previous": "FOLDER PREV",
+    "pause": "PAUSE",
+    "previous": "PREVIOUS",
+    "next": "NEXT",
+    "folder_previous": "FOLDER PREV.",
+    "folder_next": "FOLDER NEXT",
     # v1.2 : minuteurs (canaux A et B), mire
     "timer_toggle_a": "MINUT. A (départ/pause)",
     "timer_reset_a": "MINUT. A (remise à zéro)",
@@ -25,14 +30,7 @@ ACTIONS = {
     "none": "(aucune)",
 }
 
-DEFAULT_STREAMDECK_KEYS = {
-    "0": "play",
-    "1": "pause",
-    "2": "return",
-    "3": "next",
-    "4": "folder_next",
-    "5": "out",
-}
+DEFAULT_STREAMDECK_KEYS = {str(i): action for i, (action, _key) in enumerate(TRANSPORT)}
 
 
 @dataclass
@@ -61,11 +59,15 @@ class AppSettings:
     streamdeck_brightness: int = 60
     streamdeck_keys: dict = field(default_factory=lambda: dict(DEFAULT_STREAMDECK_KEYS))
     # Comportement
-    navigate_takes: bool = True         # NEXT/RETURN passent directement à l'antenne
+    navigate_takes: bool = True         # NEXT/PREVIOUS passent directement à l'antenne
     live_edit: bool = True              # les modifications du titre à l'antenne sont immédiates
     show_safe_areas: bool = True
     autosave_interval: int = 60         # sauvegarde de secours (s), 0 = désactivée
     last_project: str = ""
+
+    def __post_init__(self):
+        # réglages antérieurs à 1.2.6 : PREVIOUS s'appelait RETURN (action "return")
+        self.streamdeck_keys = {k: "previous" if a == "return" else a for k, a in self.streamdeck_keys.items()}
 
     @staticmethod
     def config_dir() -> str:

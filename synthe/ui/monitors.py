@@ -8,6 +8,7 @@ from PySide6.QtWidgets import QGridLayout, QHBoxLayout, QLabel, QPushButton, QSi
 
 from ..frames import FrameSet, bgra_to_qimage
 from ..renderer import draw_checker
+from ..settings import ACTIONS, TRANSPORT
 
 MON_W = 480
 
@@ -99,13 +100,12 @@ class OutputMonitor(QWidget):
         # transport
         tr = QHBoxLayout()
         self.buttons = {}
-        for action, label, color, key in (
-                ("play", "PLAY", "#b3261e", "F1"), ("pause", "PAUSE", "#a07400", "F2"),
-                ("return", "RETURN", "#2c4f7c", "F3"), ("next", "NEXT", "#2c4f7c", "F4"),
-                ("folder_next", "FOLDER NEXT", "#553a85", "F5"), ("out", "OUT", "#555", "F8")):
-            b = QPushButton(f"{label}\n{key}")
+        colors = {"play": "#b3261e", "out": "#555", "pause": "#a07400", "previous": "#2c4f7c", "next": "#2c4f7c",
+                  "folder_previous": "#553a85", "folder_next": "#553a85"}
+        for action, key in TRANSPORT:
+            b = QPushButton(f"{ACTIONS[action]}\n{key.replace('Shift', 'Maj')}")
             b.setMinimumHeight(46)
-            b.setStyleSheet(f"QPushButton{{background:{color};color:white;font-weight:bold;"
+            b.setStyleSheet(f"QPushButton{{background:{colors[action]};color:white;font-weight:bold;"
                             f"border-radius:4px}}QPushButton:pressed{{background:#000}}")
             b.clicked.connect(lambda _=False, a=action: self.command.emit(a))
             tr.addWidget(b)

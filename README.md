@@ -20,6 +20,15 @@ pilotage **Stream Deck**. Python + Qt (PySide6), multiplateforme (Windows, macOS
 | Fenêtre de création principale | Canevas WYSIWYG (même moteur que l'antenne), poignées, aimantation au centre, zones de sécurité 93 % / 90 %, annuler / rétablir |
 | Fenêtre de visu des sorties key et fill | Moniteurs **FILL**, **KEY** et **PROGRAMME** (sur damier), état d'antenne, état des sorties, boutons de transport. Détachable en fenêtre flottante |
 
+## Nouveautés 1.2.6 : retours du protocole de test (suite)
+
+| Fonction | Résumé |
+|---|---|
+| Barre d'insertion | Pendant le glisser-déposer d'une vignette du chutier, une barre orange montre où elle sera insérée, comme la trieuse de diapositives de PowerPoint |
+| Boutons de transport | Dans cet ordre : PLAY, OUT, PAUSE, PREVIOUS (ex-RETURN), NEXT, FOLDER PREV., FOLDER NEXT. Même ordre sur le Stream Deck par défaut, la télécommande web et le menu Antenne. Les configurations existantes gardent leur disposition ; `/api/return` reste accepté |
+| Vignette des médias | Une vidéo ou une séquence qui commence au noir (ou transparente) montre dans sa vignette la première image visible (recherche en arrière-plan sur 10 s après le point IN) |
+| Stream Deck | Police réduite automatiquement quand un libellé est trop large pour la touche (PREVIOUS) |
+
 ## Nouveautés 1.2.5 : retours du protocole de test
 
 | Fonction | Résumé |
@@ -59,7 +68,7 @@ pilotage **Stream Deck**. Python + Qt (PySide6), multiplateforme (Windows, macOS
 
 ## Nouveauté 1.2.1 : verrou du titrage à l'antenne
 
-À chaque passage à l'antenne (IN : PLAY / F1, NEXT ou RETURN en mode PowerPoint, Stream Deck, API HTTP, télécommande web, chutier), la zone de modification du titrage est **verrouillée et grisée** : fenêtre de création, barre d'outils, panneau Propriétés, menu Édition. Le **bouton cadenas** au-dessus de la fenêtre de création (ou Ctrl+L) déverrouille volontairement ; le verrou se réactive au passage IN suivant et se relâche quand plus rien n'est à l'antenne. Le chutier, la Saisie live, la télécommande web et l'API restent actifs. Les verrouillages manuels sont notés dans le journal (catégorie VERROU).
+À chaque passage à l'antenne (IN : PLAY / F1, NEXT ou PREVIOUS en mode PowerPoint, Stream Deck, API HTTP, télécommande web, chutier), la zone de modification du titrage est **verrouillée et grisée** : fenêtre de création, barre d'outils, panneau Propriétés, menu Édition. Le **bouton cadenas** au-dessus de la fenêtre de création (ou Ctrl+L) déverrouille volontairement ; le verrou se réactive au passage IN suivant et se relâche quand plus rien n'est à l'antenne. Le chutier, la Saisie live, la télécommande web et l'API restent actifs. Les verrouillages manuels sont notés dans le journal (catégorie VERROU).
 
 ## Nouveautés 1.2
 
@@ -97,7 +106,7 @@ L'exécutable n'est pas signé : si Windows SmartScreen bloque, cliquer « Infor
 ### Stream Deck en USB direct
 - **Fermer le logiciel Elgato Stream Deck** (il garde l'accès exclusif au périphérique).
 - Windows : `hidapi.dll` est fourni par l'installeur. Depuis les sources, la bibliothèque `streamdeck` a besoin de `hidapi.dll` (publiée par le projet libusb/hidapi sur GitHub), à placer à côté de `python.exe` ou dans le PATH. Linux : paquet `libhidapi-libusb0`. Voir la doc : https://python-elgato-streamdeck.readthedocs.io/
-- Touches par défaut : 1 PLAY, 2 PAUSE, 3 RETURN, 4 NEXT, 5 FOLDER NEXT, 6 OUT (modifiable dans *Sorties > Paramètres > Contrôle*).
+- Touches par défaut : 1 PLAY, 2 OUT, 3 PAUSE, 4 PREVIOUS, 5 NEXT, 6 FOLDER PREV., 7 FOLDER NEXT (modifiable dans *Fichier > Paramètres > Contrôle*).
 
 Si vous préférez garder le logiciel Elgato ou Bitfocus Companion, utilisez l'API HTTP (ci-dessous).
 
@@ -111,16 +120,17 @@ Si vous préférez garder le logiciel Elgato ou Bitfocus Companion, utilisez l'A
 | Commande | Effet | Clavier |
 |---|---|---|
 | PLAY | Envoie le titre en attente à l'antenne ; après PAUSE, reprend | F1 |
-| PAUSE | Fige vidéos, séquences et sortie auto (bascule) | F2 |
-| RETURN | Titre précédent du dossier | F3 / Page préc. |
-| NEXT | Titre suivant du dossier | F4 / Page suiv. |
-| FOLDER NEXT | Dossier suivant (son 1er titre passe en attente) | F5 |
 | OUT | Sortie du titre (transition de sortie) | F8 |
+| PAUSE | Fige vidéos, séquences et sortie auto (bascule) | F2 |
+| PREVIOUS | Titre précédent du dossier | F3 / Page préc. |
+| NEXT | Titre suivant du dossier | F4 / Page suiv. |
+| FOLDER PREV. | Dossier précédent (son 1er titre passe en attente) | Maj+F5 |
+| FOLDER NEXT | Dossier suivant (son 1er titre passe en attente) | F5 |
 | Minuteur A | Départ / pause ; Maj : remise à zéro | F9 / Maj+F9 |
 
 Les touches Page préc./Page suiv. permettent d'utiliser une télécommande de présentation.
 
-**Mode PowerPoint** (par défaut, réglable dans *Comportement*) : quand un titre est à l'antenne, NEXT / RETURN envoient directement le titre suivant / précédent. Désactivé, ils ne font que changer le titre en attente.
+**Mode PowerPoint** (par défaut, réglable dans *Comportement*) : quand un titre est à l'antenne, NEXT / PREVIOUS envoient directement le titre suivant / précédent. Désactivé, ils ne font que changer le titre en attente.
 
 **Édition en direct** (par défaut) : modifier le titre à l'antenne dans la fenêtre de création modifie la sortie immédiatement (bandeau rouge « À L'ANTENNE » sur le canevas). Désactivée, le titre est figé au moment du PLAY ; la saisie live agit toujours sur l'antenne.
 
@@ -141,7 +151,8 @@ Réglages : *Fichier > Paramètres* ou *Sorties > Paramètres* (Ctrl+,) : sortie
 Port par défaut 8765 (désactivable, limitable à la machine locale). Ouvrir `http://<ip>:8765/` dans un navigateur donne une **télécommande web**.
 
 ```text
-GET|POST /api/play | /api/pause | /api/next | /api/return | /api/folder_next | /api/folder_previous | /api/out
+GET|POST /api/play | /api/out | /api/pause | /api/previous | /api/next | /api/folder_previous | /api/folder_next
+         (/api/return, ancien nom de /api/previous, reste accepté)
 GET      /api/status                         état JSON (antenne, suivant, dossier, pause)
 GET|POST /api/text?name=NOM&value=Jean%20DUPONT   texte live (target=cue pour le titre suivant)
 GET|POST /api/cue?folder=0&title=2           mise en attente (index à partir de 0)
@@ -191,7 +202,7 @@ synthe/model.py        projet > dossiers > titres > éléments (JSON)
 synthe/media.py        ingest PNG/TGA, séquences, MOV alpha (PyAV), cache
 synthe/renderer.py     moteur de rendu unique (éditeur, vignettes, antenne)
 synthe/frames.py       extraction KEY / FILL (shaped / unshaped / alpha), sans copie, multi-cœur
-synthe/playout.py      antenne : PLAY/PAUSE/NEXT/RETURN/FOLDER NEXT/OUT, transitions, PVW, mires
+synthe/playout.py      antenne : PLAY/OUT/PAUSE/PREVIOUS/NEXT/FOLDER PREV./FOLDER NEXT, transitions, PVW, mires
 synthe/timers.py       canaux de minuteur A à D
 synthe/patterns.py     mires de contrôle
 synthe/datasource.py   import CSV / Excel, resynchronisation

@@ -26,7 +26,7 @@ def streamdeck_error() -> str:
 
 COLORS = {
     "play": (40, 40, 40), "pause": (40, 40, 40), "next": (25, 60, 110),
-    "return": (25, 60, 110), "folder_next": (60, 40, 100), "folder_previous": (60, 40, 100),
+    "previous": (25, 60, 110), "folder_next": (60, 40, 100), "folder_previous": (60, 40, 100),
     "out": (60, 60, 60),
     "timer_toggle_a": (20, 80, 60), "timer_reset_a": (20, 60, 50),
     "timer_toggle_b": (20, 80, 60), "timer_reset_b": (20, 60, 50),
@@ -78,28 +78,29 @@ class StreamDeckControl:
         from StreamDeck.ImageHelpers import PILHelper
         img = PILHelper.create_key_image(self.deck, background=color)
         draw = ImageDraw.Draw(img)
-        try:
-            font = ImageFont.truetype("arial.ttf", 14)
-            small = ImageFont.truetype("arial.ttf", 10)
-        except OSError:
-            font = small = ImageFont.load_default()
         w, h = img.size
+
+        def fit(texts, sizes):
+            """Plus grande police de sizes où chaque texte tient dans la touche (police par défaut sans Arial)."""
+            try:
+                for size in sizes:
+                    font = ImageFont.truetype("arial.ttf", size)
+                    if all(draw.textlength(x, font=font) <= w - 4 for x in texts):
+                        break
+                return font
+            except OSError:
+                return ImageFont.load_default()
+
         lines = label.split(" ")
+        font = fit(lines, (14, 13, 12, 11, 10))   # PREVIOUS ou FOLDER tiennent sur une touche de 72 px
         y = h / 2 - 9 * len(lines) - (6 if sub else 0)
         for line in lines:
             tw = draw.textlength(line, font=font)
             draw.text(((w - tw) / 2, y), line, font=font, fill="white")
             y += 18
         if sub:
-            # réduit la police puis, en dernier recours, raccourcit le sous-titre
-            for size in (10, 9, 8, 7):
-                try:
-                    small = ImageFont.truetype("arial.ttf", size)
-                except OSError:
-                    break
-                if draw.textlength(sub, font=small) <= w - 4:
-                    break
-            while sub and draw.textlength(sub, font=small) > w - 4:
+            small = fit([sub], (10, 9, 8, 7))
+            while sub and draw.textlength(sub, font=small) > w - 4:   # en dernier recours, raccourcir
                 sub = sub[:-2] + "." if len(sub) > 2 else ""
             tw = draw.textlength(sub, font=small)
             draw.text(((w - tw) / 2, h - 16), sub, font=small, fill=(220, 220, 220))

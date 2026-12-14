@@ -10,6 +10,7 @@ _.mouseReleaseEvent
 _.mouseDoubleClickEvent
 _.dragMoveEvent
 _.dropEvent
+_.dragLeaveEvent
 _.closeEvent
 _.sizeHint
 _.paint

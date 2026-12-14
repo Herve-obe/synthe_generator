@@ -123,8 +123,9 @@ def story(version):
         (2, "Détacher la visu des sorties (Fenêtres > Détacher) et la placer sur un 2e écran de contrôle.", "Fenêtre flottante fonctionnelle, moniteurs à jour."),
         (3, "Créer un dossier, le renommer (double-clic), le supprimer.", "Opérations correctes ; impossible de supprimer le dernier dossier."),
         (4, "+ Bandeau, + Vide, Dupliquer, Supprimer un titre.", "Vignettes mises à jour, numérotation correcte."),
-        (5, "Glisser la 1re vignette sur la 3e, puis une vignette dans le vide après la dernière.", "La vignette prend la place de la 3e, "
-                                                                                                 "puis passe en fin de dossier ; grille alignée ; nouvel ordre respecté par NEXT / RETURN."),
+        (5, "Glisser la 1re vignette entre la 3e et la 4e sans lâcher, puis lâcher ; recommencer dans le vide après la dernière.",
+         "Barre orange d'insertion entre la 3e et la 4e pendant le glisser (après la dernière dans le vide) ; au lâcher, la vignette "
+         "prend cette place ; grille alignée ; nouvel ordre respecté par NEXT / PREVIOUS."),
         (6, "Clic droit > Déplacer vers un autre dossier.", "Titre déplacé, absent du dossier d'origine."),
         (7, "Cliquer un titre.", "Cadre vert NEXT sur la vignette ; titre affiché dans la création ; « Suivant » mis à jour dans la visu."),
         (8, "Modifier un texte dans la création.", "Vignette du chutier mise à jour en moins d'une seconde."),
@@ -180,7 +181,7 @@ def story(version):
         (14, "Barre de lecture : déplacer le curseur, puis Lecture.", "L'image suit le curseur dans la fenêtre de création ; "
                                                                       "la lecture d'essai s'arrête au point OUT ; l'antenne n'est pas touchée."),
         (15, "Marquer IN à 2 s et OUT à 4 s (repère hh:mm:ss:ii), PLAY.", "L'antenne démarre à l'image du IN et tient l'image du OUT ; "
-                                                                        "vignette du chutier = image du IN."),
+                                                                        "fenêtre de création = image du IN."),
         (16, "Fin de lecture Boucle, PLAY, observer 3 boucles.", "Boucle propre de IN à OUT, sans image noire."),
         (17, "Fin de lecture Disparaître, sur un titre avec un bandeau texte.", "À la fin du média, seule la vidéo disparaît ; "
                                                                                "le bandeau reste à l'antenne."),
@@ -193,6 +194,8 @@ def story(version):
          "Interface fluide pendant le glissé ; image exacte moins d'une seconde après l'arrêt ; lecture d'essai à vitesse normale."),
         (22, "Vidéo à l'antenne (IN / OUT réglés) : lire la ligne Média de la visu, PAUSE, reprise.", "Décompte jusqu'à "
                                                                                                     "00:00:00:00 au point OUT ; figé en pause ; « (boucle) » si la vidéo boucle."),
+        (23, "Importer une vidéo, puis une séquence, qui commencent au noir (ou transparentes).", "En moins de 2 s, la vignette du "
+                                                                                                "chutier montre la première image visible ; la fenêtre de création garde l'image du IN."),
     ]))
 
     # ------------------------------------------------------------------ 7
@@ -202,18 +205,21 @@ def story(version):
     s.append(tests("F", [
         (1, "Sélectionner un titre, PLAY.", "Titre à l'antenne : cadre rouge PGM, pavé « À L'ANTENNE », visible sur FILL / KEY."),
         (2, "Mode PowerPoint actif, titre à l'antenne : NEXT.", "Le titre suivant passe directement à l'antenne."),
-        (3, "RETURN.", "Le titre précédent passe à l'antenne."),
-        (4, "NEXT sur le dernier titre du dossier, RETURN sur le premier.", "Rien ne change (pas de bouclage), pas d'erreur."),
+        (3, "PREVIOUS.", "Le titre précédent passe à l'antenne."),
+        (4, "NEXT sur le dernier titre du dossier, PREVIOUS sur le premier.", "Rien ne change (pas de bouclage), pas d'erreur."),
         (5, "Mode PowerPoint désactivé (Fichier > Paramètres > Comportement, Ctrl+,) : NEXT pendant l'antenne.", "Seul le titre en attente change ; l'antenne ne bouge pas jusqu'au PLAY."),
         (6, "Titre contenant une vidéo : PAUSE, puis PAUSE.", "Vidéo figée (pavé EN PAUSE orange), puis reprise au même point."),
         (7, "PAUSE puis PLAY sur le même titre.", "Reprise de la lecture, pas de relance du titre."),
-        (8, "FOLDER NEXT (plusieurs fois).", "Dossier suivant affiché, 1er titre en attente, antenne inchangée ; retour au 1er dossier après le dernier."),
+        (8, "FOLDER NEXT puis FOLDER PREV. (plusieurs fois).", "Dossier suivant ou précédent affiché, 1er titre en attente, antenne "
+                                                                 "inchangée ; bouclage aux extrémités."),
         (9, "OUT.", "Sortie du titre avec sa transition ; pavé HORS ANTENNE ; KEY entièrement noir."),
         (10, "Maj+F8 (tout effacer) pendant une transition.", "Antenne vidée immédiatement."),
         (11, "Clic droit sur une vignette > Mettre à l'antenne.", "Titre à l'antenne."),
         (12, "Raccourcis F1 à F8 avec le focus dans un champ de propriétés ou de saisie live.", "Les commandes d'antenne fonctionnent quand même."),
-        (13, "Télécommande de présentation (Page préc. / Page suiv.).", "RETURN / NEXT."),
-        (14, "Enchaîner 20 NEXT / RETURN rapides.", "Aucun blocage ; l'état final correspond aux appuis."),
+        (13, "Télécommande de présentation (Page préc. / Page suiv.).", "PREVIOUS / NEXT."),
+        (14, "Enchaîner 20 NEXT / PREVIOUS rapides.", "Aucun blocage ; l'état final correspond aux appuis."),
+        (15, "Lire les boutons de la visu des sorties.", "De gauche à droite : PLAY, OUT, PAUSE, PREVIOUS, NEXT, FOLDER PREV., "
+                                                        "FOLDER NEXT, avec leur touche (F1, F8, F2, F3, F4, Maj+F5, F5)."),
     ]))
     s += H2("7.1 Verrou du titrage (1.2.1)")
     s.append(tests("F", [
@@ -376,7 +382,8 @@ def story(version):
     s += H1("14. Stream Deck")
     s.append(tests("K", [
         (1, "Logiciel Elgato fermé, Stream Deck branché, lancer SynthéGen.", "Barre d'état : modèle du Stream Deck ; touches illustrées."),
-        (2, "Touches PLAY, PAUSE, RETURN, NEXT, FOLDER NEXT, OUT.", "Chaque touche déclenche la bonne commande."),
+        (2, "Touches 1 à 7 par défaut : PLAY, OUT, PAUSE, PREVIOUS, NEXT, FOLDER PREV., FOLDER NEXT.", "Chaque touche déclenche "
+                                                                                                         "la bonne commande ; libellés entiers, non coupés."),
         (3, "État des touches.", "PLAY rouge à l'antenne ; PAUSE orange en pause ; nom du titre suivant et du dossier lisibles."),
         (4, "Modifier l'affectation d'une touche et la luminosité dans Paramètres > Contrôle.", "Changement immédiat après validation."),
         (5, "Débrancher puis rebrancher le Stream Deck, Sorties > Relancer le contrôle.", "Pilotage rétabli."),

@@ -1,8 +1,8 @@
 """API HTTP de pilotage (Bitfocus Companion, Stream Deck via requête HTTP, tablette...).
 
 Routes (GET ou POST) :
-  /api/play  /api/pause  /api/next  /api/return  /api/folder_next
-  /api/folder_previous  /api/out
+  /api/play  /api/out  /api/pause  /api/previous (ou /api/return)  /api/next
+  /api/folder_previous  /api/folder_next
   /api/status                      -> état JSON (minuteurs compris)
   /api/text?name=NOM&value=Texte   -> modifie un champ texte ou QR code du titre à l'antenne
             (&target=cue pour le titre en attente)
@@ -50,10 +50,11 @@ border:1px solid #444;background:#0e0f12;color:#fff}
 <div id="st">...</div>
 <div class="g">
 <button class="play" onclick="c('play')">PLAY</button>
-<button class="pause" onclick="c('pause')">PAUSE</button>
 <button class="out" onclick="c('out')">OUT</button>
-<button onclick="c('return')">RETURN</button>
+<button class="pause" onclick="c('pause')">PAUSE</button>
+<button onclick="c('previous')">PREVIOUS</button>
 <button onclick="c('next')">NEXT</button>
+<button onclick="c('folder_previous')">FOLDER PREV.</button>
 <button onclick="c('folder_next')">FOLDER NEXT</button></div>
 <h2>Minuteurs</h2><div id="timers"></div>
 <h2>Champs du titre</h2>
