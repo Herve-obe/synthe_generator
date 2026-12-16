@@ -38,6 +38,7 @@ from reportlab.platypus.tableofcontents import TableOfContents
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 IMG = os.path.join(HERE, "img")
+LOGO = os.path.join(HERE, "..", "titrocast", "resources", "logo.png")   # texte clair : sur le bandeau sombre
 FONT_DIR = "/usr/share/fonts/truetype/dejavu"
 
 LIB = "/usr/share/fonts/truetype/liberation"
@@ -265,9 +266,9 @@ class Doc(BaseDocTemplate):
         canv.rect(0, PAGE_H - 7.2 * cm, PAGE_W, 7.2 * cm, stroke=0, fill=1)
         canv.setFillColor(RED)
         canv.rect(0, PAGE_H - 7.5 * cm, PAGE_W, 0.3 * cm, stroke=0, fill=1)
+        canv.drawImage(LOGO, MARGIN, PAGE_H - 3.75 * cm, 9.5 * cm, 2.4 * cm, mask="auto",
+                       preserveAspectRatio=True, anchor="sw")
         canv.setFillColor(colors.white)
-        canv.setFont("DV-B", 34)
-        canv.drawString(MARGIN, PAGE_H - 3.6 * cm, "TitroCast")
         canv.setFont("DV", 12.5)
         canv.drawString(MARGIN, PAGE_H - 4.7 * cm, "Générateur de caractères KEY / FILL, NDI, Stream Deck")
         canv.setFont("DV", 10)

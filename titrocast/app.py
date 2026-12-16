@@ -4,10 +4,10 @@ from __future__ import annotations
 import argparse
 import sys
 
-from PySide6.QtGui import QColor, QPalette
+from PySide6.QtGui import QColor, QIcon, QPalette
 from PySide6.QtWidgets import QApplication
 
-from . import APP_NAME
+from . import APP_NAME, ICON
 from .model import Project
 from .settings import AppSettings
 
@@ -82,6 +82,7 @@ def main(argv=None) -> int:
     app.setOrganizationName(APP_NAME)
     app.setStyle("Fusion")
     app.setPalette(dark_palette())
+    app.setWindowIcon(QIcon(str(ICON)))   # toutes les fenêtres et la barre des tâches
 
     from . import __version__, journal
     from .autosave import AutoSaver
@@ -321,8 +322,17 @@ def selftest(report_path: str) -> int:
         assert headers == ["NOM", "FONCTION"] and rows == [["Marie", "DG"]], (headers, rows)
         return f"QR code {len(m)}x{len(m)}, minuteur, {len(PATTERNS)} mires, lecture Excel"
 
-    for name, fn in (("Rendu", render), ("Performance", perf), ("Images", images), ("Vidéo", video),
-                     ("v1.2", v12), ("NDI", ndi), ("Stream Deck", streamdeck), ("COM", com),
+    def resources():
+        from PySide6.QtGui import QImage
+
+        from . import LOGO
+        sizes = sorted(s.width() for s in QIcon(str(ICON)).availableSizes())
+        assert sizes and sizes[-1] >= 256, sizes
+        assert not QImage(str(LOGO)).isNull(), LOGO
+        return f"icône {sizes[0]} à {sizes[-1]} px, logo"
+
+    for name, fn in (("Rendu", render), ("Ressources", resources), ("Performance", perf), ("Images", images),
+                     ("Vidéo", video), ("v1.2", v12), ("NDI", ndi), ("Stream Deck", streamdeck), ("COM", com),
                      ("DeckLink (simulation)", decklink_sim), ("DeckLink (pilote)", decklink)):
         check(name, fn)
     lines.append("RESULTAT : " + ("OK" if ok else "ECHEC"))

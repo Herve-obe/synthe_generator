@@ -22,6 +22,7 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 WizardStyle=modern
 UninstallDisplayIcon={app}\TitroCast.exe
+SetupIconFile=..\titrocast\resources\TitroCast.ico
 ChangesAssociations=yes
 
 [Languages]
@@ -44,6 +45,7 @@ Name: "{autodesktop}\TitroCast"; Filename: "{app}\TitroCast.exe"; Tasks: desktop
 [Registry]
 Root: HKA; Subkey: "Software\Classes\.titrocast"; ValueType: string; ValueName: ""; ValueData: "TitroCast.Projet"; Flags: uninsdeletevalue; Tasks: assoc
 Root: HKA; Subkey: "Software\Classes\TitroCast.Projet"; ValueType: string; ValueName: ""; ValueData: "Projet TitroCast"; Flags: uninsdeletekey; Tasks: assoc
+Root: HKA; Subkey: "Software\Classes\TitroCast.Projet\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\TitroCast.exe,0"; Tasks: assoc
 Root: HKA; Subkey: "Software\Classes\TitroCast.Projet\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\TitroCast.exe"" ""%1"""; Tasks: assoc
 
 [Run]

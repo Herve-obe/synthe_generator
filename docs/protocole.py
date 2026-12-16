@@ -107,12 +107,14 @@ def story(version):
     s += H1("3. Installation et démarrage")
     s.append(tests("A", [
         (1, "Télécharger TitroCast-Setup.exe et l'exécuter.", "SmartScreen peut avertir ; après « Exécuter quand même », l'assistant en français s'ouvre."),
-        (2, "Installer avec les options par défaut, cocher l'icône bureau.", "Installation sans erreur ; raccourcis menu Démarrer et bureau présents."),
+        (2, "Installer avec les options par défaut, cocher l'icône bureau.", "Installation sans erreur ; raccourcis menu Démarrer et bureau présents, avec l'icône TitroCast (T bleu)."),
         (3, "Lancer l'autotest (commande ci-dessous).", "rapport.txt se termine par « RESULTAT : OK » ; ligne Stream Deck : « HID disponible »."),
         (4, "Lancer TitroCast.", "Ouverture en moins de 10 s, projet de démonstration chargé, aucune fenêtre d'erreur."),
-        (5, "Aide > À propos.", "Version affichée conforme à la version installée."),
+        (5, "Aide > À propos.", "Logo TitroCast affiché ; version conforme à la version installée."),
         (6, "Pare-feu Windows : à la première ouverture, autoriser sur le réseau privé.", "TitroCast autorisé (nécessaire pour NDI et API HTTP)."),
         (7, "Fermer puis rouvrir TitroCast.", "Disposition des fenêtres conservée ; dernier projet rouvert s'il a été enregistré."),
+        (8, "Regarder la barre des tâches, un projet .titrocast dans l'explorateur et la télécommande web (section 15).",
+         "Icône TitroCast dans la barre des tâches, sur le fichier .titrocast et dans l'onglet du navigateur."),
     ]))
     s.append(code('"C:\\Program Files\\TitroCast\\TitroCast.exe" --selftest %USERPROFILE%\\Desktop\\rapport.txt'))
 

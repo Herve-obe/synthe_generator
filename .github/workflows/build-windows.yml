@@ -45,6 +45,7 @@ jobs:
       - name: Exécutable (PyInstaller)
         run: >
           pyinstaller --noconfirm --windowed --name TitroCast
+          --icon titrocast/resources/TitroCast.ico --add-data "titrocast/resources;titrocast/resources"
           --collect-all cyndilib --collect-all av --collect-submodules StreamDeck
           --collect-submodules comtypes --collect-submodules segno --collect-submodules openpyxl
           main.py

@@ -6,7 +6,7 @@ import contextlib
 import os
 from functools import partial
 
-from PySide6.QtCore import QByteArray, QSettings, Qt, QTimer
+from PySide6.QtCore import QByteArray, QSettings, Qt, QTimer, QUrl
 from PySide6.QtGui import QAction, QActionGroup, QGuiApplication, QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QDockWidget,
@@ -20,7 +20,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from .. import APP_NAME, __version__, journal
+from .. import APP_NAME, LOGO, __version__, journal
 from ..autosave import AutoSaver
 from ..control.http_api import CommandBridge, HttpControl, connect_bridge
 from ..control.streamdeck_control import StreamDeckControl
@@ -614,18 +614,20 @@ class MainWindow(QMainWindow):
             return False
 
     def _open_logs(self):
-        from PySide6.QtCore import QUrl
         from PySide6.QtGui import QDesktopServices
         QDesktopServices.openUrl(QUrl.fromLocalFile(journal.logs_dir()))
 
     def _about(self):
-        QMessageBox.about(self, APP_NAME,
-                          f"<b>{APP_NAME} {__version__}</b><br>Générateur de caractères : sorties KEY/FILL "
-                          "(écrans, NDI), ingest PNG/TGA/séquences/MOV alpha, pilotage Stream Deck et HTTP.<br><br>"
-                          "Raccourcis : " + ", ".join(f"{key} {ACTIONS[a]}" for a, key in TRANSPORT)
-                          + ", Maj+F2 tout effacer, PageUp/PageDown = PREVIOUS/NEXT.<br>"
-                          "F9 / Maj+F9 : minuteur A départ-pause / remise à zéro.<br>"
-                          "Champs dynamiques dans les textes : {HEURE}, {HM}, {DATE}.")
+        box = QMessageBox(self)
+        box.setWindowTitle(f"À propos de {APP_NAME}")
+        box.setText(f"<p><img src='{QUrl.fromLocalFile(str(LOGO)).toString()}' width='360'></p>"
+                    f"<b>{APP_NAME} {__version__}</b><br>Générateur de caractères : sorties KEY/FILL "
+                    "(écrans, NDI), ingest PNG/TGA/séquences/MOV alpha, pilotage Stream Deck et HTTP.<br><br>"
+                    "Raccourcis : " + ", ".join(f"{key} {ACTIONS[a]}" for a, key in TRANSPORT)
+                    + ", Maj+F2 tout effacer, PageUp/PageDown = PREVIOUS/NEXT.<br>"
+                    "F9 / Maj+F9 : minuteur A départ-pause / remise à zéro.<br>"
+                    "Champs dynamiques dans les textes : {HEURE}, {HM}, {DATE}.")
+        box.exec()
 
     # ================================================================ fermeture
     def _restore_layout(self):

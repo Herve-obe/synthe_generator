@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/img/logo_titrocast.png" alt="Logo TitroCast" width="560"></p>
+
 # TitroCast : générateur de caractères KEY / FILL
 
 Logiciel de création et de diffusion de synthés (titrages) en direct pour l'événementiel :
@@ -19,6 +21,14 @@ pilotage **Stream Deck**. Python + Qt (PySide6), multiplateforme (Windows, macOS
 | Chutier type PowerPoint | Dossiers + vignettes des titres, glisser-déposer pour réordonner, badges **PGM** (rouge) et **NEXT** (vert) |
 | Fenêtre de création principale | Canevas WYSIWYG (même moteur que l'antenne), poignées, aimantation au centre, zones de sécurité 93 % / 90 %, annuler / rétablir |
 | Fenêtre de visu des sorties key et fill | Moniteurs **FILL**, **KEY** et **PROGRAMME** (sur damier), état d'antenne, état des sorties, boutons de transport. Détachable en fenêtre flottante |
+
+## Nouveautés 1.3.2 : icône et logo
+
+| Fonction | Résumé |
+|---|---|
+| Icône | Exécutable, fenêtres, barre des tâches, installeur, raccourcis, fichiers `.titrocast`, onglet de la télécommande web (`titrocast/resources/TitroCast.ico`, 16 à 256 px) |
+| Logo | Fenêtre *Aide > À propos*, couverture des documents PDF, en-tête de ce README (`titrocast/resources/logo.png`, texte clair : sur fond sombre) |
+| Autotest | Ligne « Ressources » : l'exécutable compilé contient bien l'icône et le logo |
 
 ## Nouveautés 1.3.1 : autotest de performance fiable
 
@@ -240,4 +250,5 @@ titrocast/journal.py      journal d'exploitation et journal technique
 titrocast/outputs/        sorties écran plein écran, SDI DeckLink, NDI
 titrocast/control/        API HTTP + télécommande web, Stream Deck USB
 titrocast/ui/             chutier, fenêtre de création, propriétés, visu sorties, saisie live
+titrocast/resources/      icône (.ico, 16 à 256 px) et logo, livrés avec l'exécutable
 ```

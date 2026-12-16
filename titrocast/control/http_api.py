@@ -23,6 +23,8 @@ from urllib.parse import parse_qs, urlparse
 
 from PySide6.QtCore import QObject, Qt, Signal
 
+from .. import ICON
+
 ACTIONS = ("play", "pause", "next", "return", "previous", "folder_next", "folder_previous",
            "out", "text", "cue", "timer", "pattern")
 
@@ -179,6 +181,8 @@ class HttpControl:
                 path = url.path.rstrip("/")
                 if path in ("", "/index.html"):
                     return self._send(200, REMOTE_HTML, "text/html")
+                if path == "/favicon.ico":     # icône de l'onglet et du raccourci sur la tablette
+                    return self._send(200, ICON.read_bytes(), "image/x-icon")
                 if not path.startswith("/api/"):
                     return self._send(404, {"error": "route inconnue"})
                 action = path[5:]

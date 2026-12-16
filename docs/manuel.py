@@ -73,6 +73,8 @@ def story(version):
         "<b>Nouveautés 1.3.0</b> : le logiciel s'appelle <b>TitroCast</b> ; extension des projets : .titrocast.",
         "<b>Nouveautés 1.3.1</b> : autotest de performance plus fiable (30 images mesurées après 5 de chauffe) et "
         "détaillé : médiane, 90 % des images, temps par sortie, défauts de page (11.9).",
+        "<b>Nouveautés 1.3.2</b> : icône et logo TitroCast (fenêtres, barre des tâches, installeur, fichiers "
+        ".titrocast, <i>Aide &gt; À propos</i>, onglet de la télécommande web).",
     ]))
 
     # ------------------------------------------------------------------ 2
