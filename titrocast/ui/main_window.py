@@ -43,7 +43,7 @@ from .monitors import OutputMonitor
 from .properties import ElementPanel, LayersPanel, TitlePanel
 from .settings_dialog import SettingsDialog
 
-FILE_FILTER = "Projet TitroCast (*.titrocast *.synthe);;JSON (*.json)"   # .synthe : projets SyntheGen
+FILE_FILTER = "Projet TitroCast (*.titrocast);;JSON (*.json)"
 LOAD_WARN = 80   # % de la période image : au-delà, l'indicateur de charge passe à l'orange
 
 

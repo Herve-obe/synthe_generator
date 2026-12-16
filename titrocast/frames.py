@@ -72,13 +72,6 @@ def _apply(fn, src: np.ndarray) -> np.ndarray:
     return out
 
 
-def prepare_all(fs: FrameSet):
-    """Toutes les déclinaisons d'une configuration complète : SDI FILL + KEY et NDI alpha."""
-    fs.fill_bgra()
-    fs.key_bgra()
-    fs.straight_bgra()
-
-
 class FrameSet:
     """Une image programme et ses déclinaisons, calculées à la demande puis mises en cache.
     Partagé entre les fils des sorties : le verrou évite de calculer deux fois la même chose."""

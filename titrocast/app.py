@@ -42,6 +42,27 @@ def _frozen_dll_path():
             os.add_dll_directory(exe_dir)
 
 
+def _page_faults() -> int:
+    """Défauts de page du processus depuis son lancement : pages mémoire que le système a dû fournir.
+    Nombreux à chaque image, ils ralentissent les sorties et font varier les temps mesurés."""
+    if sys.platform == "win32":
+        import ctypes
+        from ctypes import wintypes
+
+        class Counters(ctypes.Structure):   # PROCESS_MEMORY_COUNTERS (psapi.h)
+            _fields_ = [("cb", wintypes.DWORD), ("PageFaultCount", wintypes.DWORD)] + [
+                (f"size{i}", ctypes.c_size_t) for i in range(8)]
+
+        c = Counters()
+        c.cb = ctypes.sizeof(c)
+        kernel32 = ctypes.windll.kernel32
+        if not kernel32.K32GetProcessMemoryInfo(kernel32.GetCurrentProcess(), ctypes.byref(c), c.cb):
+            raise ctypes.WinError()
+        return c.PageFaultCount
+    import resource
+    return resource.getrusage(resource.RUSAGE_SELF).ru_minflt
+
+
 def main(argv=None) -> int:
     _frozen_dll_path()
     parser = argparse.ArgumentParser(prog="titrocast", description="Générateur de caractères KEY/FILL")
@@ -62,11 +83,8 @@ def main(argv=None) -> int:
     from . import __version__, journal
     from .autosave import AutoSaver
     from .ui.main_window import MainWindow  # import après QApplication
-    migrated = AppSettings.migrate_legacy()   # avant tout accès au dossier de configuration
     journal.setup_logging()
     journal.event("SESSION", f"démarrage {APP_NAME} {__version__}")
-    if migrated:
-        journal.event("SESSION", "réglages de SyntheGen repris (ancien nom du logiciel)")
     settings = AppSettings.load()
     project = None
     if args.project:
@@ -145,26 +163,41 @@ def selftest(report_path: str) -> int:
         return "titre 1920x1080 + key/fill"
 
     def perf():
+        import gc
         import statistics
         import time
 
-        from .frames import BUDGET_MS, FrameSet, prepare_all
+        from .frames import BUDGET_MS, FrameSet
         from .model import demo_project
         from .renderer import render_title
         title, res = demo_project().folders[0].titles[0], []
-        for w, h in ((1920, 1080), (3840, 2160)):
-            render, prep = [], []
-            for i in range(9):             # 2 images de chauffe (allocations, fils), non comptées
-                t0 = time.perf_counter()
-                img = render_title(title, w, h)
-                t1 = time.perf_counter()
-                prepare_all(FrameSet(img, 1))
-                if i >= 2:
-                    render.append((t1 - t0) * 1000)
-                    prep.append((time.perf_counter() - t1) * 1000)
-            ms = statistics.median(prep)
-            res.append(f"{h}p rendu {statistics.median(render):.1f} ms, sorties {ms:.1f} ms "
-                       f"({'dans le' if ms <= BUDGET_MS[h] else 'AU-DELÀ DU'} budget de {BUDGET_MS[h]:g} ms)")
+        warmup, frames = 5, 30   # chauffe (fils, tampons, caches) puis images mesurées
+        gc.disable()   # un passage du ramasse-miettes pendant une image fausserait sa mesure
+        try:
+            for w, h in ((1920, 1080), (3840, 2160)):
+                ms = {"rendu": [], "FILL": [], "KEY": [], "NDI alpha": []}
+                faults = 0
+                for i in range(warmup + frames):
+                    t = [time.perf_counter()]
+                    fs = FrameSet(render_title(title, w, h), 1)
+                    f0 = _page_faults()
+                    t.append(time.perf_counter())
+                    for step in (fs.fill_bgra, fs.key_bgra, fs.straight_bgra):
+                        step()
+                        t.append(time.perf_counter())
+                    if i >= warmup:
+                        faults += _page_faults() - f0
+                        for v, a, b in zip(ms.values(), t[:-1], t[1:], strict=True):
+                            v.append((b - a) * 1000)
+                outs = [f + k + n for f, k, n in zip(ms["FILL"], ms["KEY"], ms["NDI alpha"], strict=True)]
+                med, p90 = statistics.median(outs), statistics.quantiles(outs, n=10)[-1]
+                detail = ", ".join(f"{name} {statistics.median(v):.1f}" for name, v in ms.items() if name != "rendu")
+                res.append(f"{h}p rendu {statistics.median(ms['rendu']):.1f} ms, sorties {med:.1f} ms "
+                           f"({detail} ; 90 % des images sous {p90:.1f} ms ; {faults // frames} défauts de page "
+                           f"par image), {'dans le' if med <= BUDGET_MS[h] else 'AU-DELÀ DU'} budget de "
+                           f"{BUDGET_MS[h]:g} ms")
+        finally:
+            gc.enable()
         return " ; ".join(res)
 
     def images():

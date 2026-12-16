@@ -113,12 +113,6 @@ def story(version):
         (5, "Aide > À propos.", "Version affichée conforme à la version installée."),
         (6, "Pare-feu Windows : à la première ouverture, autoriser sur le réseau privé.", "TitroCast autorisé (nécessaire pour NDI et API HTTP)."),
         (7, "Fermer puis rouvrir TitroCast.", "Disposition des fenêtres conservée ; dernier projet rouvert s'il a été enregistré."),
-        (8, "Sur un PC où SyntheGen est installé et réglé : installer TitroCast par-dessus, sans désinstaller.",
-         "Un seul logiciel dans Paramètres Windows > Applications (TitroCast) ; plus de raccourci ni de dossier SyntheGen."),
-        (9, "Lancer TitroCast sur ce PC.", "Réglages, touches Stream Deck, nom NDI et disposition des fenêtres de SyntheGen "
-                                            "repris ; dernier projet rouvert."),
-        (10, "Double-clic sur un ancien projet .synthe ; puis Fichier > Enregistrer sous.", "Le projet s'ouvre dans TitroCast ; "
-                                                                                         "l'enregistrement propose l'extension .titrocast."),
     ]))
     s.append(code('"C:\\Program Files\\TitroCast\\TitroCast.exe" --selftest %USERPROFILE%\\Desktop\\rapport.txt'))
 
@@ -439,7 +433,7 @@ def story(version):
     ]))
     s += H2("17.1 Charge et 4K (1.2.3)")
     s.append(tests("N", [
-        (6, "Autotest (commande de la section 3) : lire la ligne « Performance ».", "Temps en 1080p et 2160p affichés ; noter les valeurs. "
+        (6, "Autotest (commande de la section 3) : lire la ligne « Performance ».", "Temps en 1080p et 2160p affichés, avec le détail FILL, KEY, NDI alpha ; noter les valeurs. "
                                                                    "« dans le budget » en 1080p (8 ms) ; en 2160p (20 ms) si la 4K est prévue."),
         (7, "Démarrer TitroCast sans sortie active, observer l'indicateur Charge (barre d'état, à droite).",
          "Vert, valeur faible ; démarrage sans attente perceptible."),

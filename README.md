@@ -1,7 +1,5 @@
 # TitroCast : générateur de caractères KEY / FILL
 
-*Anciennement SyntheGen (jusqu'à la version 1.2.8).*
-
 Logiciel de création et de diffusion de synthés (titrages) en direct pour l'événementiel :
 sorties **KEY et FILL** (écrans, **SDI sur carte DeckLink**), **NDI**, ingest **PNG / TGA / séquences TGA / MOV avec alpha**,
 pilotage **Stream Deck**. Python + Qt (PySide6), multiplateforme (Windows, macOS, Linux).
@@ -22,14 +20,19 @@ pilotage **Stream Deck**. Python + Qt (PySide6), multiplateforme (Windows, macOS
 | Fenêtre de création principale | Canevas WYSIWYG (même moteur que l'antenne), poignées, aimantation au centre, zones de sécurité 93 % / 90 %, annuler / rétablir |
 | Fenêtre de visu des sorties key et fill | Moniteurs **FILL**, **KEY** et **PROGRAMME** (sur damier), état d'antenne, état des sorties, boutons de transport. Détachable en fenêtre flottante |
 
+## Nouveautés 1.3.1 : autotest de performance fiable
+
+| Fonction | Résumé |
+|---|---|
+| Mesure stable | 30 images mesurées après 5 images de chauffe (7 auparavant), ramasse-miettes suspendu pendant la mesure. Sur une même machine, le 1080p variait de 6,2 à 9,6 ms d'une passe à l'autre ; désormais de 4,5 à 5,4 ms |
+| Mesure détaillée | Ligne « Performance » : médiane, temps sous lequel restent 90 % des images, détail FILL, KEY, NDI alpha, défauts de page par image (pages mémoire neuves fournies par le système) |
+
 ## Nouveautés 1.3.0 : nouveau nom, TitroCast
 
 | Fonction | Résumé |
 |---|---|
-| Nom | SyntheGen devient **TitroCast** : logiciel, installeur (`TitroCast-Setup.exe`), pack (`TitroCast-Pack.zip`), documentation, code (paquet Python `titrocast`) |
-| Mise à jour | Installé par-dessus SyntheGen, l'installeur le remplace (même identifiant d'installation) : dossier du programme, raccourcis, règle de pare-feu et association des fichiers passent à TitroCast |
-| Reprise des réglages | Au premier lancement, réglages, touches Stream Deck, journaux, sauvegarde de secours et disposition des fenêtres de SyntheGen sont repris ; l'ancien dossier reste intact. Le nom des flux NDI réglé est conservé |
-| Projets | Nouvelle extension `.titrocast` ; les projets `.synthe` s'ouvrent toujours |
+| Nom | Le logiciel s'appelle **TitroCast** : installeur (`TitroCast-Setup.exe`), pack (`TitroCast-Pack.zip`), documentation, code (paquet Python `titrocast`) |
+| Projets | Extension `.titrocast` |
 
 ## Nouveautés 1.2.8 : démarrage exact des vidéos
 
@@ -82,7 +85,7 @@ pilotage **Stream Deck**. Python + Qt (PySide6), multiplateforme (Windows, macOS
 | Préparation des sorties | FILL, KEY et alpha calculés sans copie, en entiers 32 bits, répartis sur plusieurs cœurs en 4K, et seulement pour les sorties actives. FILL + KEY + alpha, même machine (4 cœurs) : 11,8 vers 3,6 ms en 1080p, 58,5 vers 9,5 ms en 2160p |
 | Indicateur de charge | Barre d'état : part de la période image utilisée (pic sur 1 s), vert, orange au-delà de 80 %, rouge si des images sont sautées. L'infobulle dit quoi faire |
 | Démarrage plus léger | NDI (cyndilib), Stream Deck et Pillow chargés seulement à l'usage, comme la vidéo, DeckLink et Excel |
-| Autotest | Ligne « Performance » : temps de rendu et de préparation des sorties en 1080p et 2160p, comparés au budget (8 ms et 20 ms) |
+| Autotest | Ligne « Performance » : temps de rendu et de préparation des sorties en 1080p et 2160p (médiane, 90 % des images, détail par sortie), comparés au budget (8 ms et 20 ms) |
 | Qualité du code | `ruff` et `vulture` bloquent la compilation en cas de remarque ; consignes dans `CLAUDE.md` |
 
 ## Nouveautés 1.2.2

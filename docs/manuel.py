@@ -70,8 +70,9 @@ def story(version):
         "comme dans la visu, libellé PREV. sur la touche Stream Deck (9.2, 12, 15).",
         "<b>Nouveautés 1.2.8</b> : chaque vidéo démarre à l'antenne sur l'image exacte de son point IN ; les vidéos "
         "du prochain titre sont préchargées et le décodage ne fige plus jamais les sorties (7.1).",
-        "<b>Nouveautés 1.3.0</b> : le logiciel s'appelle désormais <b>TitroCast</b> (anciennement SyntheGen). "
-        "L'installeur met à jour une installation SyntheGen ; réglages et projets sont repris (2.4).",
+        "<b>Nouveautés 1.3.0</b> : le logiciel s'appelle <b>TitroCast</b> ; extension des projets : .titrocast.",
+        "<b>Nouveautés 1.3.1</b> : autotest de performance plus fiable (30 images mesurées après 5 de chauffe) et "
+        "détaillé : médiane, 90 % des images, temps par sortie, défauts de page (11.9).",
     ]))
 
     # ------------------------------------------------------------------ 2
@@ -83,7 +84,7 @@ def story(version):
         "Lancer le fichier. Si Windows SmartScreen affiche « Windows a protégé votre ordinateur », cliquer "
         "<b>Informations complémentaires</b> puis <b>Exécuter quand même</b> (l'exécutable n'est pas signé).",
         "Suivre l'assistant : dossier d'installation, icône sur le bureau (option), association des fichiers "
-        "<b>.titrocast</b> et <b>.synthe</b> (option).",
+        "<b>.titrocast</b> (option).",
         "Lancer <b>TitroCast</b> depuis le menu Démarrer ou le bureau.",
     ]))
     s.append(P("L'installeur ajoute une règle au pare-feu Windows (« TitroCast », connexions entrantes autorisées sur tous "
@@ -100,9 +101,6 @@ def story(version):
                   "ouvrir l'interface. Dans une invite de commandes :",
                   code('"C:\\Program Files\\TitroCast\\TitroCast.exe" --selftest %USERPROFILE%\\Desktop\\rapport.txt'),
                   "Le fichier <b>rapport.txt</b> doit se terminer par <b>RESULTAT : OK</b>."], "tip"))
-    s.append(box("Mise à jour depuis SyntheGen (ancien nom, jusqu'à la version 1.2.8)",
-                 ["Installer TitroCast par-dessus SyntheGen, sans le désinstaller : l'installeur remplace SyntheGen "
-                  "(dossier du programme, raccourcis, règle de pare-feu, association des fichiers). Voir 2.4."], "tip"))
     s += H2("2.2 Préparer la machine d'exploitation")
     s.append(bullets([
         "Machine dédiée, mises à jour Windows suspendues pendant l'événement, veille et économiseur d'écran désactivés.",
@@ -118,22 +116,6 @@ def story(version):
     s.append(P("Au premier lancement, TitroCast ouvre un <b>projet de démonstration</b> (dossiers « Intervenants » et "
                "« Habillage »). Ensuite, il rouvre automatiquement le dernier projet enregistré. Le projet de démonstration "
                "reste accessible par <i>Fichier &gt; Projet de démonstration</i>."))
-    s += H2("2.4 Mise à jour depuis SyntheGen")
-    s.append(P("TitroCast est le nouveau nom de SyntheGen à partir de la version 1.3.0. Installé par-dessus SyntheGen, "
-               "il le remplace : SyntheGen disparaît du dossier des programmes, du menu Démarrer, du bureau et du pare-feu."))
-    s.append(table([
-        ["Élément", "Après la mise à jour"],
-        ["Réglages (sorties, NDI, DeckLink, PVW, comportement)", "Repris au premier lancement de TitroCast (ligne SESSION dans le journal)."],
-        ["Touches Stream Deck", "Reprises à l'identique (RETURN devient PREVIOUS)."],
-        ["Nom des flux NDI", "Conservé (« SyntheGen » si c'était le nom réglé) : le mélangeur reçoit toujours la source. "
-                             "Pour l'appeler « TitroCast », le changer dans <i>Fichier &gt; Paramètres &gt; Format et sorties</i>, "
-                             "puis mettre à jour la source sur le mélangeur."],
-        ["Disposition des fenêtres, dernier projet, sauvegarde de secours", "Reprises."],
-        ["Projets .synthe", "S'ouvrent normalement (double-clic ou <i>Fichier &gt; Ouvrir</i>). <i>Enregistrer sous</i> propose "
-                            "la nouvelle extension <b>.titrocast</b> ; <i>Enregistrer</i> garde le fichier .synthe."],
-        ["Journaux de SyntheGen", "Copiés avec les réglages ; les nouveaux journaux s'appellent titrocast.log."],
-    ], [5.5, 11.5]))
-    s.append(P("L'ancien dossier de configuration de SyntheGen est laissé intact : il peut être supprimé une fois la reprise vérifiée."))
 
     # ------------------------------------------------------------------ 3
     s += H1("3. L'interface")
@@ -640,9 +622,15 @@ def story(version):
         ["FILL + KEY + alpha mesurés en 1.2.2 (4 cœurs)", "11,8 ms", "58,5 ms"],
         ["FILL + KEY + alpha mesurés en 1.2.3 (même machine)", "3,6 ms", "9,5 ms"],
     ], [7.0, 4.5, 5.5]))
+    s.append(P("Jusqu'à la 1.3.0, l'autotest mesurait 7 images : sur une même machine, le 1080p variait de 6,2 à 9,6 ms "
+               "d'une passe à l'autre. Depuis la 1.3.1, il mesure 30 images après 5 images de chauffe, ramasse-miettes "
+               "suspendu : sur la même machine, de 4,5 à 5,4 ms. Le code des sorties n'a pas changé, seule la mesure."))
     s.append(box("Travailler en 4K", [
-        "Avant l'événement, lancer l'autotest (commande en 2.1) : la ligne <b>Performance</b> "
-        "donne les temps mesurés sur la machine en 1080p et en 2160p et indique s'ils tiennent le budget.",
+        "Avant l'événement, lancer l'autotest (commande en 2.1) : la ligne <b>Performance</b> donne, en 1080p et en "
+        "2160p, le temps de rendu et le temps médian de préparation des sorties sur 30 images (après 5 images de "
+        "chauffe), son détail par déclinaison (FILL, KEY, NDI alpha), le temps sous lequel restent 90 % des images, "
+        "le nombre de défauts de page par image (pages mémoire neuves que le système doit fournir : nombreux, ils "
+        "ralentissent les sorties) et indique si la médiane tient le budget.",
         "Pendant l'exploitation, surveiller l'indicateur <b>Charge</b> : en orange, désactiver les sorties inutiles "
         "(un flux NDI non regardé coûte autant qu'un flux regardé), fermer la fenêtre de visu détachée, ou passer le "
         "projet en 1080p si la régie le permet.",

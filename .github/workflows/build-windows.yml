@@ -127,7 +127,6 @@ jobs:
             Télécharger **TitroCast-Setup.exe**, l'exécuter, puis lancer TitroCast depuis le menu Démarrer.
             **TitroCast-Pack.zip** regroupe l'installeur et la documentation de cette version : mode d'emploi,
             protocole de test (remplissable) et suggestions d'amélioration.
-            TitroCast est le nouveau nom de SyntheGen : installé par-dessus SyntheGen, il le remplace et reprend ses réglages.
             Exécutable non signé : Windows SmartScreen peut afficher « Informations complémentaires > Exécuter quand même ».
           files: |
             dist/TitroCast-Setup.exe

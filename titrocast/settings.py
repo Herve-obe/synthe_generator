@@ -3,15 +3,9 @@ from __future__ import annotations
 
 import json
 import os
-import shutil
 from dataclasses import asdict, dataclass, field, fields
-from pathlib import Path
 
-from PySide6.QtCore import QSettings, QStandardPaths
-
-from . import APP_NAME
-
-LEGACY_NAME = "SyntheGen"   # nom du logiciel jusqu'à la 1.2.8 : ses réglages sont repris au premier lancement
+from PySide6.QtCore import QStandardPaths
 
 # Commandes d'antenne dans l'ordre des boutons de la visu et des touches Stream Deck par défaut,
 # avec leur raccourci clavier (F1 à F7 dans le même ordre)
@@ -82,26 +76,6 @@ class AppSettings:
             QStandardPaths.StandardLocation.AppConfigLocation) or os.path.expanduser("~/.titrocast")
         os.makedirs(base, exist_ok=True)
         return base
-
-    @staticmethod
-    def migrate_legacy() -> bool:
-        """Premier lancement sous le nom TitroCast : reprend le dossier de configuration de SyntheGen
-        (réglages, touches Stream Deck, journaux, sauvegarde de secours) et la disposition des
-        fenêtres. L'ancien dossier est laissé intact. Vrai si une reprise a eu lieu."""
-        if os.environ.get("TITROCAST_CONFIG_DIR"):
-            return False
-        new = Path(QStandardPaths.writableLocation(QStandardPaths.StandardLocation.AppConfigLocation))
-        old = Path(*(LEGACY_NAME if part == APP_NAME else part for part in new.parts))
-        if old == new or not (old / "settings.json").is_file() or (new / "settings.json").exists():
-            return False
-        shutil.copytree(old, new, dirs_exist_ok=True)
-        recovery = new / "autosave" / "recovery.synthe"
-        if recovery.exists():
-            recovery.replace(recovery.with_suffix(".titrocast"))
-        legacy, current = QSettings(LEGACY_NAME, LEGACY_NAME), QSettings(APP_NAME, APP_NAME)
-        for key in legacy.allKeys():
-            current.setValue(key, legacy.value(key))
-        return True
 
     @classmethod
     def config_path(cls) -> str:
