@@ -1,7 +1,7 @@
 """Modèle de données : projet > dossiers (chutier) > titres (synthés) > éléments.
 
 Le modèle est volontairement simple (dataclasses + JSON) pour que le fichier
-projet (.synthe) reste lisible et éditable à la main si besoin.
+projet (.titrocast, ou .synthe pour les projets de SyntheGen) reste lisible et éditable à la main si besoin.
 """
 from __future__ import annotations
 
@@ -301,7 +301,7 @@ class Project:
     # ------------------------------------------------------- sérialisation
     def to_dict(self, base_dir: str = "") -> dict:
         data = {
-            "format": "synthegen",
+            "format": "titrocast",
             "version": FILE_VERSION,
             "name": self.name,
             "width": self.width,

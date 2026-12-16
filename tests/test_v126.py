@@ -7,9 +7,9 @@ import pytest
 from PySide6.QtCore import QPoint
 from PySide6.QtGui import QImage
 
-from synthe.media import StaticMediaResolver, first_visible_frame
-from synthe.settings import ACTIONS, DEFAULT_STREAMDECK_KEYS, TRANSPORT, AppSettings
-from synthe.ui.media_import import make_media_element
+from titrocast.media import StaticMediaResolver, first_visible_frame
+from titrocast.settings import ACTIONS, DEFAULT_STREAMDECK_KEYS, TRANSPORT, AppSettings
+from titrocast.ui.media_import import make_media_element
 
 FPS, BLACK, FRAMES = 25, 30, 60     # 1,2 s de noir puis gris 200
 

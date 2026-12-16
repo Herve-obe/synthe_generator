@@ -1,7 +1,7 @@
-"""Lancement : python main.py [projet.synthe]"""
+"""Lancement : python main.py [projet.titrocast]"""
 import sys
 
-from synthe.app import main
+from titrocast.app import main
 
 if __name__ == "__main__":
     sys.exit(main())

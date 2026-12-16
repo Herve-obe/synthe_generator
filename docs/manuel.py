@@ -18,7 +18,7 @@ def story(version):
 
     # ------------------------------------------------------------------ 1
     s += H1("1. Présentation")
-    s.append(P("SynthéGen est un générateur de caractères (CG) : il sert à créer des synthés "
+    s.append(P("TitroCast est un générateur de caractères (CG) : il sert à créer des synthés "
                "(bandeaux nominatifs, habillages, titres plein écran, logos animés) puis à les envoyer "
                "à l'antenne, en direct, vers un mélangeur vidéo. Le logiciel produit deux signaux "
                "complémentaires, le <b>FILL</b> (l'image) et le <b>KEY</b> (la transparence), sur des "
@@ -35,7 +35,7 @@ def story(version):
         ["Shaped / unshaped", "FILL prémultiplié par la transparence (shaped) ou couleur pleine (unshaped). "
                               "Doit correspondre au réglage du keyer du mélangeur."],
         ["SDI / DeckLink", "Liaison vidéo coaxiale de la régie. Les cartes Blackmagic DeckLink la produisent depuis un PC."],
-        ["NDI", "Protocole vidéo sur réseau IP (NewTek / Vizrt). SynthéGen émet jusqu'à 3 flux."],
+        ["NDI", "Protocole vidéo sur réseau IP (NewTek / Vizrt). TitroCast émet jusqu'à 3 flux."],
     ], [3.6, 13.4]))
     s.append(H3("Fonctions principales"))
     s.append(bullets([
@@ -70,24 +70,26 @@ def story(version):
         "comme dans la visu, libellé PREV. sur la touche Stream Deck (9.2, 12, 15).",
         "<b>Nouveautés 1.2.8</b> : chaque vidéo démarre à l'antenne sur l'image exacte de son point IN ; les vidéos "
         "du prochain titre sont préchargées et le décodage ne fige plus jamais les sorties (7.1).",
+        "<b>Nouveautés 1.3.0</b> : le logiciel s'appelle désormais <b>TitroCast</b> (anciennement SyntheGen). "
+        "L'installeur met à jour une installation SyntheGen ; réglages et projets sont repris (2.4).",
     ]))
 
     # ------------------------------------------------------------------ 2
     s += H1("2. Installation")
     s += H2("2.1 Installer avec l'installeur Windows")
     s.append(steps([
-        "Télécharger <b>SyntheGen-Setup.exe</b> : "
-        "<font color='#1F3A5F'>https://github.com/herve-obe/synthe_generator/releases/latest/download/SyntheGen-Setup.exe</font>",
+        "Télécharger <b>TitroCast-Setup.exe</b> : "
+        "<font color='#1F3A5F'>https://github.com/herve-obe/synthe_generator/releases/latest/download/TitroCast-Setup.exe</font>",
         "Lancer le fichier. Si Windows SmartScreen affiche « Windows a protégé votre ordinateur », cliquer "
         "<b>Informations complémentaires</b> puis <b>Exécuter quand même</b> (l'exécutable n'est pas signé).",
         "Suivre l'assistant : dossier d'installation, icône sur le bureau (option), association des fichiers "
-        "<b>.synthe</b> (option).",
-        "Lancer <b>SyntheGen</b> depuis le menu Démarrer ou le bureau.",
+        "<b>.titrocast</b> et <b>.synthe</b> (option).",
+        "Lancer <b>TitroCast</b> depuis le menu Démarrer ou le bureau.",
     ]))
-    s.append(P("L'installeur ajoute une règle au pare-feu Windows (« SyntheGen », connexions entrantes autorisées sur tous "
+    s.append(P("L'installeur ajoute une règle au pare-feu Windows (« TitroCast », connexions entrantes autorisées sur tous "
                "les profils réseau). Elle est nécessaire pour que les récepteurs NDI reçoivent les images et que la "
                "télécommande web soit joignable depuis une tablette. Elle est retirée à la désinstallation. "
-               "Autre pack : <b>SyntheGen-Pack.zip</b>, même adresse en remplaçant le nom du fichier, regroupe "
+               "Autre pack : <b>TitroCast-Pack.zip</b>, même adresse en remplaçant le nom du fichier, regroupe "
                "l'installeur, ce mode d'emploi, le protocole de test et les suggestions."))
     s.append(P("Aucun autre logiciel n'est nécessaire : Python, le runtime NDI, FFmpeg (décodage vidéo) et la "
                "bibliothèque <b>hidapi.dll</b> (Stream Deck) sont inclus. Seule exception : pour la sortie SDI, installer le "
@@ -96,8 +98,11 @@ def story(version):
     s.append(box("Vérification rapide après installation",
                  ["Un autotest intégré contrôle le rendu, la performance (1080p et 2160p), les images, la vidéo, le NDI, le Stream Deck et les cartes DeckLink sans "
                   "ouvrir l'interface. Dans une invite de commandes :",
-                  code('"C:\\Program Files\\SyntheGen\\SyntheGen.exe" --selftest %USERPROFILE%\\Desktop\\rapport.txt'),
+                  code('"C:\\Program Files\\TitroCast\\TitroCast.exe" --selftest %USERPROFILE%\\Desktop\\rapport.txt'),
                   "Le fichier <b>rapport.txt</b> doit se terminer par <b>RESULTAT : OK</b>."], "tip"))
+    s.append(box("Mise à jour depuis SyntheGen (ancien nom, jusqu'à la version 1.2.8)",
+                 ["Installer TitroCast par-dessus SyntheGen, sans le désinstaller : l'installeur remplace SyntheGen "
+                  "(dossier du programme, raccourcis, règle de pare-feu, association des fichiers). Voir 2.4."], "tip"))
     s += H2("2.2 Préparer la machine d'exploitation")
     s.append(bullets([
         "Machine dédiée, mises à jour Windows suspendues pendant l'événement, veille et économiseur d'écran désactivés.",
@@ -110,9 +115,25 @@ def story(version):
         "l'entrée REF de la carte si elle en a une, aucun autre logiciel utilisant la carte (Media Express, etc.).",
     ]))
     s += H2("2.3 Premier lancement")
-    s.append(P("Au premier lancement, SynthéGen ouvre un <b>projet de démonstration</b> (dossiers « Intervenants » et "
+    s.append(P("Au premier lancement, TitroCast ouvre un <b>projet de démonstration</b> (dossiers « Intervenants » et "
                "« Habillage »). Ensuite, il rouvre automatiquement le dernier projet enregistré. Le projet de démonstration "
                "reste accessible par <i>Fichier &gt; Projet de démonstration</i>."))
+    s += H2("2.4 Mise à jour depuis SyntheGen")
+    s.append(P("TitroCast est le nouveau nom de SyntheGen à partir de la version 1.3.0. Installé par-dessus SyntheGen, "
+               "il le remplace : SyntheGen disparaît du dossier des programmes, du menu Démarrer, du bureau et du pare-feu."))
+    s.append(table([
+        ["Élément", "Après la mise à jour"],
+        ["Réglages (sorties, NDI, DeckLink, PVW, comportement)", "Repris au premier lancement de TitroCast (ligne SESSION dans le journal)."],
+        ["Touches Stream Deck", "Reprises à l'identique (RETURN devient PREVIOUS)."],
+        ["Nom des flux NDI", "Conservé (« SyntheGen » si c'était le nom réglé) : le mélangeur reçoit toujours la source. "
+                             "Pour l'appeler « TitroCast », le changer dans <i>Fichier &gt; Paramètres &gt; Format et sorties</i>, "
+                             "puis mettre à jour la source sur le mélangeur."],
+        ["Disposition des fenêtres, dernier projet, sauvegarde de secours", "Reprises."],
+        ["Projets .synthe", "S'ouvrent normalement (double-clic ou <i>Fichier &gt; Ouvrir</i>). <i>Enregistrer sous</i> propose "
+                            "la nouvelle extension <b>.titrocast</b> ; <i>Enregistrer</i> garde le fichier .synthe."],
+        ["Journaux de SyntheGen", "Copiés avec les réglages ; les nouveaux journaux s'appellent titrocast.log."],
+    ], [5.5, 11.5]))
+    s.append(P("L'ancien dossier de configuration de SyntheGen est laissé intact : il peut être supprimé une fois la reprise vérifiée."))
 
     # ------------------------------------------------------------------ 3
     s += H1("3. L'interface")
@@ -163,7 +184,7 @@ def story(version):
                                        "« PGM / NEXT » : le titre en attente est aussi celui à l'antenne."]))
     s += H2("4.3 Importer un tableau CSV ou Excel (un titre par ligne)")
     s.append(P("Pour une liste d'intervenants, un palmarès ou un ordre de passage, inutile de créer les bandeaux un par "
-               "un : SynthéGen fabrique un titre par ligne d'un tableau, à partir d'un <b>gabarit</b> (un titre modèle "
+               "un : TitroCast fabrique un titre par ligne d'un tableau, à partir d'un <b>gabarit</b> (un titre modèle "
                "dont les éléments sont nommés comme les colonnes)."))
     s.append(steps([
         "Préparer le gabarit : par exemple le bandeau de démonstration, avec des éléments texte nommés <b>NOM</b> et "
@@ -402,7 +423,7 @@ def story(version):
                  "raccordent. Pour une animation d'entrée suivie d'un logo fixe : <b>Tenir la dernière image</b>."))
     s.append(box("Exporter une vidéo avec alpha", [
         "Depuis le logiciel de montage ou d'animation, exporter en <b>QuickTime ProRes 4444</b> en activant l'export de la "
-        "couche alpha, à la résolution et à la cadence du projet SynthéGen.",
+        "couche alpha, à la résolution et à la cadence du projet TitroCast.",
         "Pour une séquence TGA : 32 bits (RGBA), numérotation continue avec un nombre fixe de chiffres."], "tip"))
     s.append(P("Les chemins des médias sont enregistrés en absolu et en relatif au fichier projet. En copiant ensemble le "
                "dossier du projet et ses médias, le projet s'ouvre sur une autre machine sans relier les fichiers."))
@@ -494,7 +515,7 @@ def story(version):
     ], [4.2, 12.8]))
     s += H2("11.3 FILL shaped ou unshaped : accorder le keyer")
     s.append(table([
-        ["Réglage SynthéGen", "Réglage du keyer du mélangeur", "Résultat si mal accordé"],
+        ["Réglage TitroCast", "Réglage du keyer du mélangeur", "Résultat si mal accordé"],
         ["Shaped (prémultiplié), par défaut", "Shaped / premultiplied / « key multiplié »",
          "Unshaped au mélangeur : bords et zones semi-transparentes trop sombres (halo noir)."],
         ["Unshaped (non prémultiplié)", "Unshaped / linear / non prémultiplié",
@@ -518,14 +539,14 @@ def story(version):
     s += H2("11.5 Sortie NDI")
     s.append(table([
         ["Mode", "Flux émis", "Usage"],
-        ["1 flux avec alpha", "« SyntheGen »", "Mélangeurs et logiciels NDI qui gèrent l'alpha (une seule source à ajouter)."],
-        ["2 flux FILL + KEY", "« SyntheGen FILL » et « SyntheGen KEY »", "Mélangeurs ou convertisseurs NDI vers SDI qui reçoivent key et fill séparément."],
+        ["1 flux avec alpha", "« TitroCast »", "Mélangeurs et logiciels NDI qui gèrent l'alpha (une seule source à ajouter)."],
+        ["2 flux FILL + KEY", "« TitroCast FILL » et « TitroCast KEY »", "Mélangeurs ou convertisseurs NDI vers SDI qui reçoivent key et fill séparément."],
         ["Les 3 flux", "Les trois", "Polyvalent ; triple la bande passante réseau."],
     ], [3.6, 5.6, 7.8]))
-    s.append(P("Le nom de la source NDI est celui choisi dans les paramètres (« SyntheGen » par défaut), précédé du nom de "
+    s.append(P("Le nom de la source NDI est celui choisi dans les paramètres (« TitroCast » par défaut), précédé du nom de "
                "l'ordinateur dans la liste des sources des récepteurs."))
     s += H2("11.6 Sortie SDI KEY / FILL sur carte DeckLink")
-    s.append(P("SynthéGen pilote directement les cartes Blackmagic DeckLink par le pilote Desktop Video. C'est la carte "
+    s.append(P("TitroCast pilote directement les cartes Blackmagic DeckLink par le pilote Desktop Video. C'est la carte "
                "qui cadence la sortie (lecture planifiée) : l'image est stable, au rythme exact du mode vidéo, et "
                "verrouillée sur la référence de la régie si elle est branchée sur la carte."))
     s.append(fig("12b_param_sdi.png", "Paramètres > Sortie SDI DeckLink (ici avec une carte simulée)", width=0.62))
@@ -541,7 +562,7 @@ def story(version):
         "Installer le pilote <b>Blackmagic Desktop Video</b>, redémarrer, vérifier la carte dans <i>Blackmagic Desktop "
         "Video Setup</i>. Pour les cartes à plusieurs connecteurs (Duo, Quad), choisir un profil qui autorise le "
         "keyer externe : le manuel Desktop Video indique quel connecteur porte le KEY.",
-        "Dans SynthéGen : <i>Sorties &gt; Paramètres</i>, onglet <b>Sortie SDI DeckLink</b>, cocher <b>Activer</b>.",
+        "Dans TitroCast : <i>Sorties &gt; Paramètres</i>, onglet <b>Sortie SDI DeckLink</b>, cocher <b>Activer</b>.",
         "Choisir le mode, la ou les sorties DeckLink (la mention « keyer externe » indique les sorties compatibles) et "
         "le mode vidéo. <b>Automatique</b> choisit le 1080i50 pour un projet 1920 x 1080 à 25 i/s.",
         "Valider : la ligne <b>Sorties</b> de la visu affiche « SDI : » avec la carte et le mode. En cas d'erreur, le "
@@ -606,7 +627,7 @@ def story(version):
 
     # ------------------------------------------------------------------ 12
     s += H2("11.9 Travailler en 4K (2160p)")
-    s.append(P("SynthéGen rend et envoie la 4K UHD (3840 x 2160) sur toutes ses sorties. Une image 4K pèse 4 fois une image "
+    s.append(P("TitroCast rend et envoie la 4K UHD (3840 x 2160) sur toutes ses sorties. Une image 4K pèse 4 fois une image "
                "HD : 3840 x 2160 x 4 octets = 33 177 600 octets, soit environ 33,2 Mo par image et par déclinaison "
                "(FILL, KEY, alpha), donc environ 830 Mo/s par déclinaison à 25 i/s. Seules les déclinaisons demandées par "
                "les sorties actives sont calculées, et en 4K le calcul est réparti sur plusieurs cœurs. Les temps "
@@ -640,7 +661,7 @@ def story(version):
          "Le rebrancher : la sortie revient dès que Windows le détecte."],
         ["Écran absent au lancement", "La barre d'état indique l'écran manquant ; nouvel essai automatique",
          "Le brancher, ou choisir un autre écran dans Sorties &gt; Paramètres."],
-        ["Flux NDI en erreur", "Les flux sont recréés à chaque essai", "Si l'erreur persiste, redémarrer SynthéGen."],
+        ["Flux NDI en erreur", "Les flux sont recréés à chaque essai", "Si l'erreur persiste, redémarrer TitroCast."],
         ["Carte DeckLink occupée ou en erreur", "La sortie SDI est rouverte à chaque essai",
          "Fermer Media Express et les autres logiciels Blackmagic ; vérifier la carte dans Desktop Video Setup."],
     ], [4.2, 6.4, 6.4]))
@@ -651,7 +672,7 @@ def story(version):
     s.append(fig("16_streamdeck.png", "affectation par défaut sur un Stream Deck 15 touches (PLAY rouge : titre à l'antenne)", width=0.55))
     s.append(steps([
         "<b>Fermer le logiciel Elgato Stream Deck</b> (y compris dans la zone de notification) : il bloque l'accès au périphérique.",
-        "Brancher le Stream Deck en USB, puis lancer SynthéGen (ou <i>Sorties &gt; Relancer le contrôle</i>).",
+        "Brancher le Stream Deck en USB, puis lancer TitroCast (ou <i>Sorties &gt; Relancer le contrôle</i>).",
         "La barre d'état affiche le modèle détecté, par exemple « Stream Deck Original (15 touches) ».",
     ]))
     s.append(table([
@@ -675,12 +696,12 @@ def story(version):
                "seules les touches 1 à 6 existent) ; la numérotation suit l'ordre de lecture (gauche à droite, haut en bas)."))
     s.append(box("Garder le logiciel Elgato ou utiliser Bitfocus Companion",
                  "Si le logiciel Elgato doit rester ouvert (autres usages du Stream Deck), désactiver le Stream Deck dans "
-                 "SynthéGen et piloter par l'API HTTP (chapitre 13) avec Bitfocus Companion ou toute action capable "
+                 "TitroCast et piloter par l'API HTTP (chapitre 13) avec Bitfocus Companion ou toute action capable "
                  "d'envoyer une requête HTTP."))
 
     # ------------------------------------------------------------------ 13
     s += H1("13. Télécommande web et API HTTP")
-    s.append(P("SynthéGen intègre un petit serveur web (port <b>8765</b> par défaut). Depuis un téléphone, une tablette ou un "
+    s.append(P("TitroCast intègre un petit serveur web (port <b>8765</b> par défaut). Depuis un téléphone, une tablette ou un "
                "autre ordinateur du même réseau, ouvrir <b>http://&lt;adresse IP de la machine&gt;:8765/</b> affiche une "
                "télécommande qui se met à jour deux fois par seconde."))
     s.append(fig("15_telecommande_web.png", "télécommande web : transport, minuteurs, champs du titre, mires", width=0.42))
@@ -708,7 +729,7 @@ def story(version):
     ], [7.2, 9.8]))
     s.append(H3("Exemple avec Bitfocus Companion"))
     s.append(P("Ajouter une connexion « Generic HTTP », puis sur chaque bouton une action <i>GET</i> vers "
-               "<b>http://192.168.1.20:8765/api/next</b> (remplacer par l'adresse de la machine SynthéGen)."))
+               "<b>http://192.168.1.20:8765/api/next</b> (remplacer par l'adresse de la machine TitroCast)."))
     s.append(box("Sécurité", "L'API n'a pas d'authentification. Ne l'activer que sur un réseau de régie maîtrisé, ou "
                  "décocher <i>Accessible depuis le réseau</i> pour la limiter à la machine locale. Le pare-feu Windows peut "
                  "demander une autorisation au premier lancement.", "warn"))
@@ -718,13 +739,13 @@ def story(version):
     s.append(table([
         ["Action", "Menu", "Raccourci"],
         ["Nouveau projet (un dossier, un bandeau)", "Fichier > Nouveau projet", "Ctrl+N"],
-        ["Ouvrir un projet .synthe", "Fichier > Ouvrir...", "Ctrl+O"],
+        ["Ouvrir un projet .titrocast", "Fichier > Ouvrir...", "Ctrl+O"],
         ["Enregistrer", "Fichier > Enregistrer", "Ctrl+S"],
         ["Enregistrer sous", "Fichier > Enregistrer sous...", "Ctrl+Maj+S"],
         ["Projet de démonstration", "Fichier > Projet de démonstration", "-"],
     ], [7, 6.5, 3.5]))
     s.append(bullets([
-        "Le fichier <b>.synthe</b> est un fichier texte (JSON) : format, dossiers, titres, éléments, transitions.",
+        "Le fichier <b>.titrocast</b> est un fichier texte (JSON) : format, dossiers, titres, éléments, transitions.",
         "Les médias ne sont pas copiés dans le projet : les ranger dans un sous-dossier du projet et copier l'ensemble.",
         "Un astérisque dans la barre de titre signale des modifications non enregistrées ; la fermeture propose d'enregistrer.",
         "Format et cadence sont enregistrés dans le projet ; écrans, NDI, Stream Deck et comportement sont des réglages "
@@ -735,11 +756,11 @@ def story(version):
     s.append(bullets([
         "Toutes les 60 secondes (réglable dans <i>Fichier &gt; Paramètres &gt; Comportement</i>, 0 = désactivée), si le projet a changé, "
         "une copie de secours est écrite dans le dossier de configuration (sous-dossier <b>autosave</b>). Le fichier "
-        "projet .synthe n'est <b>jamais</b> écrasé par cette copie.",
+        "projet .titrocast n'est <b>jamais</b> écrasé par cette copie.",
         "À la fermeture normale, la copie est supprimée. Après un plantage ou une coupure de courant, le lancement suivant "
         "propose : « Restaurer cette sauvegarde ? ». Oui : le projet revient tel qu'à la dernière copie, marqué modifié ; "
         "Ctrl+S l'enregistre à son emplacement d'origine. Non : la copie est supprimée.",
-        "Deux instances de SynthéGen ouvertes en même temps ne déclenchent pas de fausse alerte.",
+        "Deux instances de TitroCast ouvertes en même temps ne déclenchent pas de fausse alerte.",
     ]))
     s += H2("14.2 Journal d'exploitation")
     s.append(P("<i>Aide &gt; Ouvrir le dossier des journaux</i>. Un fichier par jour, <b>journal_AAAA-MM-JJ.txt</b>, lisible "
@@ -755,7 +776,7 @@ def story(version):
         ["ERREUR, SORTIE", "Panne d'une sortie et relance automatique (une ligne par cause, pas une par essai), rétablissement"],
         ["SESSION", "Démarrage, fermeture normale, reprise après incident"],
     ], [5.0, 12.0]))
-    s.append(P("Le même dossier contient <b>synthegen.log</b> (journal technique, 3 fichiers de 1 Mo en rotation) et "
+    s.append(P("Le même dossier contient <b>titrocast.log</b> (journal technique, 3 fichiers de 1 Mo en rotation) et "
                "<b>crash.log</b> (trace en cas de plantage). Les joindre à toute remontée de bug."))
 
     # ------------------------------------------------------------------ 15
@@ -773,7 +794,7 @@ def story(version):
         ["F9", "Minuteur A : départ / pause", "Maj+F9", "Minuteur A : remise à zéro"],
         ["Ctrl+L", "Verrouiller / déverrouiller le titrage", "", ""],
     ], [3.2, 3.9, 4.4, 5.5]))
-    s.append(P("Les commandes d'antenne (F1 à F9, Page préc. / suiv.) fonctionnent quelle que soit la fenêtre active de SynthéGen."))
+    s.append(P("Les commandes d'antenne (F1 à F9, Page préc. / suiv.) fonctionnent quelle que soit la fenêtre active de TitroCast."))
 
     # ------------------------------------------------------------------ 16
     s += H1("16. Dépannage")
@@ -781,14 +802,14 @@ def story(version):
         ["Symptôme", "Cause probable", "Solution"],
         ["Windows bloque l'installeur", "Exécutable non signé (SmartScreen)", "Informations complémentaires > Exécuter quand même."],
         ["« Stream Deck : non connecté »", "Logiciel Elgato ouvert, câble, port USB", "Fermer le logiciel Elgato, rebrancher, Sorties > Relancer le contrôle. Le détail de l'erreur s'affiche en survolant la barre d'état."],
-        ["Source NDI absente sur le récepteur", "NDI désactivé, pare-feu, réseau différent", "Activer NDI dans les paramètres, autoriser SynthéGen dans le pare-feu, vérifier le sous-réseau."],
+        ["Source NDI absente sur le récepteur", "NDI désactivé, pare-feu, réseau différent", "Activer NDI dans les paramètres, autoriser TitroCast dans le pare-feu, vérifier le sous-réseau."],
         ["La vidéo repart en boucle", "Fin de lecture réglée sur Boucle (projets antérieurs à 1.2.2)",
          "Propriétés &gt; Lecture &gt; Fin de lecture : Tenir la dernière image, Disparaître ou Sortie automatique (7.1)."],
         ["Source NDI visible mais aucune image", "Rien à l'antenne (les 3 flux sont alors noirs ou transparents), "
          "pare-feu Windows bloquant la connexion entrante",
          "Mettre un titre à l'antenne ou activer Sorties &gt; Mire de contrôle &gt; Barres EBU. Lire le compteur "
          "« NDI : ... (n connexion(s)) » de la visu : 0 avec un récepteur ouvert = pare-feu ou réseau. L'installeur 1.2.2 "
-         "ajoute la règle de pare-feu « SyntheGen » ; sinon l'autoriser à la main (profils Privé et Public)."],
+         "ajoute la règle de pare-feu « TitroCast » ; sinon l'autoriser à la main (profils Privé et Public)."],
         ["Synthé un peu transparent au mélangeur", "Plage de niveaux limitée / pleine mal accordée", "Carte graphique en RGB pleine plage ; vérifier le KEY à 100 % à la forme d'onde."],
         ["Halo sombre ou clair autour des textes", "Fill shaped / unshaped différent du keyer", "Accorder le réglage (11.3)."],
         ["Décalage entre KEY et FILL", "Sorties de carte graphique non synchrones", "Utiliser les flux NDI ou un mélangeur qui resynchronise ; voir le protocole de test."],
@@ -832,7 +853,7 @@ def story(version):
         ["KEY", "Luminance du KEY = alpha : 255 (100 %) opaque, 0 transparent. En SDI 10 bits plage légale : blanc 940, noir 64."],
         ["Plages RGB", "Pleine plage : 0-255. Plage limitée (vidéo) : 16-235. Un écart entre émetteur et récepteur fausse le KEY."],
         ["SDI 10 bits", "Plage légale : noir 64, blanc 940 (luminance). Le KEY suit la même échelle."],
-        ["NDI et alpha", "SynthéGen envoie le flux avec alpha en BGRA non prémultiplié, format prévu par le SDK NDI."],
+        ["NDI et alpha", "TitroCast envoie le flux avec alpha en BGRA non prémultiplié, format prévu par le SDK NDI."],
         ["Fichier de réglages", "Dossier de configuration de l'utilisateur (Windows : sous %LOCALAPPDATA%), fichier settings.json, "
                                 "sous-dossiers autosave (secours) et logs (journaux)."],
         ["Barres EBU 100/0/75/0", "Blanc à 100 %, noir à 0 %, couleurs primaires et complémentaires à 75 % d'amplitude "

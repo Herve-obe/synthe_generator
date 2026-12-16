@@ -1,6 +1,6 @@
-from synthe.model import Element, Folder, Project, Title, Transition
-from synthe.playout import Playout
-from synthe.settings import AppSettings
+from titrocast.model import Element, Folder, Project, Title, Transition
+from titrocast.playout import Playout
+from titrocast.settings import AppSettings
 
 
 class Sink:

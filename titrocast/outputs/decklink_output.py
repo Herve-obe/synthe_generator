@@ -18,7 +18,7 @@ sortie. Un thread dédié maintient quelques images d'avance dans la file de la 
 en y plaçant toujours la dernière image programme disponible.
 
 Pour tester l'interface sans carte : variable d'environnement
-SYNTHEGEN_DECKLINK_SIMULATION=1 (deux cartes simulées).
+TITROCAST_DECKLINK_SIMULATION=1 (deux cartes simulées).
 """
 from __future__ import annotations
 
@@ -434,7 +434,7 @@ def get_api():
     global _API, _API_ERROR
     if _API is None and not _API_ERROR:
         try:
-            _API = SimulatedDeckLinkApi() if os.environ.get("SYNTHEGEN_DECKLINK_SIMULATION") else ComDeckLinkApi()
+            _API = SimulatedDeckLinkApi() if os.environ.get("TITROCAST_DECKLINK_SIMULATION") else ComDeckLinkApi()
         except Exception as exc:  # noqa: BLE001
             _API_ERROR = str(exc)
     return _API
@@ -557,7 +557,7 @@ class DeckLinkOutput:
         try:
             self.api.thread_init()
         except Exception as exc:  # noqa: BLE001
-            self.error = f"initialisation COM impossible ({exc}) : redémarrer SynthéGen"
+            self.error = f"initialisation COM impossible ({exc}) : redémarrer TitroCast"
             self._ready.set()
             return
         try:

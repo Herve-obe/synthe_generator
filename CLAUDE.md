@@ -1,6 +1,6 @@
-# Consignes de développement SynthéGen
+# Consignes de développement TitroCast
 
-SynthéGen est destiné à être vendu : chaque modification doit le garder léger, stable,
+TitroCast est destiné à être vendu : chaque modification doit le garder léger, stable,
 optimal et facile à utiliser.
 
 ## Charte produit (filtre de toute nouvelle fonction)
@@ -26,7 +26,7 @@ Une fonction qui ne passe pas ces 4 filtres devient une option ou attend.
 - Toute fonction nouvelle a ses tests.
 
 ## Versions et documentation
-- Numéro de version : synthe/__init__.py. Chaque version régénère les PDF
+- Numéro de version : titrocast/__init__.py. Chaque version régénère les PDF
   (`python docs/build_docs.py`) : la CI refuse de publier des PDF d'une autre version.
 - Mettre à jour le mode d'emploi, le protocole de test et le README avec chaque fonction.
 - Langue : français, sans émoji, sans tiret cadratin ni double tiret.

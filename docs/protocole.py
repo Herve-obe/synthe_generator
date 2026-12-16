@@ -48,7 +48,7 @@ def story(version):
     s = []
     s += cover("Protocole de test", "Recette avant exploitation et points à vérifier",
                [f"<b>Version du logiciel testée :</b> {version}",
-                "<b>Pour :</b> technicien vidéo chargé de valider SynthéGen en conditions réelles",
+                "<b>Pour :</b> technicien vidéo chargé de valider TitroCast en conditions réelles",
                 "",
                 "Document remplissable : cocher OK / NOK et saisir les remarques directement dans un lecteur PDF "
                 "(Adobe Acrobat Reader, navigateur, Aperçu...) ou imprimer le document.",
@@ -78,7 +78,7 @@ def story(version):
     # ------------------------------------------------------------------ 2
     s += H1("2. Identification et matériel")
     s += H2("2.1 Configuration testée")
-    s.append(form([("Testeur", 16), ("Date(s) du test", 16), ("Version SynthéGen (Aide > À propos)", 16),
+    s.append(form([("Testeur", 16), ("Date(s) du test", 16), ("Version TitroCast (Aide > À propos)", 16),
                    ("Ordinateur (modèle)", 16), ("Processeur / mémoire vive", 16),
                    ("Carte graphique / version du pilote", 16), ("Windows (version, build)", 16),
                    ("Écrans de sortie (modèle, résolution, fréquence)", 26),
@@ -106,15 +106,21 @@ def story(version):
     # ------------------------------------------------------------------ 3
     s += H1("3. Installation et démarrage")
     s.append(tests("A", [
-        (1, "Télécharger SyntheGen-Setup.exe et l'exécuter.", "SmartScreen peut avertir ; après « Exécuter quand même », l'assistant en français s'ouvre."),
+        (1, "Télécharger TitroCast-Setup.exe et l'exécuter.", "SmartScreen peut avertir ; après « Exécuter quand même », l'assistant en français s'ouvre."),
         (2, "Installer avec les options par défaut, cocher l'icône bureau.", "Installation sans erreur ; raccourcis menu Démarrer et bureau présents."),
         (3, "Lancer l'autotest (commande ci-dessous).", "rapport.txt se termine par « RESULTAT : OK » ; ligne Stream Deck : « HID disponible »."),
-        (4, "Lancer SynthéGen.", "Ouverture en moins de 10 s, projet de démonstration chargé, aucune fenêtre d'erreur."),
+        (4, "Lancer TitroCast.", "Ouverture en moins de 10 s, projet de démonstration chargé, aucune fenêtre d'erreur."),
         (5, "Aide > À propos.", "Version affichée conforme à la version installée."),
-        (6, "Pare-feu Windows : à la première ouverture, autoriser sur le réseau privé.", "SynthéGen autorisé (nécessaire pour NDI et API HTTP)."),
-        (7, "Fermer puis rouvrir SynthéGen.", "Disposition des fenêtres conservée ; dernier projet rouvert s'il a été enregistré."),
+        (6, "Pare-feu Windows : à la première ouverture, autoriser sur le réseau privé.", "TitroCast autorisé (nécessaire pour NDI et API HTTP)."),
+        (7, "Fermer puis rouvrir TitroCast.", "Disposition des fenêtres conservée ; dernier projet rouvert s'il a été enregistré."),
+        (8, "Sur un PC où SyntheGen est installé et réglé : installer TitroCast par-dessus, sans désinstaller.",
+         "Un seul logiciel dans Paramètres Windows > Applications (TitroCast) ; plus de raccourci ni de dossier SyntheGen."),
+        (9, "Lancer TitroCast sur ce PC.", "Réglages, touches Stream Deck, nom NDI et disposition des fenêtres de SyntheGen "
+                                            "repris ; dernier projet rouvert."),
+        (10, "Double-clic sur un ancien projet .synthe ; puis Fichier > Enregistrer sous.", "Le projet s'ouvre dans TitroCast ; "
+                                                                                         "l'enregistrement propose l'extension .titrocast."),
     ]))
-    s.append(code('"C:\\Program Files\\SyntheGen\\SyntheGen.exe" --selftest %USERPROFILE%\\Desktop\\rapport.txt'))
+    s.append(code('"C:\\Program Files\\TitroCast\\TitroCast.exe" --selftest %USERPROFILE%\\Desktop\\rapport.txt'))
 
     # ------------------------------------------------------------------ 4
     s += H1("4. Interface et chutier")
@@ -292,14 +298,14 @@ def story(version):
     # ------------------------------------------------------------------ 11
     s += H1("11. Sortie NDI")
     s.append(tests("J", [
-        (1, "Activer NDI, mode « Les 3 flux ».", "Sources « SyntheGen », « SyntheGen FILL », « SyntheGen KEY » visibles sur le récepteur."),
+        (1, "Activer NDI, mode « Les 3 flux ».", "Sources « TitroCast », « TitroCast FILL », « TitroCast KEY » visibles sur le récepteur."),
         (2, "Recevoir le flux avec alpha sur un récepteur qui gère l'alpha.", "Synthé incrusté avec transparence correcte (bords, semi-transparences)."),
         (3, "Recevoir FILL et KEY séparés et les utiliser au keyer.", "Incrustation propre, KEY à 100 % sur les zones opaques."),
         (4, "Visu des sorties : nombre de connexions NDI.", "Nombre conforme aux récepteurs connectés."),
         (5, "Cadence : comparer le mouvement d'un glissé en NDI et en sortie écran.", "Mouvement fluide, sans image répétée ou sautée de façon visible."),
         (6, "Latence : estimer le délai entre PLAY et l'apparition côté récepteur.", "Délai stable, noté en remarque (ex. en images)."),
         (7, "Changer le nom de la source NDI puis valider.", "Nouveau nom visible sur le récepteur."),
-        (8, "Débrancher puis rebrancher le câble réseau.", "Le flux revient sans redémarrer SynthéGen (relancer les sorties si besoin)."),
+        (8, "Débrancher puis rebrancher le câble réseau.", "Le flux revient sans redémarrer TitroCast (relancer les sorties si besoin)."),
         (9, "Charge réseau avec les 3 flux pendant 10 min.", "Pas de perte d'images ; débit compatible avec le réseau."),
     ]))
 
@@ -324,7 +330,7 @@ def story(version):
         (12, "Choisir une sortie sans keyer externe en mode keyer externe.", "Message clair dans les paramètres et refus d'ouvrir la sortie, sans plantage."),
         (13, "Ouvrir Media Express (ou un autre logiciel sur la carte), puis Sorties > Relancer les sorties.", "Message qui dit de fermer Media Express ; après sa fermeture, sortie SDI rétablie seule en 10 s au plus."),
         (14, "Vidéo MOV alpha + séquence TGA à l'antenne pendant 10 min.", "Compteur « images manquées » à 0 (ou noté en remarque)."),
-        (15, "Débrancher puis rebrancher le câble SDI FILL.", "Signal rétabli dès le rebranchement, sans action dans SynthéGen."),
+        (15, "Débrancher puis rebrancher le câble SDI FILL.", "Signal rétabli dès le rebranchement, sans action dans TitroCast."),
         (16, "SDI, écrans et NDI actifs en même temps.", "Les trois sorties identiques ; pas d'images manquées."),
     ]))
 
@@ -376,7 +382,7 @@ def story(version):
     ]))
     s += H2("13.6 Sauvegarde de secours et journal")
     s.append(tests("W", [
-        (1, "Modifier le projet sans enregistrer, attendre 70 s, fermer SynthéGen par le Gestionnaire des tâches (Fin de tâche).", "Au relancement : proposition de restaurer, avec l'heure de la copie."),
+        (1, "Modifier le projet sans enregistrer, attendre 70 s, fermer TitroCast par le Gestionnaire des tâches (Fin de tâche).", "Au relancement : proposition de restaurer, avec l'heure de la copie."),
         (2, "Accepter la restauration.", "Modifications retrouvées ; projet marqué modifié ; Ctrl+S enregistre au bon emplacement."),
         (3, "Fermer normalement puis relancer.", "Aucune proposition de restauration."),
         (4, "Aide > Ouvrir le dossier des journaux, ouvrir le journal du jour.", "PLAY, OUT, textes saisis, minuteurs, mires présents avec l'heure."),
@@ -386,13 +392,13 @@ def story(version):
     # ------------------------------------------------------------------ 14
     s += H1("14. Stream Deck")
     s.append(tests("K", [
-        (1, "Logiciel Elgato fermé, Stream Deck branché, lancer SynthéGen.", "Barre d'état : modèle du Stream Deck ; touches illustrées."),
+        (1, "Logiciel Elgato fermé, Stream Deck branché, lancer TitroCast.", "Barre d'état : modèle du Stream Deck ; touches illustrées."),
         (2, "Touches 1 à 7 par défaut : PLAY, OUT, PAUSE, PREVIOUS, NEXT, FOLDER PREV., FOLDER NEXT.", "Chaque touche déclenche "
                                                                                                          "la bonne commande ; libellés entiers, non coupés."),
         (3, "État des touches.", "PLAY rouge à l'antenne ; PAUSE ambre, plus vif avec EN PAUSE en pause ; touche 4 lisible (PREV.) ; nom du titre suivant et du dossier lisibles."),
         (4, "Modifier l'affectation d'une touche et la luminosité dans Paramètres > Contrôle.", "Changement immédiat après validation."),
         (5, "Débrancher puis rebrancher le Stream Deck, Sorties > Relancer le contrôle.", "Pilotage rétabli."),
-        (6, "Logiciel Elgato ouvert en même temps.", "SynthéGen indique « non connecté », sans plantage."),
+        (6, "Logiciel Elgato ouvert en même temps.", "TitroCast indique « non connecté », sans plantage."),
         (7, "Appuis rapides et répétés (20 appuis).", "Aucun appui perdu, aucun blocage."),
         (8, "Affecter MINUT. A, RAZ A et MIRE à trois touches.", "MINUT. A démarre / arrête et affiche le temps (vert, orange, rouge) ; MIRE bascule les barres."),
     ]))
@@ -415,7 +421,7 @@ def story(version):
     s += H1("16. Projets et sauvegarde")
     s.append(tests("M", [
         (1, "Enregistrer sous (Ctrl+Maj+S), fermer, rouvrir le projet.", "Tous les dossiers, titres, réglages et médias retrouvés."),
-        (2, "Double-clic sur un fichier .synthe dans l'explorateur.", "SynthéGen s'ouvre avec ce projet (si association cochée)."),
+        (2, "Double-clic sur un fichier .titrocast dans l'explorateur.", "TitroCast s'ouvre avec ce projet (si association cochée)."),
         (3, "Fermer avec des modifications non enregistrées.", "Proposition d'enregistrer ; Annuler conserve la session."),
         (4, "Changer la résolution ou la cadence dans les paramètres.", "Projet marqué modifié, sorties recréées au nouveau format."),
         (5, "Projet de 10 dossiers et 100 titres.", "Navigation fluide ; ouverture et enregistrement en quelques secondes."),
@@ -435,7 +441,7 @@ def story(version):
     s.append(tests("N", [
         (6, "Autotest (commande de la section 3) : lire la ligne « Performance ».", "Temps en 1080p et 2160p affichés ; noter les valeurs. "
                                                                    "« dans le budget » en 1080p (8 ms) ; en 2160p (20 ms) si la 4K est prévue."),
-        (7, "Démarrer SynthéGen sans sortie active, observer l'indicateur Charge (barre d'état, à droite).",
+        (7, "Démarrer TitroCast sans sortie active, observer l'indicateur Charge (barre d'état, à droite).",
          "Vert, valeur faible ; démarrage sans attente perceptible."),
         (8, "Activer NDI 3 flux + 2 écrans + DeckLink, titre animé (vidéo, minuteur) à l'antenne.", "Indicateur vert ou orange, "
                                                                                                    "jamais rouge en 1080p ; noter le pic."),
@@ -448,7 +454,7 @@ def story(version):
     s += H1("18. Robustesse")
     s.append(tests("O", [
         (1, "Fichier média supprimé pendant que son titre est à l'antenne.", "Pas de plantage ; le média disparaît ou reste figé."),
-        (2, "Ouvrir un fichier qui n'est pas un projet SynthéGen.", "Message d'erreur clair, pas de plantage."),
+        (2, "Ouvrir un fichier qui n'est pas un projet TitroCast.", "Message d'erreur clair, pas de plantage."),
         (3, "Couper l'alimentation de la machine (simulation de panne), redémarrer.", "Restauration proposée (copie de moins de 60 s) ; noter les pertes éventuelles."),
         (4, "Mise en veille de l'écran de contrôle principal.", "Sorties KEY / FILL et NDI non affectées."),
         (5, "Lancer un autre logiciel gourmand (navigateur avec vidéo) pendant l'antenne.", "Noter l'impact éventuel sur la fluidité."),
@@ -461,7 +467,7 @@ def story(version):
          "journal : ligne ERREUR « en panne ... relance automatique »."),
         (7, "Laisser l'écran débranché 2 min, puis le rebrancher.", "Une seule ligne ERREUR pendant la panne ; interface réactive ; "
                                                                     "sortie rétablie seule, ligne SORTIE « rétablie »."),
-        (8, "Fermer SynthéGen, débrancher un écran de sortie, relancer SynthéGen.", "Barre d'état : écran non branché et action à faire ; "
+        (8, "Fermer TitroCast, débrancher un écran de sortie, relancer TitroCast.", "Barre d'état : écran non branché et action à faire ; "
                                                                                     "la sortie s'ouvre seule au branchement de l'écran."),
         (9, "Pendant une panne, Sorties > Relancer les sorties.", "Essai immédiat ; les autres sorties ne sont pas interrompues."),
         (10, "Relire les messages d'erreur rencontrés (barre d'état, visu, paramètres).", "Chaque message dit quoi faire."),
@@ -523,7 +529,7 @@ def story(version):
     # ------------------------------------------------------------------ 20
     s.append(PageBreak())
     s += H1("22. Fiches d'anomalie")
-    s.append(P("Une fiche par anomalie. Joindre si possible le fichier projet (.synthe), les médias concernés et une capture "
+    s.append(P("Une fiche par anomalie. Joindre si possible le fichier projet (.titrocast), les médias concernés et une capture "
                "ou une photo de l'écran. Ces fiches permettent de reproduire et corriger le problème."))
     for n in range(1, 5):
         s.append(anomaly_sheet(n))

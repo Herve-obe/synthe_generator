@@ -8,16 +8,16 @@ from pathlib import Path
 
 import pytest
 
-from synthe import journal
-from synthe.autosave import AutoSaver, pid_alive
-from synthe.datasource import auto_mapping, build_titles, guess_name_column, make_folder, read_table, resync
-from synthe.frames import FrameSet
-from synthe.model import Element, Folder, Project, Title, Transition, make_lower_third
-from synthe.patterns import PATTERNS, render_pattern
-from synthe.playout import Playout
-from synthe.renderer import dynamic_signature, qr_matrix, render_title
-from synthe.settings import AppSettings
-from synthe.timers import TimerBank, format_seconds, timer_display
+from titrocast import journal
+from titrocast.autosave import AutoSaver, pid_alive
+from titrocast.datasource import auto_mapping, build_titles, guess_name_column, make_folder, read_table, resync
+from titrocast.frames import FrameSet
+from titrocast.model import Element, Folder, Project, Title, Transition, make_lower_third
+from titrocast.patterns import PATTERNS, render_pattern
+from titrocast.playout import Playout
+from titrocast.renderer import dynamic_signature, qr_matrix, render_title
+from titrocast.settings import AppSettings
+from titrocast.timers import TimerBank, format_seconds, timer_display
 
 
 class Sink:
@@ -73,7 +73,7 @@ def test_timer_bank_commands():
 
 
 def test_timer_renders_and_colors(qapp):
-    from synthe.timers import BANK
+    from titrocast.timers import BANK
     BANK.get("D").reset()
     BANK.get("D").running = False
     BANK.get("D").duration = None
@@ -267,7 +267,7 @@ def test_autosave_and_recovery(tmp_path):
     assert saver.pending_recovery() is None
     saver.begin()
     p = make_project()
-    p.path = str(tmp_path / "evt.synthe")
+    p.path = str(tmp_path / "evt.titrocast")
     p.name = "Evt"
     saver.save(p)
     assert saver.pending_recovery() is None        # notre propre processus est vivant
@@ -312,7 +312,7 @@ def test_read_xlsx(tmp_path):
     wb.create_sheet("Autre").append(["X"])
     path = tmp_path / "d.xlsx"
     wb.save(path)
-    from synthe.datasource import list_sheets
+    from titrocast.datasource import list_sheets
     assert list_sheets(str(path)) == ["Plateau", "Autre"]
     headers, rows = read_table(str(path), "Plateau")
     assert headers == ["NOM", "FONCTION", "Passage"]
@@ -358,8 +358,8 @@ def test_build_titles_and_resync(tmp_path):
 
 # ------------------------------------------------------------------ API HTTP
 def test_http_fields_timer_pattern(qapp):
-    from synthe.control.http_api import CommandBridge, HttpControl
     from tests.test_control import free_port
+    from titrocast.control.http_api import CommandBridge, HttpControl
     po = Playout(make_project(), AppSettings())
     po.play()
     bridge = CommandBridge()
@@ -397,7 +397,7 @@ def test_remote_page_javascript_compiles(tmp_path):
     import shutil
     import subprocess
 
-    from synthe.control.http_api import REMOTE_HTML
+    from titrocast.control.http_api import REMOTE_HTML
     node = shutil.which("node")
     if not node:
         pytest.skip("Node.js absent")

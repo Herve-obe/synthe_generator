@@ -28,7 +28,7 @@ ACTIONS = ("play", "pause", "next", "return", "previous", "folder_next", "folder
 
 REMOTE_HTML = """<!doctype html><html lang="fr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SyntheGen - Télécommande</title>
+<title>TitroCast - Télécommande</title>
 <style>body{font-family:sans-serif;background:#16181d;color:#eee;margin:0;padding:14px;max-width:900px}
 h2{font-size:15px;color:#9ab;margin:18px 0 8px;text-transform:uppercase;letter-spacing:1px}
 .g{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}

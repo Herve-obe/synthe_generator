@@ -7,7 +7,7 @@ from reportlab.platypus import CondPageBreak, KeepTogether, Spacer
 # Couleurs de la matrice
 _C = {"Oui": "#DDF1E3", "Non": "#F7DEDE", "Partiel": "#FCEBD2", "?": "#ECEEF1"}
 
-PRODUCTS = ["SynthéGen 1.1", "CasparCG", "H2R Graphics", "NewBlue Captivate", "Singular.live", "vMix GT",
+PRODUCTS = ["TitroCast 1.1", "CasparCG", "H2R Graphics", "NewBlue Captivate", "Singular.live", "vMix GT",
             "ProPresenter"]
 
 # Oui / Non / Partiel / ? (non vérifié) ou texte court
@@ -31,7 +31,7 @@ PRICES = ["Gratuit", "Gratuit (GPL)", "Gratuit ; Pro 80 $", "Dès 99 $/mois ou 1
 
 
 def matrix():
-    head = ["Fonction", "SynthéGen<br/>1.1", "CasparCG", "H2R<br/>Graphics", "NewBlue<br/>Captivate",
+    head = ["Fonction", "TitroCast<br/>1.1", "CasparCG", "H2R<br/>Graphics", "NewBlue<br/>Captivate",
             "Singular<br/>.live", "vMix GT", "Pro-<br/>Presenter"]
     rows = [head]
     extra = []
@@ -49,10 +49,10 @@ def matrix():
 def story(version):
     s = []
     s += cover("Étude concurrentielle", "Générateurs de caractères pour l'événementiel et le direct",
-               ["<b>Référence analysée :</b> SynthéGen 1.1.0 ; feuille de route (section 7) mise à jour "
+               ["<b>Référence analysée :</b> TitroCast 1.1.0 ; feuille de route (section 7) mise à jour "
                 f"pour la version {version}",
                 "<b>Relevé des informations :</b> 6 décembre 2026, sur les sites des éditeurs et des revendeurs",
-                "<b>Objet :</b> situer SynthéGen face à ses concurrents et en tirer des améliorations classées "
+                "<b>Objet :</b> situer TitroCast face à ses concurrents et en tirer des améliorations classées "
                 "par priorité.",
                 "",
                 "Les fonctions et les prix des concurrents proviennent de leur documentation publique ; aucun "
@@ -65,7 +65,7 @@ def story(version):
     s.append(bullets([
         "<b>Le marché s'est standardisé autour de quatre attentes</b> : données en direct (tableur, JSON, flux), "
         "animation sans code, bibliothèques de modèles prêts, et sorties multiples (SDI, NDI, page web).",
-        "<b>SynthéGen est bien placé sur la diffusion</b> : SDI KEY / FILL DeckLink, NDI avec alpha, visu "
+        "<b>TitroCast est bien placé sur la diffusion</b> : SDI KEY / FILL DeckLink, NDI avec alpha, visu "
         "KEY / FILL, Stream Deck natif, gratuit et hors ligne. Seuls les produits payants (NewBlue Captivate, "
         "ProPresenter) ou techniques (CasparCG) offrent ce niveau de sortie.",
         "<b>Il est en retard sur la préparation</b> : pas de données externes, pas d'animation par élément, pas de "
@@ -85,7 +85,7 @@ def story(version):
         ["Moteur ouvert et outils HTML", "CasparCG, SPX Graphics, Loopic",
          "Référence technique gratuite ; écosystème de modèles HTML"],
         ["CG clé en main événementiel / streaming", "H2R Graphics, NewBlue Captivate",
-         "Concurrents directs du même public que SynthéGen"],
+         "Concurrents directs du même public que TitroCast"],
         ["Graphisme en ligne (cloud)", "Singular.live", "Modèle par abonnement, données en direct"],
         ["CG intégrés à un autre logiciel", "vMix (GT Title Designer), ProPresenter",
          "Très présents en régie événementielle et en culte"],
@@ -102,7 +102,7 @@ def story(version):
     s.append(matrix())
     s.append(Spacer(1, 4))
     s.append(P("<b>Oui</b> : annoncé par l'éditeur. <b>Partiel</b> : limité ou selon l'édition. <b>Non</b> : absent. "
-               "<b>?</b> : non trouvé dans les sources consultées. Pour SynthéGen : la sortie SDI (version 1.1) "
+               "<b>?</b> : non trouvé dans les sources consultées. Pour TitroCast : la sortie SDI (version 1.1) "
                "n'est pas encore validée sur une carte réelle ; « Partiel » en données désigne la mise à jour des "
                "textes par l'API HTTP, et en minuteurs les champs heure et date.", "small"))
 
@@ -112,7 +112,7 @@ def story(version):
 
     def card(name, rows, keep):
         out = [H3(name)]
-        out.append(table([[k, v] for k, v in rows] + [["À retenir pour SynthéGen", keep]], [3.6, 13.4],
+        out.append(table([[k, v] for k, v in rows] + [["À retenir pour TitroCast", keep]], [3.6, 13.4],
                          header=False, zebra=False,
                          style_extra=[("BACKGROUND", (0, 0), (0, -1), colors.HexColor("#EEF2F7")),
                                       ("BACKGROUND", (0, len(rows)), (-1, len(rows)), colors.HexColor("#E9F6EE"))]))
@@ -133,7 +133,7 @@ def story(version):
                                 "notes de version ; SDI KEY / FILL non trouvé."),
     ], "Les « utilitaires événementiels » (minuteur orateur, heure, QR code, now / next, mire), les thèmes, Google "
        "Sheets et le modèle économique simple (gratuit + licence unique). H2R reste orienté navigateur : la sortie SDI "
-       "KEY / FILL de SynthéGen est un différenciateur.")
+       "KEY / FILL de TitroCast est un différenciateur.")
     s += card("NewBlue Captivate", [
         ("Positionnement", "Suite complète de graphisme live (titrage, mais aussi commutation, audio, replay selon "
                            "l'édition)."),
@@ -148,7 +148,7 @@ def story(version):
                                 "ATEM, Stream Deck (titres affichés sur les touches), Bitfocus Companion, macros "
                                 "TriCaster, API."),
     ], "La référence fonctionnelle du segment, mais chère et lourde. À reprendre : import Photoshop, données "
-       "multiples, enchaînement automatique, couches. SynthéGen peut se placer en alternative simple et gratuite.")
+       "multiples, enchaînement automatique, couches. TitroCast peut se placer en alternative simple et gratuite.")
 
     s += H2("4.2 Moteur ouvert et écosystème HTML")
     s += card("CasparCG Server", [
@@ -158,7 +158,7 @@ def story(version):
                          "HTML, protocole de commande AMCP (TCP, port 5250)."),
         ("Limites", "Création des modèles en HTML / JavaScript ou avec un outil tiers ; mise en œuvre technique."),
     ], "Les couches et le pilotage par protocole ouvert. Un sous-ensemble de commandes compatibles AMCP rendrait "
-       "SynthéGen pilotable par les outils existants de l'écosystème.")
+       "TitroCast pilotable par les outils existants de l'écosystème.")
     s += card("SPX Graphics et Loopic", [
         ("SPX Graphics", "Contrôleur web de modèles HTML pour CasparCG, OBS, vMix, Wirecast ; local ou dans le cloud. "
                          "Il lit la définition des champs de chaque modèle et génère le formulaire de saisie. "
@@ -213,7 +213,7 @@ def story(version):
     ], [3.6, 9.0, 4.4]))
 
     # ------------------------------------------------------------------ 5
-    s += H1("5. Ce que SynthéGen fait déjà bien")
+    s += H1("5. Ce que TitroCast fait déjà bien")
     s.append(table([
         ["Atout", "Face à qui", "Remarque"],
         ["SDI KEY / FILL DeckLink et NDI alpha, gratuits", "H2R (orienté navigateur), Captivate (payant)",
@@ -295,7 +295,7 @@ def story(version):
         ("S8", "Réseaux sociaux et questions du public", "Affichage modéré de messages (chat, Q&A).",
          "Captivate, H2R", "M", "3"),
     ])
-    s.append(box("Modèle économique, si SynthéGen devient un produit", [
+    s.append(box("Modèle économique, si TitroCast devient un produit", [
         "Deux modèles coexistent : licence unique bon marché (H2R Graphics : gratuit, puis 80 $) et abonnement ou "
         "perpétuel élevé (NewBlue Captivate : de 99 $/mois à 4 999 $). Singular.live propose des passes événement de "
         "quelques jours. Une version gratuite complète, avec des options payantes (modèles, données, sorties "

@@ -3,7 +3,7 @@ import numpy as np
 import pytest
 from PySide6.QtGui import QKeySequence
 
-from synthe.settings import ACTIONS, DEFAULT_STREAMDECK_KEYS, TRANSPORT
+from titrocast.settings import ACTIONS, DEFAULT_STREAMDECK_KEYS, TRANSPORT
 
 
 @pytest.fixture
@@ -13,8 +13,8 @@ def deck(monkeypatch):
     from StreamDeck.DeviceManager import DeviceManager
     from StreamDeck.ImageHelpers import PILHelper
 
-    from synthe.control.http_api import CommandBridge
-    from synthe.control.streamdeck_control import StreamDeckControl
+    from titrocast.control.http_api import CommandBridge
+    from titrocast.control.streamdeck_control import StreamDeckControl
     truetype = ImageFont.truetype
     for name in ("arial.ttf", "DejaVuSans-Bold.ttf"):     # Arial sous Windows, DejaVu sous Linux
         try:
@@ -43,7 +43,7 @@ def test_shortcuts_follow_buttons(win):
 
 
 def test_streamdeck_labels(deck):
-    from synthe.control.streamdeck_control import key_label
+    from titrocast.control.streamdeck_control import key_label
     assert [key_label(a) for a, _k in TRANSPORT] == ["PLAY", "OUT", "PAUSE", "PREV.", "NEXT", "FOLDER PREV.",
                                                      "FOLDER NEXT"]
     for action, _key in TRANSPORT:                               # aucun texte coupé au bord de la touche

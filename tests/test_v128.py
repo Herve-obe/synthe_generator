@@ -2,10 +2,10 @@
 préchargement des vidéos du prochain titre."""
 import time
 
-from synthe.model import Folder, Project, Title, Transition
-from synthe.playout import Playout
-from synthe.settings import AppSettings
-from synthe.ui.media_import import make_media_element
+from titrocast.model import Folder, Project, Title, Transition
+from titrocast.playout import Playout
+from titrocast.settings import AppSettings
+from titrocast.ui.media_import import make_media_element
 
 FPS = 25
 

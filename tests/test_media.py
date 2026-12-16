@@ -2,10 +2,10 @@ import shutil
 
 import pytest
 
-from synthe.media import ImageSequenceSource, VideoSource, find_sequence, load_image, probe_video
-from synthe.model import Title
-from synthe.renderer import render_title
-from synthe.ui.media_import import make_media_element
+from titrocast.media import ImageSequenceSource, VideoSource, find_sequence, load_image, probe_video
+from titrocast.model import Title
+from titrocast.renderer import render_title
+from titrocast.ui.media_import import make_media_element
 
 
 def test_png_alpha(qapp, media_dir):
@@ -46,7 +46,7 @@ def test_mov_alpha(qapp, media_dir):
 
 @pytest.mark.skipif(not shutil.which("ffmpeg"), reason="ffmpeg requis")
 def test_import_elements_render(qapp, media_dir):
-    from synthe.media import StaticMediaResolver
+    from titrocast.media import StaticMediaResolver
     res = StaticMediaResolver()
     els = [make_media_element(str(media_dir / "logo.png"), "image", 1920, 1080),
            make_media_element(str(media_dir / "seq" / "anim_0009.tga"), "sequence", 1920, 1080),

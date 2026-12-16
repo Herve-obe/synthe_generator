@@ -9,8 +9,8 @@ import numpy as np
 import pytest
 from PySide6.QtGui import QImage
 
-from synthe import frames
-from synthe.frames import FrameSet
+from titrocast import frames
+from titrocast.frames import FrameSet
 
 
 def random_premultiplied(w=64, h=36, seed=1) -> QImage:
@@ -87,9 +87,9 @@ def test_threads_share_one_result(qapp, monkeypatch):
 
 
 def test_load_and_skipped_frames(qapp):
-    from synthe.model import demo_project
-    from synthe.playout import Playout
-    from synthe.settings import AppSettings
+    from titrocast.model import demo_project
+    from titrocast.playout import Playout
+    from titrocast.settings import AppSettings
     po = Playout(demo_project(), AppSettings())
     po._clock.start()
     time.sleep(0.3)                           # 7 images dues à 25 i/s : au-delà de 5, on saute
@@ -112,14 +112,14 @@ def test_load_indicator(win):
 def test_heavy_modules_load_on_demand():
     """Démarrage léger : NDI, Stream Deck, vidéo, DeckLink COM et Excel ne sont pas chargés."""
     code = ("import sys\nfrom PySide6.QtWidgets import QApplication\napp = QApplication([])\n"
-            "import synthe.ui.main_window\n"
+            "import titrocast.ui.main_window\n"
             "print(sorted(m for m in ('cyndilib', 'StreamDeck', 'PIL', 'av', 'comtypes', 'openpyxl')"
             " if m in sys.modules))")
     out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True,
                          cwd=os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
                          env={**os.environ, "QT_QPA_PLATFORM": "offscreen"})
     assert out.stdout.strip() == "[]", out.stdout + out.stderr
-    from synthe.outputs.ndi_output import ndi_error
+    from titrocast.outputs.ndi_output import ndi_error
     assert isinstance(ndi_error(), str)     # chargé à la demande, résultat mis en cache
 
 

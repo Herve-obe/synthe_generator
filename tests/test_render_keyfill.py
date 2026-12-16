@@ -1,7 +1,7 @@
 
-from synthe.frames import FrameSet
-from synthe.model import Element, Title
-from synthe.renderer import render_title
+from titrocast.frames import FrameSet
+from titrocast.model import Element, Title
+from titrocast.renderer import render_title
 
 
 def _px(img, x, y):
@@ -49,7 +49,7 @@ def test_text_and_shapes_render(qapp):
 
 
 def test_autofit_shrinks(qapp):
-    from synthe.renderer import text_path
+    from titrocast.renderer import text_path
     el = Element(type="text", x=0, y=0, w=100, h=50, text="Un texte beaucoup trop long", font_size=40)
     assert text_path(el).boundingRect().width() <= 101
     el.autofit = False

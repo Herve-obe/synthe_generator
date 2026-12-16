@@ -3,9 +3,15 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 from dataclasses import asdict, dataclass, field, fields
+from pathlib import Path
 
-from PySide6.QtCore import QStandardPaths
+from PySide6.QtCore import QSettings, QStandardPaths
+
+from . import APP_NAME
+
+LEGACY_NAME = "SyntheGen"   # nom du logiciel jusqu'à la 1.2.8 : ses réglages sont repris au premier lancement
 
 # Commandes d'antenne dans l'ordre des boutons de la visu et des touches Stream Deck par défaut,
 # avec leur raccourci clavier (F1 à F7 dans le même ordre)
@@ -40,7 +46,7 @@ class AppSettings:
     screen_fill: str = ""               # nom de l'écran recevant le FILL ("" = désactivé)
     screen_key: str = ""                # nom de l'écran recevant le KEY
     ndi_enabled: bool = False
-    ndi_name: str = "SyntheGen"
+    ndi_name: str = "TitroCast"
     ndi_mode: str = "both"              # alpha | keyfill | both
     decklink_enabled: bool = False
     decklink_mode: str = "keyer"        # keyer (keyer externe, 1 sortie) | two (FILL et KEY séparés)
@@ -71,11 +77,31 @@ class AppSettings:
 
     @staticmethod
     def config_dir() -> str:
-        """Dossier de configuration (SYNTHEGEN_CONFIG_DIR le remplace, pour les tests)."""
-        base = os.environ.get("SYNTHEGEN_CONFIG_DIR") or QStandardPaths.writableLocation(
-            QStandardPaths.StandardLocation.AppConfigLocation) or os.path.expanduser("~/.synthegen")
+        """Dossier de configuration (TITROCAST_CONFIG_DIR le remplace, pour les tests)."""
+        base = os.environ.get("TITROCAST_CONFIG_DIR") or QStandardPaths.writableLocation(
+            QStandardPaths.StandardLocation.AppConfigLocation) or os.path.expanduser("~/.titrocast")
         os.makedirs(base, exist_ok=True)
         return base
+
+    @staticmethod
+    def migrate_legacy() -> bool:
+        """Premier lancement sous le nom TitroCast : reprend le dossier de configuration de SyntheGen
+        (réglages, touches Stream Deck, journaux, sauvegarde de secours) et la disposition des
+        fenêtres. L'ancien dossier est laissé intact. Vrai si une reprise a eu lieu."""
+        if os.environ.get("TITROCAST_CONFIG_DIR"):
+            return False
+        new = Path(QStandardPaths.writableLocation(QStandardPaths.StandardLocation.AppConfigLocation))
+        old = Path(*(LEGACY_NAME if part == APP_NAME else part for part in new.parts))
+        if old == new or not (old / "settings.json").is_file() or (new / "settings.json").exists():
+            return False
+        shutil.copytree(old, new, dirs_exist_ok=True)
+        recovery = new / "autosave" / "recovery.synthe"
+        if recovery.exists():
+            recovery.replace(recovery.with_suffix(".titrocast"))
+        legacy, current = QSettings(LEGACY_NAME, LEGACY_NAME), QSettings(APP_NAME, APP_NAME)
+        for key in legacy.allKeys():
+            current.setValue(key, legacy.value(key))
+        return True
 
     @classmethod
     def config_path(cls) -> str:

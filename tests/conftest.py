@@ -9,7 +9,7 @@ import pytest
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 # réglages, journaux et sauvegardes de secours des tests : jamais dans le profil réel
-os.environ["SYNTHEGEN_CONFIG_DIR"] = tempfile.mkdtemp(prefix="synthegen-tests-")
+os.environ["TITROCAST_CONFIG_DIR"] = tempfile.mkdtemp(prefix="titrocast-tests-")
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from PySide6.QtWidgets import QApplication  # noqa: E402
@@ -26,8 +26,8 @@ def win(qapp, tmp_path, monkeypatch):
     """Fenêtre principale, sans Stream Deck ni API HTTP, réglages dans un dossier temporaire."""
     from PySide6.QtTest import QTest
 
-    from synthe.settings import AppSettings
-    from synthe.ui.main_window import MainWindow
+    from titrocast.settings import AppSettings
+    from titrocast.ui.main_window import MainWindow
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path))
     w = MainWindow(AppSettings(streamdeck_enabled=False, http_enabled=False, last_project=""))
     w.resize(1600, 950)

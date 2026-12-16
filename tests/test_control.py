@@ -3,7 +3,7 @@ import socket
 import time
 import urllib.request
 
-from synthe.control.http_api import CommandBridge, HttpControl
+from titrocast.control.http_api import CommandBridge, HttpControl
 
 
 def free_port():
@@ -45,9 +45,9 @@ def test_http_api(qapp):
 def test_ndi_sender(qapp):
     from fractions import Fraction
 
-    from synthe.frames import FrameSet
-    from synthe.outputs.ndi_output import NdiOutput, fps_fraction, ndi_error
-    from synthe.renderer import new_canvas
+    from titrocast.frames import FrameSet
+    from titrocast.outputs.ndi_output import NdiOutput, fps_fraction, ndi_error
+    from titrocast.renderer import new_canvas
     assert fps_fraction(29.97) == Fraction(30000, 1001)
     assert fps_fraction(25) == Fraction(25, 1)
     if ndi_error():

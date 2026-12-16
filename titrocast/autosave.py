@@ -1,7 +1,7 @@
 """Sauvegarde de secours et reprise après plantage (v1.2).
 
 - Pendant la session, le projet est écrit toutes les N secondes (60 par défaut)
-  dans <config>/autosave/recovery.synthe, seulement s'il a changé.
+  dans <config>/autosave/recovery.titrocast, seulement s'il a changé.
 - Un fichier session.lock signale une session ouverte. À la fermeture normale,
   le verrou et la sauvegarde de secours sont supprimés.
 - Au démarrage, un verrou orphelin (processus disparu) + une sauvegarde de secours
@@ -66,7 +66,7 @@ class AutoSaver:
         self.dir = os.path.join(self.base, "autosave")
         os.makedirs(self.dir, exist_ok=True)
         self.lock_path = os.path.join(self.base, "session.lock")
-        self.file = os.path.join(self.dir, "recovery.synthe")
+        self.file = os.path.join(self.dir, "recovery.titrocast")
         self.meta = os.path.join(self.dir, "recovery.json")
         self.last_saved: datetime.datetime | None = None
 

@@ -50,7 +50,7 @@ def key_label(action: str) -> str:
 class StreamDeckControl:
     def __init__(self, bridge, key_map: dict[str, str], brightness: int = 60):
         if streamdeck_error():
-            raise RuntimeError(f"Bibliothèque Stream Deck indisponible ({streamdeck_error()}) : réinstaller SynthéGen")
+            raise RuntimeError(f"Bibliothèque Stream Deck indisponible ({streamdeck_error()}) : réinstaller TitroCast")
         self.bridge = bridge
         self.key_map = {int(k): v for k, v in key_map.items() if v and v != "none"}
         self.brightness = brightness

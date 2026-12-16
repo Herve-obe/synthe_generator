@@ -96,15 +96,15 @@ def story(version):
     s.append(ideas("S", [
         (1, "Keyer interne DeckLink", "Incrustation du synthé par la carte sur sa propre entrée SDI (programme du mélangeur).",
          "Synthés sans keyer libre au mélangeur, ou en bout de chaîne.", "M"),
-        (2, "Réglages de référence et de profil", "Choix du profil de la carte et calage de phase de la référence depuis SynthéGen.",
+        (2, "Réglages de référence et de profil", "Choix du profil de la carte et calage de phase de la référence depuis TitroCast.",
          "Mise en service sans passer par Desktop Video Setup.", "M"),
         (3, "Sortie preview (PVW) : réalisé en 1.2", "Troisième sortie montrant le titre en attente, pour un moniteur de prévisualisation régie.",
          "Le réalisateur voit le prochain synthé avant le PLAY.", "M"),
         (4, "Plusieurs couches d'antenne", "Couches indépendantes (habillage permanent, bandeaux, plein écran) avec PLAY / OUT séparés.",
          "Habillage permanent + bandeaux sans dupliquer les éléments.", "E"),
         (5, "Tally NDI", "Afficher si la source NDI est prise à l'antenne ou en preview par le mélangeur.",
-         "Retour d'état du mélangeur dans SynthéGen et sur le Stream Deck.", "F"),
-        (6, "Réglage gain / clip du KEY", "Ajuster le niveau maximal du KEY et le seuil de découpe depuis SynthéGen.",
+         "Retour d'état du mélangeur dans TitroCast et sur le Stream Deck.", "F"),
+        (6, "Réglage gain / clip du KEY", "Ajuster le niveau maximal du KEY et le seuil de découpe depuis TitroCast.",
          "Compenser une chaîne de conversion imparfaite.", "F"),
     ]))
     s += H2("3.2 Création graphique")

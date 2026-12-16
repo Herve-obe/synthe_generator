@@ -50,7 +50,7 @@ def render_pattern(name: str, width: int, height: int, fps: float = 25.0) -> QIm
             x0 = round(i * width / n)
             x1 = round((i + 1) * width / n)
             p.fillRect(x0, 0, x1 - x0, height, QColor(r, g, b))
-        _label(p, f"SyntheGen  EBU 100/0/75/0  {width}x{height}  {fps:g} i/s",
+        _label(p, f"TitroCast  EBU 100/0/75/0  {width}x{height}  {fps:g} i/s",
                QRectF(0, height * 0.86, width, height * 0.08), height * 0.035, QColor(0, 0, 0))
     elif name == "key_ramp":
         steps = 11

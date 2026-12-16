@@ -14,5 +14,5 @@ select = ["F", "E9", "E501", "B", "UP", "SIM", "RET", "PIE", "I"]
 "docs/*.py" = ["E501"]   # contenu rédactionnel des PDF : lignes de tableaux en texte suivi
 
 [tool.vulture]
-paths = ["synthe", "main.py", "vulture_whitelist.py"]
+paths = ["titrocast", "main.py", "vulture_whitelist.py"]
 min_confidence = 60

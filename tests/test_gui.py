@@ -9,8 +9,8 @@ from PySide6.QtWidgets import QLineEdit
 
 @pytest.mark.skipif(not shutil.which("ffmpeg"), reason="ffmpeg requis")
 def test_full_scenario(win, media_dir):
-    from synthe.ui.media_import import make_media_element
-    from synthe.ui.widgets import ColorEditor
+    from titrocast.ui.media_import import make_media_element
+    from titrocast.ui.widgets import ColorEditor
     doc, cv = win.doc, win.canvas
     win.bin.add_title("empty")
     title = doc.current_title()
@@ -58,9 +58,9 @@ def test_full_scenario(win, media_dir):
 def test_v12_interface(win, tmp_path):
     """Outils Minuteur et QR code, panneaux, mire, minuteur au clavier, import tableau,
     paramètres PVW, sauvegarde de secours."""
-    from synthe.autosave import AutoSaver
-    from synthe.ui.data_import import DataImportDialog
-    from synthe.ui.settings_dialog import SettingsDialog
+    from titrocast.autosave import AutoSaver
+    from titrocast.ui.data_import import DataImportDialog
+    from titrocast.ui.settings_dialog import SettingsDialog
     doc, cv = win.doc, win.canvas
     win.bin.add_title("empty")
     title = doc.current_title()
@@ -120,14 +120,14 @@ def test_v12_interface(win, tmp_path):
     win.autosaver = AutoSaver(str(tmp_path / "cfg"))
     win._autosave_dirty = True
     assert win.autosave()
-    assert (tmp_path / "cfg" / "autosave" / "recovery.synthe").exists()
+    assert (tmp_path / "cfg" / "autosave" / "recovery.titrocast").exists()
     assert not win.autosave()                     # rien de nouveau : pas de réécriture
 
 
 def test_edit_lock_on_take(win):
     """v1.2.1 : chaque passage IN verrouille et grise le titrage ; le cadenas déverrouille ;
     l'IN suivant reverrouille ; la fin d'antenne (OUT) relâche le verrou."""
-    from synthe import journal
+    from titrocast import journal
     doc, cv = win.doc, win.canvas
     win.bin.add_title("empty")
     assert not win.edit_locked() and cv.isEnabled() and win.prop_tabs.isEnabled()

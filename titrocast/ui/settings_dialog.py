@@ -321,7 +321,7 @@ class SettingsDialog(QDialog):
         s.screen_fill = self.scr_fill.currentData()
         s.screen_key = self.scr_key.currentData()
         s.ndi_enabled = self.ndi_on.isChecked()
-        s.ndi_name = self.ndi_name.text().strip() or "SyntheGen"
+        s.ndi_name = self.ndi_name.text().strip() or "TitroCast"
         s.ndi_mode = self.ndi_mode.currentData()
         s.decklink_enabled = self.dl_on.isChecked()
         s.decklink_mode = self.dl_mode.currentData()

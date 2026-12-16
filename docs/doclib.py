@@ -1,4 +1,4 @@
-"""Mise en page commune des documents PDF SynthéGen (reportlab).
+"""Mise en page commune des documents PDF TitroCast (reportlab).
 
 Polices Liberation Sans (accents français), en-tête / pied de page « page x / y »,
 sommaire, signets PDF, figures numérotées, encadrés, tableaux, champs remplissables.
@@ -250,7 +250,7 @@ class Doc(BaseDocTemplate):
     def __init__(self, path, title, subtitle, version, total_pages=0, **kw):
         super().__init__(path, pagesize=A4, leftMargin=MARGIN, rightMargin=MARGIN,
                          topMargin=MARGIN + 0.3 * cm, bottomMargin=MARGIN, title=title,
-                         author="SyntheGen", subject=subtitle, creator="SyntheGen docs", **kw)
+                         author="TitroCast", subject=subtitle, creator="TitroCast docs", **kw)
         self.doc_title, self.subtitle, self.version = title, subtitle, version
         self.total_pages = total_pages
         frame = Frame(MARGIN, MARGIN, FRAME_W, PAGE_H - 2 * MARGIN - 0.3 * cm, id="f",
@@ -267,7 +267,7 @@ class Doc(BaseDocTemplate):
         canv.rect(0, PAGE_H - 7.5 * cm, PAGE_W, 0.3 * cm, stroke=0, fill=1)
         canv.setFillColor(colors.white)
         canv.setFont("DV-B", 34)
-        canv.drawString(MARGIN, PAGE_H - 3.6 * cm, "SynthéGen")
+        canv.drawString(MARGIN, PAGE_H - 3.6 * cm, "TitroCast")
         canv.setFont("DV", 12.5)
         canv.drawString(MARGIN, PAGE_H - 4.7 * cm, "Générateur de caractères KEY / FILL, NDI, Stream Deck")
         canv.setFont("DV", 10)
@@ -285,7 +285,7 @@ class Doc(BaseDocTemplate):
         canv.line(MARGIN, y - 0.15 * cm, PAGE_W - MARGIN, y - 0.15 * cm)
         canv.setFont("DV-B", 8)
         canv.setFillColor(NAVY)
-        canv.drawString(MARGIN, y, f"SynthéGen {self.version}")
+        canv.drawString(MARGIN, y, f"TitroCast {self.version}")
         canv.setFont("DV", 8)
         canv.setFillColor(GREY)
         canv.drawRightString(PAGE_W - MARGIN, y, self.doc_title)

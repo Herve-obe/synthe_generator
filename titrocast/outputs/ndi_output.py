@@ -38,7 +38,7 @@ def fps_fraction(fps: float) -> Fraction:
 class NdiOutput:
     def __init__(self, name: str, mode: str, width: int, height: int, fps: float):
         if ndi_error():
-            raise RuntimeError(f"NDI indisponible ({ndi_error()}) : réinstaller SynthéGen")
+            raise RuntimeError(f"NDI indisponible ({ndi_error()}) : réinstaller TitroCast")
         self.name = name
         self.mode = mode
         self.width, self.height, self.fps = width, height, fps
@@ -78,7 +78,7 @@ class NdiOutput:
                 self._senders.append(("pvw", self._make_sender(f"{self.name} PVW")))
         except Exception as exc:
             self.error = (f"création des flux NDI impossible ({exc}) : nouvel essai automatique ; "
-                          "si l'erreur persiste, redémarrer SynthéGen")
+                          "si l'erreur persiste, redémarrer TitroCast")
             self._ready.set()
             return
         self._ready.set()

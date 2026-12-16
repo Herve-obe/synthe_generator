@@ -6,11 +6,11 @@ from PySide6.QtCore import QEvent, QPoint, QPointF, Qt
 from PySide6.QtGui import QMouseEvent
 from PySide6.QtWidgets import QApplication
 
-from synthe.media import FrameSeeker
-from synthe.model import Folder, Project, Title, Transition, media_end
-from synthe.playout import Playout
-from synthe.settings import AppSettings
-from synthe.ui.media_import import make_media_element
+from titrocast.media import FrameSeeker
+from titrocast.model import Folder, Project, Title, Transition, media_end
+from titrocast.playout import Playout
+from titrocast.settings import AppSettings
+from titrocast.ui.media_import import make_media_element
 
 FPS = 25     # cadence de la vidéo long_gop (conftest.py)
 

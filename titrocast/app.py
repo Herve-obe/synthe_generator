@@ -44,8 +44,8 @@ def _frozen_dll_path():
 
 def main(argv=None) -> int:
     _frozen_dll_path()
-    parser = argparse.ArgumentParser(prog="synthegen", description="Générateur de caractères KEY/FILL")
-    parser.add_argument("project", nargs="?", help="fichier projet .synthe à ouvrir")
+    parser = argparse.ArgumentParser(prog="titrocast", description="Générateur de caractères KEY/FILL")
+    parser.add_argument("project", nargs="?", help="fichier projet .titrocast à ouvrir")
     parser.add_argument("--selftest", metavar="RAPPORT",
                         help="vérifie les composants (rendu, PNG/TGA, MOV, NDI, Stream Deck) "
                              "et écrit un rapport, sans ouvrir l'interface")
@@ -62,8 +62,11 @@ def main(argv=None) -> int:
     from . import __version__, journal
     from .autosave import AutoSaver
     from .ui.main_window import MainWindow  # import après QApplication
+    migrated = AppSettings.migrate_legacy()   # avant tout accès au dossier de configuration
     journal.setup_logging()
     journal.event("SESSION", f"démarrage {APP_NAME} {__version__}")
+    if migrated:
+        journal.event("SESSION", "réglages de SyntheGen repris (ancien nom du logiciel)")
     settings = AppSettings.load()
     project = None
     if args.project:

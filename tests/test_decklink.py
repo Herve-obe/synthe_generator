@@ -3,8 +3,8 @@ import time
 
 import pytest
 
-from synthe.frames import FrameSet
-from synthe.outputs.decklink_output import (
+from titrocast.frames import FrameSet
+from titrocast.outputs.decklink_output import (
     DeckLinkOutput,
     SimulatedDeckLinkApi,
     auto_mode,
@@ -12,7 +12,7 @@ from synthe.outputs.decklink_output import (
     fourcc,
     time_base,
 )
-from synthe.renderer import new_canvas
+from titrocast.renderer import new_canvas
 
 
 def frameset(qapp, alpha, serial=1, shaped=True):
@@ -53,7 +53,7 @@ def test_rejects_incompatible_format():
 @pytest.fixture
 def hd_api(monkeypatch):
     # les images de test font 64x36 : on déclare ce format comme mode SDI simulé
-    import synthe.outputs.decklink_output as dl
+    import titrocast.outputs.decklink_output as dl
     monkeypatch.setattr(dl, "VIDEO_MODES", dl.VIDEO_MODES + [("test", "test 36p25", 64, 36, 25.0, False)])
     monkeypatch.setitem(dl.MODE_LABELS, "test", "test 36p25")
     return SimulatedDeckLinkApi()

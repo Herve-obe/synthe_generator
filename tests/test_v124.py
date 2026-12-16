@@ -4,11 +4,11 @@ from pathlib import Path
 
 import pytest
 
-from synthe import journal
-from synthe.model import Element, Folder, Project, Title, Transition
-from synthe.outputs.supervisor import RETRY_FIRST, RETRY_MAX, OutputSupervisor, Slot
-from synthe.playout import Playout
-from synthe.settings import AppSettings
+from titrocast import journal
+from titrocast.model import Element, Folder, Project, Title, Transition
+from titrocast.outputs.supervisor import RETRY_FIRST, RETRY_MAX, OutputSupervisor, Slot
+from titrocast.playout import Playout
+from titrocast.settings import AppSettings
 
 
 class Clock:
@@ -155,7 +155,7 @@ def test_preview_slot_goes_to_preview_sinks(qapp):
 def test_unplugged_screen_hides_and_reports(qapp):
     from PySide6.QtGui import QGuiApplication
 
-    from synthe.outputs.screen_output import ScreenOutput
+    from titrocast.outputs.screen_output import ScreenOutput
     with pytest.raises(RuntimeError, match="non branché : le brancher"):
         ScreenOutput("fill", "écran inexistant")
     screen = QGuiApplication.primaryScreen()
@@ -167,7 +167,7 @@ def test_unplugged_screen_hides_and_reports(qapp):
 
 
 def test_error_messages_say_what_to_do(qapp):
-    from synthe.outputs.decklink_output import DeckLinkOutput, SimulatedDeckLinkApi
+    from titrocast.outputs.decklink_output import DeckLinkOutput, SimulatedDeckLinkApi
     with pytest.raises(RuntimeError, match="choisir « Automatique »"):
         DeckLinkOutput("two", "", "", "1080i50", 1280, 720, 25, api=SimulatedDeckLinkApi())
     with pytest.raises(RuntimeError, match="Desktop Video Setup"):

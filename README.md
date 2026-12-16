@@ -1,4 +1,6 @@
-# SyntheGen : générateur de caractères KEY / FILL
+# TitroCast : générateur de caractères KEY / FILL
+
+*Anciennement SyntheGen (jusqu'à la version 1.2.8).*
 
 Logiciel de création et de diffusion de synthés (titrages) en direct pour l'événementiel :
 sorties **KEY et FILL** (écrans, **SDI sur carte DeckLink**), **NDI**, ingest **PNG / TGA / séquences TGA / MOV avec alpha**,
@@ -19,6 +21,15 @@ pilotage **Stream Deck**. Python + Qt (PySide6), multiplateforme (Windows, macOS
 | Chutier type PowerPoint | Dossiers + vignettes des titres, glisser-déposer pour réordonner, badges **PGM** (rouge) et **NEXT** (vert) |
 | Fenêtre de création principale | Canevas WYSIWYG (même moteur que l'antenne), poignées, aimantation au centre, zones de sécurité 93 % / 90 %, annuler / rétablir |
 | Fenêtre de visu des sorties key et fill | Moniteurs **FILL**, **KEY** et **PROGRAMME** (sur damier), état d'antenne, état des sorties, boutons de transport. Détachable en fenêtre flottante |
+
+## Nouveautés 1.3.0 : nouveau nom, TitroCast
+
+| Fonction | Résumé |
+|---|---|
+| Nom | SyntheGen devient **TitroCast** : logiciel, installeur (`TitroCast-Setup.exe`), pack (`TitroCast-Pack.zip`), documentation, code (paquet Python `titrocast`) |
+| Mise à jour | Installé par-dessus SyntheGen, l'installeur le remplace (même identifiant d'installation) : dossier du programme, raccourcis, règle de pare-feu et association des fichiers passent à TitroCast |
+| Reprise des réglages | Au premier lancement, réglages, touches Stream Deck, journaux, sauvegarde de secours et disposition des fenêtres de SyntheGen sont repris ; l'ancien dossier reste intact. Le nom des flux NDI réglé est conservé |
+| Projets | Nouvelle extension `.titrocast` ; les projets `.synthe` s'ouvrent toujours |
 
 ## Nouveautés 1.2.8 : démarrage exact des vidéos
 
@@ -79,7 +90,7 @@ pilotage **Stream Deck**. Python + Qt (PySide6), multiplateforme (Windows, macOS
 | Fonction | Résumé |
 |---|---|
 | Lecture des vidéos et séquences | Propriétés > **Lecture** : barre de lecture avec repère hh:mm:ss:ii, Lecture d'essai, **Marquer IN / Marquer OUT**, Aller à IN / OUT. **Fin de lecture** : tenir la dernière image (défaut des nouvelles vidéos), boucle IN vers OUT, disparition de l'élément, ou sortie automatique du titre. Les anciens projets gardent leur réglage de boucle |
-| NDI et pare-feu | L'installeur ajoute la règle de pare-feu Windows « SyntheGen » (entrant, tous profils) : sans elle, les récepteurs NDI voient la source mais ne reçoivent pas d'image. Retirée à la désinstallation |
+| NDI et pare-feu | L'installeur ajoute la règle de pare-feu Windows « TitroCast » (entrant, tous profils) : sans elle, les récepteurs NDI voient la source mais ne reçoivent pas d'image. Retirée à la désinstallation |
 
 ## Nouveauté 1.2.1 : verrou du titrage à l'antenne
 
@@ -100,15 +111,15 @@ pilotage **Stream Deck**. Python + Qt (PySide6), multiplateforme (Windows, macOS
 ## Installation
 
 ### Windows : installeur (recommandé)
-Télécharger et exécuter **[SyntheGen-Setup.exe](https://github.com/herve-obe/synthe_generator/releases/latest/download/SyntheGen-Setup.exe)** (Windows 10/11 64 bits). Aucun Python à installer ; NDI et `hidapi.dll` (Stream Deck) sont inclus. Pour la sortie SDI : installer le pilote Blackmagic Desktop Video de la carte DeckLink.
-Tout en un : **[SyntheGen-Pack.zip](https://github.com/herve-obe/synthe_generator/releases/latest/download/SyntheGen-Pack.zip)** contient l'installeur et la documentation de la dernière version (mode d'emploi, protocole de test remplissable, suggestions), régénérés à chaque version.
+Télécharger et exécuter **[TitroCast-Setup.exe](https://github.com/herve-obe/synthe_generator/releases/latest/download/TitroCast-Setup.exe)** (Windows 10/11 64 bits). Aucun Python à installer ; NDI et `hidapi.dll` (Stream Deck) sont inclus. Pour la sortie SDI : installer le pilote Blackmagic Desktop Video de la carte DeckLink.
+Tout en un : **[TitroCast-Pack.zip](https://github.com/herve-obe/synthe_generator/releases/latest/download/TitroCast-Pack.zip)** contient l'installeur et la documentation de la dernière version (mode d'emploi, protocole de test remplissable, suggestions), régénérés à chaque version.
 L'exécutable n'est pas signé : si Windows SmartScreen bloque, cliquer « Informations complémentaires » puis « Exécuter quand même ».
 
 ### Windows : depuis les sources
 1. Installer Python 3.10 à 3.13 depuis python.org (cocher **Add python.exe to PATH**).
 2. Double-cliquer `install_windows.bat`.
 3. Lancer avec `lancer_windows.bat`.
-4. (Optionnel) `build_exe_windows.bat` crée un exécutable autonome dans `dist\SyntheGen\`.
+4. (Optionnel) `build_exe_windows.bat` crée un exécutable autonome dans `dist\TitroCast\`.
 
 ### macOS / Linux
 ```bash
@@ -155,7 +166,7 @@ Réglages : *Fichier > Paramètres* ou *Sorties > Paramètres* (Ctrl+,) : sortie
 
 - **Format** : 1920x1080, 1280x720, 3840x2160, 1080x1920 (vertical), 720x576... ; 23,976 à 60 i/s.
 - **Écrans FILL / KEY** : chaque sortie occupe un écran entier (sortie GPU vers convertisseur HDMI/SDI, puis entrées fill et key du mélangeur). Régler ces écrans à la résolution et à la cadence du projet.
-- **SDI DeckLink** : mode *keyer externe* (une sortie, la carte sort FILL et KEY sur deux connecteurs, synchrones) ou *deux sorties* (FILL et KEY sur deux sorties DeckLink, synchrones seulement si elles partagent la même référence). Accès par l'API COM du pilote Desktop Video (comtypes), lecture planifiée cadencée par la carte. Modes 576i50, 720p, 1080i/p, 2160p selon le format du projet. Test sans carte : `SYNTHEGEN_DECKLINK_SIMULATION=1`.
+- **SDI DeckLink** : mode *keyer externe* (une sortie, la carte sort FILL et KEY sur deux connecteurs, synchrones) ou *deux sorties* (FILL et KEY sur deux sorties DeckLink, synchrones seulement si elles partagent la même référence). Accès par l'API COM du pilote Desktop Video (comtypes), lecture planifiée cadencée par la carte. Modes 576i50, 720p, 1080i/p, 2160p selon le format du projet. Test sans carte : `TITROCAST_DECKLINK_SIMULATION=1`.
 - **NDI** : `<nom>` (BGRA avec alpha non prémultiplié), `<nom> FILL`, `<nom> KEY`, et `<nom> PVW` (preview) si activé.
 - **Preview (PVW)** : titre en attente composé sur noir, vers un écran, un flux NDI ou une sortie DeckLink libre (onglet *Preview (PVW)*).
 - **Mires** : *Sorties > Mire de contrôle*, ou `/api/pattern?name=bars|key_ramp|grid|white|off`.
@@ -182,7 +193,7 @@ L'API n'a pas d'authentification : à n'utiliser que sur un réseau de régie ma
 
 ## Fichiers projet
 
-`.synthe` = JSON lisible. Les chemins des médias sont enregistrés en absolu **et** en relatif au projet : on peut déplacer le dossier projet + médias sur une autre machine.
+`.titrocast` = JSON lisible. Les chemins des médias sont enregistrés en absolu **et** en relatif au projet : on peut déplacer le dossier projet + médias sur une autre machine.
 
 ## Limites connues (à valider sur site)
 
@@ -213,17 +224,17 @@ vulture
 
 Architecture :
 ```text
-synthe/model.py        projet > dossiers > titres > éléments (JSON)
-synthe/media.py        ingest PNG/TGA, séquences, MOV alpha (PyAV), cache
-synthe/renderer.py     moteur de rendu unique (éditeur, vignettes, antenne)
-synthe/frames.py       extraction KEY / FILL (shaped / unshaped / alpha), sans copie, multi-cœur
-synthe/playout.py      antenne : PLAY/OUT/PAUSE/PREVIOUS/NEXT/FOLDER PREV./FOLDER NEXT, transitions, PVW, mires
-synthe/timers.py       canaux de minuteur A à D
-synthe/patterns.py     mires de contrôle
-synthe/datasource.py   import CSV / Excel, resynchronisation
-synthe/autosave.py     sauvegarde de secours, reprise après plantage
-synthe/journal.py      journal d'exploitation et journal technique
-synthe/outputs/        sorties écran plein écran, SDI DeckLink, NDI
-synthe/control/        API HTTP + télécommande web, Stream Deck USB
-synthe/ui/             chutier, fenêtre de création, propriétés, visu sorties, saisie live
+titrocast/model.py        projet > dossiers > titres > éléments (JSON)
+titrocast/media.py        ingest PNG/TGA, séquences, MOV alpha (PyAV), cache
+titrocast/renderer.py     moteur de rendu unique (éditeur, vignettes, antenne)
+titrocast/frames.py       extraction KEY / FILL (shaped / unshaped / alpha), sans copie, multi-cœur
+titrocast/playout.py      antenne : PLAY/OUT/PAUSE/PREVIOUS/NEXT/FOLDER PREV./FOLDER NEXT, transitions, PVW, mires
+titrocast/timers.py       canaux de minuteur A à D
+titrocast/patterns.py     mires de contrôle
+titrocast/datasource.py   import CSV / Excel, resynchronisation
+titrocast/autosave.py     sauvegarde de secours, reprise après plantage
+titrocast/journal.py      journal d'exploitation et journal technique
+titrocast/outputs/        sorties écran plein écran, SDI DeckLink, NDI
+titrocast/control/        API HTTP + télécommande web, Stream Deck USB
+titrocast/ui/             chutier, fenêtre de création, propriétés, visu sorties, saisie live
 ```

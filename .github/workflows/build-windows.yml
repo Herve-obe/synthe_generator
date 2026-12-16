@@ -1,6 +1,6 @@
 # Compile l'exécutable Windows (PyInstaller) et l'installeur (Inno Setup),
-# vérifie l'exécutable avec --selftest, puis publie en Release SyntheGen-Setup.exe et
-# SyntheGen-Pack.zip (installeur + mode d'emploi + protocole de test + suggestions).
+# vérifie l'exécutable avec --selftest, puis publie en Release TitroCast-Setup.exe et
+# TitroCast-Pack.zip (installeur + mode d'emploi + protocole de test + suggestions).
 name: Installeur Windows
 
 on:
@@ -40,11 +40,11 @@ jobs:
       - name: Version
         id: ver
         shell: bash
-        run: echo "version=$(python -c 'import synthe;print(synthe.__version__)')" >> "$GITHUB_OUTPUT"
+        run: echo "version=$(python -c 'import titrocast;print(titrocast.__version__)')" >> "$GITHUB_OUTPUT"
 
       - name: Exécutable (PyInstaller)
         run: >
-          pyinstaller --noconfirm --windowed --name SyntheGen
+          pyinstaller --noconfirm --windowed --name TitroCast
           --collect-all cyndilib --collect-all av --collect-submodules StreamDeck
           --collect-submodules comtypes --collect-submodules segno --collect-submodules openpyxl
           main.py
@@ -55,13 +55,13 @@ jobs:
           Invoke-WebRequest -Uri "https://github.com/libusb/hidapi/releases/download/hidapi-0.14.0/hidapi-win.zip" -OutFile hidapi.zip
           Expand-Archive hidapi.zip -DestinationPath hidapi
           $dll = Get-ChildItem -Recurse hidapi -Filter hidapi.dll | Where-Object { $_.FullName -match "x64" } | Select-Object -First 1
-          Copy-Item $dll.FullName dist\SyntheGen\hidapi.dll
-          Get-Item dist\SyntheGen\hidapi.dll
+          Copy-Item $dll.FullName dist\TitroCast\hidapi.dll
+          Get-Item dist\TitroCast\hidapi.dll
 
       - name: Autotest de l'exécutable compilé
         shell: pwsh
         run: |
-          $p = Start-Process -FilePath dist\SyntheGen\SyntheGen.exe -ArgumentList "--selftest", "$PWD\selftest.txt" -Wait -PassThru
+          $p = Start-Process -FilePath dist\TitroCast\TitroCast.exe -ArgumentList "--selftest", "$PWD\selftest.txt" -Wait -PassThru
           Get-Content selftest.txt
           if ($p.ExitCode -ne 0) { exit 1 }
 
@@ -69,8 +69,8 @@ jobs:
         shell: pwsh
         run: |
           if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
-          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /DAppVersion=${{ steps.ver.outputs.version }} installer\SyntheGen.iss
-          Get-Item dist\SyntheGen-Setup.exe
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /DAppVersion=${{ steps.ver.outputs.version }} installer\TitroCast.iss
+          Get-Item dist\TitroCast-Setup.exe
 
       # Les PDF sont régénérés avant chaque version (python docs/build_docs.py) et versionnés
       # dans docs/. Ce contrôle bloque la publication si l'un d'eux n'est pas à la version du code.
@@ -81,54 +81,55 @@ jobs:
           python - <<'PY'
           import sys
           from pypdf import PdfReader
-          import synthe
-          want = f"Version logicielle {synthe.__version__}"
+          import titrocast
+          want = f"Version logicielle {titrocast.__version__}"
           bad = []
-          for f in ("SyntheGen_Mode_d_emploi.pdf", "SyntheGen_Protocole_de_test.pdf",
-                    "SyntheGen_Suggestions_ameliorations.pdf"):
+          for f in ("TitroCast_Mode_d_emploi.pdf", "TitroCast_Protocole_de_test.pdf",
+                    "TitroCast_Suggestions_ameliorations.pdf"):
               text = PdfReader(f"docs/{f}").pages[0].extract_text()
               print(f, "OK" if want in text else "PERIME")
               if want not in text:
                   bad.append(f)
-          sys.exit(f"PDF non régénérés pour {synthe.__version__} : {bad}" if bad else 0)
+          sys.exit(f"PDF non régénérés pour {titrocast.__version__} : {bad}" if bad else 0)
           PY
 
       - name: Pack zip (installeur + documentation)
         shell: pwsh
         run: |
           $v = "${{ steps.ver.outputs.version }}"
-          $d = "pack\SyntheGen-$v"
+          $d = "pack\TitroCast-$v"
           New-Item -ItemType Directory -Force $d | Out-Null
-          Copy-Item dist\SyntheGen-Setup.exe "$d\SyntheGen-Setup-$v.exe"
-          Copy-Item docs\SyntheGen_Mode_d_emploi.pdf "$d\SyntheGen-${v}_Mode_d_emploi.pdf"
-          Copy-Item docs\SyntheGen_Protocole_de_test.pdf "$d\SyntheGen-${v}_Protocole_de_test.pdf"
-          Copy-Item docs\SyntheGen_Suggestions_ameliorations.pdf "$d\SyntheGen-${v}_Suggestions_ameliorations.pdf"
-          Compress-Archive -Path $d -DestinationPath dist\SyntheGen-Pack.zip -Force
+          Copy-Item dist\TitroCast-Setup.exe "$d\TitroCast-Setup-$v.exe"
+          Copy-Item docs\TitroCast_Mode_d_emploi.pdf "$d\TitroCast-${v}_Mode_d_emploi.pdf"
+          Copy-Item docs\TitroCast_Protocole_de_test.pdf "$d\TitroCast-${v}_Protocole_de_test.pdf"
+          Copy-Item docs\TitroCast_Suggestions_ameliorations.pdf "$d\TitroCast-${v}_Suggestions_ameliorations.pdf"
+          Compress-Archive -Path $d -DestinationPath dist\TitroCast-Pack.zip -Force
           Get-ChildItem $d
-          Get-Item dist\SyntheGen-Pack.zip
+          Get-Item dist\TitroCast-Pack.zip
 
       - uses: actions/upload-artifact@v4
         with:
-          name: SyntheGen-Setup-${{ steps.ver.outputs.version }}
+          name: TitroCast-Setup-${{ steps.ver.outputs.version }}
           path: |
-            dist/SyntheGen-Setup.exe
-            dist/SyntheGen-Pack.zip
+            dist/TitroCast-Setup.exe
+            dist/TitroCast-Pack.zip
             selftest.txt
 
       - name: Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.ver.outputs.version }}
-          name: SyntheGen ${{ steps.ver.outputs.version }}
+          name: TitroCast ${{ steps.ver.outputs.version }}
           target_commitish: ${{ github.sha }}
           make_latest: true
           body: |
-            Installeur Windows 64 bits de SyntheGen (générateur de caractères KEY/FILL, NDI, Stream Deck).
-            Télécharger **SyntheGen-Setup.exe**, l'exécuter, puis lancer SyntheGen depuis le menu Démarrer.
-            **SyntheGen-Pack.zip** regroupe l'installeur et la documentation de cette version : mode d'emploi,
+            Installeur Windows 64 bits de TitroCast (générateur de caractères KEY/FILL, NDI, Stream Deck).
+            Télécharger **TitroCast-Setup.exe**, l'exécuter, puis lancer TitroCast depuis le menu Démarrer.
+            **TitroCast-Pack.zip** regroupe l'installeur et la documentation de cette version : mode d'emploi,
             protocole de test (remplissable) et suggestions d'amélioration.
+            TitroCast est le nouveau nom de SyntheGen : installé par-dessus SyntheGen, il le remplace et reprend ses réglages.
             Exécutable non signé : Windows SmartScreen peut afficher « Informations complémentaires > Exécuter quand même ».
           files: |
-            dist/SyntheGen-Setup.exe
-            dist/SyntheGen-Pack.zip
+            dist/TitroCast-Setup.exe
+            dist/TitroCast-Pack.zip
             selftest.txt

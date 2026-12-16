@@ -43,7 +43,7 @@ from .monitors import OutputMonitor
 from .properties import ElementPanel, LayersPanel, TitlePanel
 from .settings_dialog import SettingsDialog
 
-FILE_FILTER = "Projet SynthéGen (*.synthe);;JSON (*.json)"
+FILE_FILTER = "Projet TitroCast (*.titrocast *.synthe);;JSON (*.json)"   # .synthe : projets SyntheGen
 LOAD_WARN = 80   # % de la période image : au-delà, l'indicateur de charge passe à l'orange
 
 
@@ -568,11 +568,11 @@ class MainWindow(QMainWindow):
         return True
 
     def save_project_as(self) -> bool:
-        path, _ = QFileDialog.getSaveFileName(self, "Enregistrer le projet", "projet.synthe", FILE_FILTER)
+        path, _ = QFileDialog.getSaveFileName(self, "Enregistrer le projet", "projet.titrocast", FILE_FILTER)
         if not path:
             return False
         if not os.path.splitext(path)[1]:
-            path += ".synthe"
+            path += ".titrocast"
         self.doc.project.path = path
         self.doc.project.name = os.path.splitext(os.path.basename(path))[0]
         return self.save_project()

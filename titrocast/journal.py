@@ -3,7 +3,7 @@
 - journal_AAAA-MM-JJ.txt : une ligne horodatée par événement d'antenne (PLAY, OUT,
   NEXT, texte en direct, minuteurs, mires, erreurs de sortie). Lisible par l'équipe
   après l'événement, utile pour un rapport d'incident ou une facturation à l'acte.
-- synthegen.log : journal technique (exceptions, avertissements) via logging,
+- titrocast.log : journal technique (exceptions, avertissements) via logging,
   avec rotation (3 fichiers de 1 Mo).
 """
 from __future__ import annotations
@@ -20,7 +20,7 @@ import threading
 _lock = threading.Lock()
 _dir: str | None = None
 _fault_file = None
-log = logging.getLogger("synthegen")
+log = logging.getLogger("titrocast")
 
 
 def logs_dir() -> str:
@@ -57,7 +57,7 @@ def event(category: str, message: str) -> None:
 def setup_logging() -> str:
     """Journal technique + capture des exceptions non gérées et des plantages natifs."""
     global _fault_file
-    path = os.path.join(logs_dir(), "synthegen.log")
+    path = os.path.join(logs_dir(), "titrocast.log")
     if not any(isinstance(h, logging.handlers.RotatingFileHandler) for h in log.handlers):
         h = logging.handlers.RotatingFileHandler(path, maxBytes=1_000_000, backupCount=3,
                                                  encoding="utf-8")

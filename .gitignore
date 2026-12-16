@@ -6,4 +6,4 @@ build/
 dist/
 *.spec
 .pytest_cache/
-*.synthe.tmp
+*.titrocast.tmp

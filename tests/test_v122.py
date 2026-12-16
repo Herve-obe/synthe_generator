@@ -4,7 +4,7 @@ import time
 
 import pytest
 
-from synthe.model import Element, Folder, Project, Title, Transition, media_end
+from titrocast.model import Element, Folder, Project, Title, Transition, media_end
 
 needs_ffmpeg = pytest.mark.skipif(not shutil.which("ffmpeg"), reason="ffmpeg requis")
 
@@ -36,7 +36,7 @@ def test_old_projects_keep_their_loop_setting():
 
 
 def test_timecode():
-    from synthe.media import timecode
+    from titrocast.media import timecode
     assert timecode(0, 25) == "00:00:00:00"
     assert timecode(61.48, 25) == "00:01:01:12"
     assert timecode(3600 + 2.5, 50) == "01:00:02:25"
@@ -44,7 +44,7 @@ def test_timecode():
 
 @needs_ffmpeg
 def test_video_frame_at(media_dir):
-    from synthe.media import video_frame_at
+    from titrocast.media import video_frame_at
     # alpha.mov : alpha = 120 x temps (s), 2 s à 25 i/s
     assert abs(alpha(video_frame_at(str(media_dir / "alpha.mov"), 1.0)) - 120) <= 6
     assert alpha(video_frame_at(str(media_dir / "alpha.mov"), 0.0)) <= 6
@@ -52,7 +52,7 @@ def test_video_frame_at(media_dir):
 
 @needs_ffmpeg
 def test_video_in_out_hold(media_dir):
-    from synthe.media import VideoSource
+    from titrocast.media import VideoSource
     vs = VideoSource(str(media_dir / "alpha.mov"), loop=False, start=1.0, end=1.5)
     try:
         assert abs(alpha(wait_get(vs, 0.0)) - 120) <= 6         # démarre au point IN
@@ -66,7 +66,7 @@ def test_video_in_out_hold(media_dir):
 
 @needs_ffmpeg
 def test_video_in_out_loop(media_dir):
-    from synthe.media import VideoSource
+    from titrocast.media import VideoSource
     vs = VideoSource(str(media_dir / "alpha.mov"), loop=True, start=1.0, end=1.5)
     try:
         # 0,6 s après le départ = 0,1 s après le retour au point IN
@@ -77,7 +77,7 @@ def test_video_in_out_loop(media_dir):
 
 
 def test_sequence_in_out(media_dir):
-    from synthe.media import ImageSequenceSource
+    from titrocast.media import ImageSequenceSource
     seq = ImageSequenceSource(str(media_dir / "seq" / "anim_0000.tga"))
     # 10 images, alpha = 25 x index ; à 10 i/s, IN 0,2 s (image 2), OUT 0,6 s (image 6)
     assert seq.span(10, 0.2, 0.6) == (2, 4)
@@ -89,9 +89,9 @@ def test_sequence_in_out(media_dir):
 
 @needs_ffmpeg
 def test_hide_and_auto_out(qapp, media_dir):
-    from synthe.media import LiveMediaResolver, StaticMediaResolver
-    from synthe.playout import Playout
-    from synthe.settings import AppSettings
+    from titrocast.media import LiveMediaResolver, StaticMediaResolver
+    from titrocast.playout import Playout
+    from titrocast.settings import AppSettings
     path = str(media_dir / "alpha.mov")
     # disparition : plus d'image une fois le point OUT dépassé
     res = LiveMediaResolver(StaticMediaResolver())
@@ -133,9 +133,9 @@ def test_playback_bar(qapp, media_dir, tmp_path, monkeypatch):
     from PySide6.QtTest import QTest
     from PySide6.QtWidgets import QComboBox, QPushButton, QSlider
 
-    from synthe.settings import AppSettings
-    from synthe.ui.main_window import MainWindow
-    from synthe.ui.media_import import make_media_element
+    from titrocast.settings import AppSettings
+    from titrocast.ui.main_window import MainWindow
+    from titrocast.ui.media_import import make_media_element
     w = MainWindow(AppSettings(streamdeck_enabled=False, http_enabled=False, last_project=""))
     try:
         w.show()
