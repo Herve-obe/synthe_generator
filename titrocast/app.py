@@ -53,11 +53,14 @@ def _page_faults() -> int:
             _fields_ = [("cb", wintypes.DWORD), ("PageFaultCount", wintypes.DWORD)] + [
                 (f"size{i}", ctypes.c_size_t) for i in range(8)]
 
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        kernel32.GetCurrentProcess.restype = wintypes.HANDLE   # pseudo-handle -1 : 64 bits, pas un int
+        info = kernel32.K32GetProcessMemoryInfo
+        info.argtypes = (wintypes.HANDLE, ctypes.POINTER(Counters), wintypes.DWORD)
         c = Counters()
         c.cb = ctypes.sizeof(c)
-        kernel32 = ctypes.windll.kernel32
-        if not kernel32.K32GetProcessMemoryInfo(kernel32.GetCurrentProcess(), ctypes.byref(c), c.cb):
-            raise ctypes.WinError()
+        if not info(kernel32.GetCurrentProcess(), ctypes.byref(c), c.cb):
+            raise ctypes.WinError(ctypes.get_last_error())
         return c.PageFaultCount
     import resource
     return resource.getrusage(resource.RUSAGE_SELF).ru_minflt
