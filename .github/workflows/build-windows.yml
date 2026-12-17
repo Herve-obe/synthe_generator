@@ -12,6 +12,12 @@ on:
 permissions:
   contents: write
 
+# Deux poussées rapprochées : la compilation de la plus ancienne est annulée, sinon elle
+# pourrait finir après la plus récente et republier la version avec des fichiers périmés.
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   windows:
     runs-on: windows-latest
