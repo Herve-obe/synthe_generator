@@ -628,8 +628,8 @@ def story(version):
         ["FILL + KEY + alpha mesurés en 1.2.2 (4 cœurs)", "11,8 ms", "58,5 ms"],
         ["FILL + KEY + alpha mesurés en 1.2.3 (même machine)", "3,6 ms", "9,5 ms"],
         ["Mesurés en 1.3.2 sous Windows (machine de compilation)", "6,6 ms", "16,6 ms"],
-        ["Allocation de type Windows, 1.3.3 (3 passes)", "7,8 à 8,6 ms", "18,2 à 19,8 ms"],
-        ["Allocation de type Windows, 1.3.4 (même machine)", "4,2 à 4,6 ms", "10,5 à 11,9 ms"],
+        ["Allocation de type Windows, 1.3.3 (2 passes)", "7,8 à 8,6 ms", "18,2 à 19,8 ms"],
+        ["Allocation de type Windows, 1.3.4 (3 passes)", "4,2 à 4,6 ms", "10,5 à 11,9 ms"],
     ], [7.0, 4.5, 5.5]))
     s.append(P("Jusqu'à la 1.3.0, l'autotest mesurait 7 images : sur une même machine, le 1080p variait de 6,2 à 9,6 ms "
                "d'une passe à l'autre. Depuis la 1.3.1, il mesure 30 images après 5 images de chauffe, ramasse-miettes "
