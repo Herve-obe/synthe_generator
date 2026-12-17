@@ -22,6 +22,13 @@ pilotage **Stream Deck**. Python + Qt (PySide6), multiplateforme (Windows, macOS
 | Fenêtre de création principale | Canevas WYSIWYG (même moteur que l'antenne), poignées, aimantation au centre, zones de sécurité 93 % / 90 %, annuler / rétablir |
 | Fenêtre de visu des sorties key et fill | Moniteurs **FILL**, **KEY** et **PROGRAMME** (sur damier), état d'antenne, état des sorties, boutons de transport. Détachable en fenêtre flottante |
 
+## Nouveautés 1.3.4 : sorties plus rapides sous Windows et macOS
+
+| Fonction | Résumé |
+|---|---|
+| Images recyclées | Les images FILL, KEY et NDI alpha sont réutilisées d'une image de sortie à l'autre, au lieu de demander au système des pages mémoire neuves (8,3 Mo par déclinaison en 1080p, 33,2 Mo en 2160p). L'autotest Windows 1.3.2 comptait environ 6 100 défauts de page par image en 1080p ; désormais aucun |
+| Gain mesuré | Allocation de type Windows, même machine : 1080p de 7,8 à 8,6 ms vers 4,2 à 4,6 ms, 2160p de 18,2 à 19,8 ms vers 10,5 à 11,9 ms. Sous Linux (mémoire déjà recyclée par le système) : léger surcoût, moins de 1 ms en 1080p |
+
 ## Nouveautés 1.3.3 : logo définitif
 
 | Fonction | Résumé |
@@ -247,7 +254,7 @@ Architecture :
 titrocast/model.py        projet > dossiers > titres > éléments (JSON)
 titrocast/media.py        ingest PNG/TGA, séquences, MOV alpha (PyAV), cache
 titrocast/renderer.py     moteur de rendu unique (éditeur, vignettes, antenne)
-titrocast/frames.py       extraction KEY / FILL (shaped / unshaped / alpha), sans copie, multi-cœur
+titrocast/frames.py       extraction KEY / FILL (shaped / unshaped / alpha), sans copie, multi-cœur, images recyclées
 titrocast/playout.py      antenne : PLAY/OUT/PAUSE/PREVIOUS/NEXT/FOLDER PREV./FOLDER NEXT, transitions, PVW, mires
 titrocast/timers.py       canaux de minuteur A à D
 titrocast/patterns.py     mires de contrôle

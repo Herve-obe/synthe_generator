@@ -10,11 +10,15 @@ Sur un mélangeur, le réglage du keyer DOIT correspondre au type de fill envoy�
 Performance : chaque pixel est traité comme un entier 32 bits (0xAARRGGBB), sans copie
 de l'image source ; en UHD le travail est réparti par bandes sur plusieurs cœurs
 (numpy libère le GIL). Chaque déclinaison n'est calculée que si une sortie la demande.
+Les images des déclinaisons sont recyclées d'une image de sortie à l'autre : sans cela,
+Windows et macOS fournissent à chaque image des pages mémoire neuves, remises à zéro
+(8 Mo par déclinaison en 1080p, 33 Mo en 2160p), plus coûteuses que le calcul lui-même.
 """
 from __future__ import annotations
 
 import os
 import threading
+import weakref
 from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
@@ -24,6 +28,9 @@ OPAQUE = np.uint32(0xFF000000)
 GREY = np.uint32(0x010101)          # recopie d'un octet sur B, G et R
 BUDGET_MS = {1080: 8.0, 2160: 20.0}   # charte : préparation des sorties par image, à 25 i/s
 PARALLEL_FROM = 4_000_000           # pixels : au-delà (UHD), calcul réparti sur les cœurs
+RECYCLE_FROM = 262_144              # pixels (1 Mio) : en dessous (vignettes), allocation ordinaire
+RECYCLE_KEEP = 6                    # images libres gardées : FILL, KEY et NDI alpha de deux images
+PREMULTIPLIED, STRAIGHT = QImage.Format.Format_ARGB32_Premultiplied, QImage.Format.Format_ARGB32
 _WORKERS = max(1, min(4, os.cpu_count() or 1))
 _pool = ThreadPoolExecutor(_WORKERS, thread_name_prefix="frames") if _WORKERS > 1 else None
 
@@ -31,7 +38,7 @@ _pool = ThreadPoolExecutor(_WORKERS, thread_name_prefix="frames") if _WORKERS > 
 class _ImageBuffer:
     """Tampon d'une QImage pour numpy : la mémoire de QImage.bits() ne retient pas l'image,
     ce porteur la garde vivante tant qu'un tableau ou une vue l'utilise (PEP 688)."""
-    __slots__ = ("image",)
+    __slots__ = ("image", "__weakref__")
 
     def __init__(self, image: QImage):
         self.image = image
@@ -44,6 +51,37 @@ def _pixels(img: QImage) -> np.ndarray:
     """Vue (h, w) uint32 sur les pixels d'une QImage 32 bits, sans copie.
     Une image 32 bits n'a pas de remplissage de ligne (bytesPerLine = 4 x largeur)."""
     return np.frombuffer(_ImageBuffer(img), dtype=np.uint32).reshape(img.height(), img.width())
+
+
+class _Recycler:
+    """Images 32 bits d'une seule taille (celle du projet), rendues au recyclage quand plus aucune
+    vue ne les utilise. Un changement de taille libère celles de l'ancienne. Verrou réentrant :
+    le ramasse-miettes peut rendre une image pendant take(), dans le même fil."""
+
+    def __init__(self):
+        self._lock = threading.RLock()
+        self._size: tuple[int, int] | None = None
+        self._free: list[QImage] = []
+
+    def take(self, w: int, h: int) -> QImage:
+        with self._lock:
+            if (w, h) != self._size:
+                self._size, self._free = (w, h), []
+            return self._free.pop() if self._free else QImage(w, h, PREMULTIPLIED)
+
+    def pixels(self, image: QImage) -> np.ndarray:
+        """Vue uint32 sur une image prise au recyclage ; l'image y retourne avec la dernière vue."""
+        holder = _ImageBuffer(image)
+        weakref.finalize(holder, self._give_back, image)
+        return np.frombuffer(holder, dtype=np.uint32).reshape(image.height(), image.width())
+
+    def _give_back(self, image: QImage):
+        with self._lock:
+            if (image.width(), image.height()) == self._size and len(self._free) < RECYCLE_KEEP:
+                self._free.append(image)
+
+
+_recycler = _Recycler()
 
 
 def _bgra(px: np.ndarray) -> np.ndarray:
@@ -61,15 +99,39 @@ def _key(src, out):
     np.bitwise_or(out, OPAQUE, out=out)
 
 
-def _apply(fn, src: np.ndarray) -> np.ndarray:
-    """Applique fn(src, out) sur toute l'image, par bandes en parallèle si elle est grande."""
-    out = np.empty_like(src)
+def _run(fn, src: np.ndarray, out: np.ndarray):
+    """fn(src, out) sur toute l'image, par bandes en parallèle si elle est grande."""
     if _pool is None or src.size < PARALLEL_FROM:
         fn(src, out)
     else:
         step = -(-src.shape[0] // _WORKERS)
         list(_pool.map(lambda y: fn(src[y:y + step], out[y:y + step]), range(0, src.shape[0], step)))
+
+
+def _copy(src, out):
+    np.copyto(out, src)
+
+
+def _apply(fn, src: np.ndarray) -> np.ndarray:
+    """Nouvelle déclinaison out = fn(src), dans une image recyclée si elle est grande."""
+    if src.size < RECYCLE_FROM:
+        out = np.empty_like(src)
+    else:
+        out = _recycler.pixels(_recycler.take(src.shape[1], src.shape[0]))
+    _run(fn, src, out)
     return out
+
+
+def _unpremultiply(src: np.ndarray, program: QImage) -> np.ndarray:
+    """Pixels non prémultipliés, convertis par Qt (arrondis de référence) dans une image recyclée
+    si elle est grande : copie du programme, puis conversion sur place (même taille de pixel)."""
+    if src.size < RECYCLE_FROM:
+        return _pixels(program.convertToFormat(STRAIGHT))
+    image = _recycler.take(program.width(), program.height())
+    image.reinterpretAsFormat(PREMULTIPLIED)
+    _run(_copy, src, _pixels(image))
+    image.convertTo(STRAIGHT)
+    return _recycler.pixels(image)
 
 
 class FrameSet:
@@ -102,7 +164,7 @@ class FrameSet:
         return self._get("premult", lambda: _pixels(self.program))
 
     def _straight_px(self) -> np.ndarray:
-        return self._get("straight", lambda: _pixels(self.program.convertToFormat(QImage.Format.Format_ARGB32)))
+        return self._get("straight", lambda: _unpremultiply(self._premult_px(), self.program))
 
     def premultiplied(self) -> np.ndarray:
         """BGRA prémultiplié (vue directe sur l'image programme)."""

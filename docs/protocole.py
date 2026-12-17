@@ -437,7 +437,8 @@ def story(version):
     s += H2("17.1 Charge et 4K (1.2.3)")
     s.append(tests("N", [
         (6, "Autotest (commande de la section 3) : lire la ligne « Performance ».", "Temps en 1080p et 2160p affichés, avec le détail FILL, KEY, NDI alpha ; noter les valeurs. "
-                                                                   "« dans le budget » en 1080p (8 ms) ; en 2160p (20 ms) si la 4K est prévue."),
+                                                                   "« dans le budget » en 1080p (8 ms) ; en 2160p (20 ms) si la 4K est prévue. "
+                                                                   "Depuis la 1.3.4 : 0 défaut de page par image, ou presque."),
         (7, "Démarrer TitroCast sans sortie active, observer l'indicateur Charge (barre d'état, à droite).",
          "Vert, valeur faible ; démarrage sans attente perceptible."),
         (8, "Activer NDI 3 flux + 2 écrans + DeckLink, titre animé (vidéo, minuteur) à l'antenne.", "Indicateur vert ou orange, "

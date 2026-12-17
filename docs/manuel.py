@@ -77,6 +77,8 @@ def story(version):
         ".titrocast, <i>Aide &gt; À propos</i>, onglet de la télécommande web).",
         "<b>Nouveautés 1.3.3</b> : logo avec l'accroche « Live video character generator » ; dans la documentation, "
         "<b>Maj</b> est précisée : c'est la touche <b>Shift</b> (15).",
+        "<b>Nouveautés 1.3.4</b> : sorties plus rapides sous Windows et macOS, les images FILL, KEY et NDI alpha "
+        "sont recyclées d'une image à l'autre (plus de défauts de page) (11.9).",
     ]))
 
     # ------------------------------------------------------------------ 2
@@ -625,10 +627,19 @@ def story(version):
         ["Période image à 25 i/s", "40 ms", "40 ms"],
         ["FILL + KEY + alpha mesurés en 1.2.2 (4 cœurs)", "11,8 ms", "58,5 ms"],
         ["FILL + KEY + alpha mesurés en 1.2.3 (même machine)", "3,6 ms", "9,5 ms"],
+        ["Mesurés en 1.3.2 sous Windows (machine de compilation)", "6,6 ms", "16,6 ms"],
+        ["Allocation de type Windows, 1.3.3 (3 passes)", "7,8 à 8,6 ms", "18,2 à 19,8 ms"],
+        ["Allocation de type Windows, 1.3.4 (même machine)", "4,2 à 4,6 ms", "10,5 à 11,9 ms"],
     ], [7.0, 4.5, 5.5]))
     s.append(P("Jusqu'à la 1.3.0, l'autotest mesurait 7 images : sur une même machine, le 1080p variait de 6,2 à 9,6 ms "
                "d'une passe à l'autre. Depuis la 1.3.1, il mesure 30 images après 5 images de chauffe, ramasse-miettes "
                "suspendu : sur la même machine, de 4,5 à 5,4 ms. Le code des sorties n'a pas changé, seule la mesure."))
+    s.append(P("Sous Windows, l'autotest 1.3.2 comptait environ 6 100 défauts de page par image en 1080p et 24 000 en "
+               "2160p : le système fournissait à chaque image des pages mémoire neuves, remises à zéro, pour chaque "
+               "déclinaison (8,3 Mo en 1080p, 33,2 Mo en 2160p). Depuis la 1.3.4, les images des déclinaisons sont "
+               "recyclées d'une image de sortie à l'autre : plus aucun défaut de page, et le temps des sorties baisse "
+               "d'environ 45 % avec une allocation de type Windows (tableau ci-dessus). Sous Linux, qui recyclait déjà "
+               "sa mémoire, aucun gain : léger surcoût (moins de 1 ms en 1080p), largement dans le budget."))
     s.append(box("Travailler en 4K", [
         "Avant l'événement, lancer l'autotest (commande en 2.1) : la ligne <b>Performance</b> donne, en 1080p et en "
         "2160p, le temps de rendu et le temps médian de préparation des sorties sur 30 images (après 5 images de "
