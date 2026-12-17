@@ -75,6 +75,8 @@ def story(version):
         "détaillé : médiane, 90 % des images, temps par sortie, défauts de page (11.9).",
         "<b>Nouveautés 1.3.2</b> : icône et logo TitroCast (fenêtres, barre des tâches, installeur, fichiers "
         ".titrocast, <i>Aide &gt; À propos</i>, onglet de la télécommande web).",
+        "<b>Nouveautés 1.3.3</b> : logo avec l'accroche « Live video character generator » ; dans la documentation, "
+        "<b>Maj</b> est précisée : c'est la touche <b>Shift</b> (15).",
     ]))
 
     # ------------------------------------------------------------------ 2
@@ -200,7 +202,7 @@ def story(version):
     s.append(fig("03_creation.png", "fenêtre de création : barre d'outils, canevas, zones de sécurité, élément sélectionné"))
     s += H2("5.1 Outils de dessin")
     s.append(table([
-        ["Outil", "Utilisation", "Avec la touche Maj"],
+        ["Outil", "Utilisation", "Avec la touche Maj (Shift)"],
         ["Sélection", "Cliquer un élément pour le sélectionner, glisser pour le déplacer, tirer une poignée pour le redimensionner.",
          "Déplacement contraint à l'horizontale ou à la verticale ; redimensionnement proportionnel par une poignée d'angle."],
         ["Texte", "Cliquer dans l'image : un bloc « Texte » est créé et le champ de saisie s'active dans Propriétés.", "-"],
@@ -784,7 +786,8 @@ def story(version):
         ["F9", "Minuteur A : départ / pause", "Maj+F9", "Minuteur A : remise à zéro"],
         ["Ctrl+L", "Verrouiller / déverrouiller le titrage", "", ""],
     ], [3.2, 3.9, 4.4, 5.5]))
-    s.append(P("Les commandes d'antenne (F1 à F9, Page préc. / suiv.) fonctionnent quelle que soit la fenêtre active de TitroCast."))
+    s.append(P("Les commandes d'antenne (F1 à F9, Page préc. / suiv.) fonctionnent quelle que soit la fenêtre active de TitroCast. "
+               "<b>Maj</b> désigne la touche <b>Shift</b> (majuscule, flèche vers le haut sur la plupart des claviers)."))
 
     # ------------------------------------------------------------------ 16
     s += H1("16. Dépannage")

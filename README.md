@@ -22,6 +22,13 @@ pilotage **Stream Deck**. Python + Qt (PySide6), multiplateforme (Windows, macOS
 | Fenêtre de création principale | Canevas WYSIWYG (même moteur que l'antenne), poignées, aimantation au centre, zones de sécurité 93 % / 90 %, annuler / rétablir |
 | Fenêtre de visu des sorties key et fill | Moniteurs **FILL**, **KEY** et **PROGRAMME** (sur damier), état d'antenne, état des sorties, boutons de transport. Détachable en fenêtre flottante |
 
+## Nouveautés 1.3.3 : logo définitif
+
+| Fonction | Résumé |
+|---|---|
+| Logo | Accroche « Live video character generator » (fenêtre *Aide > À propos*, couverture des PDF, en-tête de ce README) |
+| Documentation | Maj désigne la touche Shift : précisé dans le mode d'emploi (raccourcis) et le protocole de test |
+
 ## Nouveautés 1.3.2 : icône et logo
 
 | Fonction | Résumé |

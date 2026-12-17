@@ -73,7 +73,8 @@ def story(version):
     s.append(box("Gravité des anomalies", [
         "<b>Bloquant</b> : empêche l'exploitation (plantage, sortie noire, mauvais titre à l'antenne). "
         "<b>Majeur</b> : exploitable avec contournement. <b>Mineur</b> : gêne sans risque antenne. "
-        "<b>Cosmétique</b> : présentation."]))
+        "<b>Cosmétique</b> : présentation.",
+        "Dans ce protocole, <b>Maj</b> désigne la touche <b>Shift</b> (majuscule, flèche vers le haut)."]))
 
     # ------------------------------------------------------------------ 2
     s += H1("2. Identification et matériel")
@@ -144,7 +145,7 @@ def story(version):
         (6, "Rectangle (glisser, Maj = carré), coins arrondis.", "Forme dessinée ; Maj donne un carré parfait."),
         (7, "Ellipse avec Maj, puis bouton « Rendre circulaire ».", "Cercle parfait (largeur = hauteur)."),
         (8, "Ligne (Maj = horizontale), triangle.", "Formes conformes, épaisseur réglable."),
-        (9, "Poignées de redimensionnement, Maj pour conserver les proportions.", "Redimensionnement fluide et précis."),
+        (9, "Poignées de redimensionnement, Maj (Shift) pour conserver les proportions.", "Redimensionnement fluide et précis."),
         (10, "Déplacement aux flèches (1 px), Maj + flèches (10 px), aimantation au centre.", "Pas de 1 et 10 px ; repère magenta au centre."),
         (11, "Rotation, opacité calque, Visible, Verrouillé.", "Rotation autour du centre ; élément verrouillé non déplaçable."),
         (12, "Calques : premier plan, arrière-plan, monter, descendre.", "Ordre d'empilement modifié."),
