@@ -95,6 +95,7 @@ def test_live_fault_is_replaced_without_touching_the_others(qapp, logs):
     po, sup = make(clock)
     a, b = Factory(), Factory()
     sup.configure([Slot("Écran FILL", a), Slot("NDI", b)])
+    sup.check()                                          # sorties vues saines : en service
     a.made[0].error = "écran débranché"
     sup.check()
     assert a.made[0].closed and a.made[0] not in po.sinks and po.sinks == [b.made[0]]
@@ -102,6 +103,8 @@ def test_live_fault_is_replaced_without_touching_the_others(qapp, logs):
     clock.t += RETRY_FIRST
     sup.check()
     assert len(a.made) == 2 and po.sinks == [b.made[0], a.made[1]] and len(b.made) == 1
+    assert "rétablie" not in logs()                      # rétablie à la première vérification saine
+    sup.check()
     text = logs()
     assert "Écran FILL en panne : écran débranché ; relance automatique" in text
     assert "Écran FILL rétablie" in text
@@ -123,7 +126,9 @@ def test_retry_delays_grow_then_cap(qapp, logs):
     f.broken = False
     sup.retry_now()                                      # arrivée d'un écran : essai immédiat
     sup.check()
-    assert po.sinks == [f.made[0]] and sup.slots[0].delay == RETRY_FIRST
+    assert po.sinks == [f.made[0]] and sup.slots[0].delay == RETRY_MAX
+    sup.check()                                          # vue saine : délai remis à zéro
+    assert sup.slots[0].delay == RETRY_FIRST
 
 
 def test_push_error_triggers_restart(qapp, logs):
@@ -136,6 +141,7 @@ def test_push_error_triggers_restart(qapp, logs):
     good = Factory()
     made = []
     sup.configure([Slot("SDI", lambda: made.append(Exploding()) or made[-1]), Slot("NDI", good)])
+    sup.check()
     po.tick_render()
     assert good.made[0].frames == 1                      # l'autre sortie a reçu l'image
     sup.check()

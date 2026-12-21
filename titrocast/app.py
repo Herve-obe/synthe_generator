@@ -246,11 +246,12 @@ def selftest(report_path: str) -> int:
 
     def ndi():
         from .frames import FrameSet
-        from .outputs.ndi_output import NdiOutput, ndi_error
+        from .outputs.ndi_output import NdiOutput
         from .renderer import new_canvas
-        if ndi_error():
-            raise RuntimeError(ndi_error())
         out = NdiOutput("selftest", "both", 320, 180, 25)
+        if not out.ready(10):
+            out.close()
+            raise RuntimeError(out.fault() or "flux NDI non créés en 10 s")
         out.push(FrameSet(new_canvas(320, 180), 1))
         out.close()
         return "3 flux NDI créés"

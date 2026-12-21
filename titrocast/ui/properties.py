@@ -22,6 +22,7 @@ from PySide6.QtWidgets import (
     QScrollArea,
     QSlider,
     QSpinBox,
+    QToolButton,
     QVBoxLayout,
     QWidget,
 )
@@ -69,6 +70,7 @@ class ElementPanel(QScrollArea):
         self._bindings = []   # (getter, setter_widget)
         self._text_edit = None
         self._timing_cache = {}
+        self._trim_open = False   # section « Découpe IN / OUT » dépliée (gardé pendant la session)
         # lecture d'essai d'un média dans l'éditeur (barre de lecture)
         self._pv_timer = QTimer(self)
         self._pv_timer.setInterval(40)
@@ -400,14 +402,44 @@ class ElementPanel(QScrollArea):
         play.setToolTip("Lecture d'essai dans la fenêtre de création, du curseur jusqu'au point OUT")
         play.toggled.connect(lambda on: self._start_preview(el, slider, play, dur, out_point)
                              if on else self._stop_preview())
+        f.addRow("", play)
+
+        # découpe IN / OUT : réglage expert, replié (charte « Facile »), résumé dans son en-tête
+        def trim_text():
+            if el.media_in <= 0 and el.media_out <= 0:
+                return "Découpe IN / OUT : fichier entier"
+            length = max(0.0, out_point() - el.media_in)
+            return (f"Découpe IN / OUT : {timecode(el.media_in, fps)} à {timecode(out_point(), fps)} "
+                    f"(durée jouée {timecode(length, fps)})")
+        fold = QToolButton()
+        fold.setCheckable(True)
+        fold.setChecked(self._trim_open)
+        fold.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
+        fold.setAutoRaise(True)
+        fold.setText(trim_text())
+        self._bindings.append((trim_text, fold.setText, fold))
+        trim = QWidget()
+        trim.setVisible(self._trim_open)
+        t = QFormLayout(trim)
+        t.setContentsMargins(0, 0, 0, 0)
+
+        def toggled(on):
+            self._trim_open = on
+            fold.setArrowType(Qt.ArrowType.DownArrow if on else Qt.ArrowType.RightArrow)
+            trim.setVisible(on)
+        fold.toggled.connect(toggled)
+        toggled(self._trim_open)
+        f.addRow(fold)
+        f.addRow(trim)
+
         go_in = QPushButton("Aller à IN")
         go_in.clicked.connect(lambda: slider.setValue(int(round(el.media_in * 1000))))
         go_out = QPushButton("Aller à OUT")
         go_out.clicked.connect(lambda: slider.setValue(int(round(out_point() * 1000))))
         r1 = QHBoxLayout()
-        for b in (play, go_in, go_out):
+        for b in (go_in, go_out):
             r1.addWidget(b)
-        f.addRow("", r1)
+        t.addRow("", r1)
 
         def mark_in():
             t = pos()
@@ -439,23 +471,14 @@ class ElementPanel(QScrollArea):
         r2 = QHBoxLayout()
         for b in (mi, mo, clr):
             r2.addWidget(b)
-        f.addRow("", r2)
+        t.addRow("", r2)
 
         step = 1.0 / max(1.0, fps)
         sp_in = _spin(0, max(0.0, dur), 3, step, " s")
-        self._bind_spin(f, "Point IN", el, "media_in", sp_in)
+        self._bind_spin(t, "Point IN", el, "media_in", sp_in)
         sp_out = _spin(0, max(0.0, dur), 3, step, " s")
         sp_out.setSpecialValueText("fin du fichier")
-        self._bind_spin(f, "Point OUT", el, "media_out", sp_out)
-        info = QLabel()
-
-        def info_text():
-            length = max(0.0, out_point() - el.media_in)
-            return (f"IN {timecode(el.media_in, fps)}  OUT {timecode(out_point(), fps)}  "
-                    f"durée jouée {timecode(length, fps)}")
-        info.setText(info_text())
-        self._bindings.append((info_text, info.setText, info))
-        f.addRow("", info)
+        self._bind_spin(t, "Point OUT", el, "media_out", sp_out)
         lay.addWidget(box)
 
     def _start_preview(self, el, slider, button, dur, out_point):

@@ -64,6 +64,7 @@ class MainWindow(QMainWindow):
         QGuiApplication.instance().screenAdded.connect(lambda _s: self.outputs.retry_now())
         self.autosaver = autosaver
         self.control_status = {"http": "désactivée", "streamdeck": "désactivé"}
+        self._control_specs: dict[str, tuple] = {}   # réglages appliqués : seul ce qui change est relancé
 
         self.resize(1600, 980)
         self.setDockNestingEnabled(True)
@@ -294,8 +295,8 @@ class MainWindow(QMainWindow):
             a.setChecked(key is None)
             group.addAction(a)
             self.pattern_actions[key] = a
-        m.addAction("Relancer les sorties", self.apply_outputs)
-        m.addAction("Relancer le contrôle (HTTP / Stream Deck)", self.apply_controls)
+        m.addAction("Relancer les sorties", self.retry_outputs)
+        m.addAction("Relancer le contrôle (HTTP / Stream Deck)", lambda: self.apply_controls(restart=True))
 
         m = mb.addMenu("Fe&nêtres")
         for d in (self.dock_bin, self.dock_props, self.dock_mon, self.dock_live):
@@ -320,30 +321,32 @@ class MainWindow(QMainWindow):
         s, p = self.settings, self.doc.project
         fmt = (p.width, p.height, p.fps)
         slots, warnings = [], []
+
+        def add(label, factory, *args, preview=False):
+            slots.append(Slot(label, partial(factory, *args), preview, args))
         own_screen = self.screen().name() if self.screen() else ""
         for kind, name in (("fill", s.screen_fill), ("key", s.screen_key), ("pvw", s.pvw_screen)):
             if name:
                 if name == own_screen:
                     warnings.append(f"Attention : la sortie {kind.upper()} recouvre l'écran de l'interface : "
                                     "choisir un autre écran dans Sorties > Paramètres")
-                slots.append(Slot(f"Écran {kind.upper()}", partial(ScreenOutput, kind, name), kind == "pvw"))
+                add(f"Écran {kind.upper()}", ScreenOutput, kind, name, preview=kind == "pvw")
         if s.ndi_enabled:
-            slots.append(Slot("NDI", partial(NdiOutput, s.ndi_name, s.ndi_mode, *fmt)))
+            add("NDI", NdiOutput, s.ndi_name, s.ndi_mode, *fmt)
         if s.pvw_ndi:
-            slots.append(Slot("NDI PVW", partial(NdiOutput, s.ndi_name, "pvw", *fmt), True))
+            add("NDI PVW", NdiOutput, s.ndi_name, "pvw", *fmt, preview=True)
         if s.decklink_enabled:
-            slots.append(Slot("SDI", partial(DeckLinkOutput, s.decklink_mode, s.decklink_fill, s.decklink_key,
-                                             s.decklink_video_mode, *fmt)))
+            add("SDI", DeckLinkOutput, s.decklink_mode, s.decklink_fill, s.decklink_key, s.decklink_video_mode, *fmt)
         if s.pvw_decklink:
             if s.decklink_enabled and s.pvw_decklink in (s.decklink_fill, s.decklink_key):
                 warnings.append("SDI PVW : sortie déjà utilisée par le programme : en choisir une autre dans "
                                 "Sorties > Paramètres > Preview (PVW)")
             else:
-                slots.append(Slot("SDI PVW", partial(DeckLinkOutput, "fill", s.pvw_decklink, "",
-                                                     s.decklink_video_mode, *fmt), True))
+                add("SDI PVW", DeckLinkOutput, "fill", s.pvw_decklink, "", s.decklink_video_mode, *fmt, preview=True)
         return slots, warnings
 
     def apply_outputs(self):
+        """Applique les réglages des sorties : seules celles dont le réglage a changé sont rouvertes."""
         slots, warnings = self._output_slots()
         for w in warnings:
             journal.event("ERREUR", w)
@@ -352,46 +355,58 @@ class MainWindow(QMainWindow):
             self.statusBar().showMessage(" | ".join(errors), 15000)
         self._refresh_outputs_status()
 
-    def apply_controls(self):
+    def retry_outputs(self):
+        """Sorties > Relancer les sorties : nouvel essai immédiat des sorties en défaut, sans toucher aux autres."""
+        self.outputs.retry_now()
+        self.apply_outputs()
+
+    def apply_controls(self, restart: bool = False):
+        """(Re)lance l'API HTTP et le Stream Deck dont les réglages ont changé, ou les deux si restart."""
         s = self.settings
-        if self.http:
-            self.http.close()
-            self.http = None
-        if self.streamdeck:
-            self.streamdeck.close()
-            self.streamdeck = None
-        self.control_status = {"http": "désactivée", "streamdeck": "désactivé"}
-        if s.http_enabled:
-            host = "0.0.0.0" if s.http_lan else "127.0.0.1"
-            try:
-                self.http = HttpControl(self.bridge, self.playout.live_status, host, s.http_port,
-                                        fields_provider=self.playout.fields)
-                self.http.start()
-                self.control_status["http"] = f"port {s.http_port}"
-            except Exception as exc:
-                self.control_status["http"] = f"erreur ({exc})"
-        if s.streamdeck_enabled:
-            try:
-                self.streamdeck = StreamDeckControl(self.bridge, s.streamdeck_keys,
-                                                    s.streamdeck_brightness)
-                self.control_status["streamdeck"] = self.streamdeck.start()
-                self.streamdeck.refresh(self.playout.status)
-            except Exception as exc:
+        http = (s.http_enabled, s.http_lan, s.http_port)
+        if restart or http != self._control_specs.get("http"):
+            self._control_specs["http"] = http
+            if self.http:
+                self.http.close()
+                self.http = None
+            self.control_status["http"] = "désactivée"
+            if s.http_enabled:
+                host = "0.0.0.0" if s.http_lan else "127.0.0.1"
+                try:
+                    self.http = HttpControl(self.bridge, self.playout.live_status, host, s.http_port,
+                                            fields_provider=self.playout.fields)
+                    self.http.start()
+                    self.control_status["http"] = f"port {s.http_port}"
+                except Exception as exc:
+                    self.control_status["http"] = f"erreur ({exc})"
+        deck = (s.streamdeck_enabled, tuple(sorted(s.streamdeck_keys.items())), s.streamdeck_brightness)
+        if restart or deck != self._control_specs.get("streamdeck"):
+            self._control_specs["streamdeck"] = deck
+            if self.streamdeck:
+                self.streamdeck.close()
                 self.streamdeck = None
-                self.control_status["streamdeck"] = "non connecté"
-                self.status_lbl.setToolTip(f"Stream Deck : {exc}")
+            self.control_status["streamdeck"] = "désactivé"
+            if s.streamdeck_enabled:
+                try:
+                    self.streamdeck = StreamDeckControl(self.bridge, s.streamdeck_keys, s.streamdeck_brightness)
+                    self.streamdeck.update(self.playout.status, self.playout.timer_status())
+                    self.streamdeck.start()
+                except Exception as exc:   # bibliothèque absente : réinstaller
+                    self.control_status["streamdeck"] = f"indisponible ({exc})"
         self._refresh_outputs_status()
 
     def _refresh_outputs_status(self):
         self.outputs.check()
         self.monitor.show_status(self.playout.status, self.outputs.status())
+        deck = self.control_status["streamdeck"]
         if self.streamdeck:
-            with contextlib.suppress(Exception):
-                self.streamdeck.refresh_timers(self.playout.timer_status())
+            self.streamdeck.update(timers=self.playout.timer_status())
+            deck = self.streamdeck.state if self.streamdeck.deck else "non connecté (détection automatique)"
+            self.status_lbl.setToolTip(f"Stream Deck : {self.streamdeck.state}")
         p = self.doc.project
         self.status_lbl.setText(
             f"{p.width}x{p.height} @ {p.fps:g} i/s  |  Fill {'shaped' if self.settings.shaped_fill else 'unshaped'}"
-            f"  |  HTTP : {self.control_status['http']}  |  Stream Deck : {self.control_status['streamdeck']}")
+            f"  |  HTTP : {self.control_status['http']}  |  Stream Deck : {deck}")
         self._show_load(*self.playout.take_load())
 
     def _show_load(self, load: float, skipped: int):
@@ -421,7 +436,7 @@ class MainWindow(QMainWindow):
         if a is not None and not a.isChecked():
             a.setChecked(True)
         if self.streamdeck:
-            self.streamdeck.refresh(dict(st, timers=self.playout.timer_status()))
+            self.streamdeck.update(st, self.playout.timer_status())
         self._refresh_outputs_status()
 
     # ================================================================ verrou d'édition

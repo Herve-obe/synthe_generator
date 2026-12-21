@@ -22,6 +22,15 @@ pilotage **Stream Deck**. Python + Qt (PySide6), multiplateforme (Windows, macOS
 | Fenêtre de création principale | Canevas WYSIWYG (même moteur que l'antenne), poignées, aimantation au centre, zones de sécurité 93 % / 90 %, annuler / rétablir |
 | Fenêtre de visu des sorties key et fill | Moniteurs **FILL**, **KEY** et **PROGRAMME** (sur damier), état d'antenne, état des sorties, boutons de transport. Détachable en fenêtre flottante |
 
+## Nouveautés 1.3.5 : retours d'exploitation
+
+| Fonction | Résumé |
+|---|---|
+| Réglages sans coupure | Valider *Sorties > Paramètres* ne rouvre que les sorties dont le réglage a changé : activer ou modifier le NDI ne coupe plus les écrans FILL et KEY ni la sortie SDI. L'API HTTP et le Stream Deck ne sont relancés que si leurs propres réglages changent |
+| NDI sans à-coup | Runtime NDI chargé et flux créés en arrière-plan (« ouverture en cours » dans la visu) : l'antenne ne saute plus d'images. Le chargement bloquait l'interface environ 350 ms sur la machine de compilation |
+| Stream Deck automatique | Recherché toutes les 2 s : branché après le lancement (premier branchement, pendant que Windows installe le pilote) ou rebranché, il est repris seul. Les touches sont dessinées dans le fil du Stream Deck, seules celles qui changent |
+| Lecteur vidéo allégé | Propriétés > Lecture : Fin de lecture, Position et Lecture visibles ; Aller à, Marquer, Effacer et Points IN / OUT repliés dans « Découpe IN / OUT », dont l'en-tête résume la découpe |
+
 ## Nouveautés 1.3.4 : sorties plus rapides sous Windows et macOS
 
 | Fonction | Résumé |
@@ -116,7 +125,7 @@ pilotage **Stream Deck**. Python + Qt (PySide6), multiplateforme (Windows, macOS
 
 | Fonction | Résumé |
 |---|---|
-| Lecture des vidéos et séquences | Propriétés > **Lecture** : barre de lecture avec repère hh:mm:ss:ii, Lecture d'essai, **Marquer IN / Marquer OUT**, Aller à IN / OUT. **Fin de lecture** : tenir la dernière image (défaut des nouvelles vidéos), boucle IN vers OUT, disparition de l'élément, ou sortie automatique du titre. Les anciens projets gardent leur réglage de boucle |
+| Lecture des vidéos et séquences | Propriétés > **Lecture** : barre de lecture avec repère hh:mm:ss:ii, Lecture d'essai ; section repliée **Découpe IN / OUT** (Marquer IN / Marquer OUT, Aller à IN / OUT, saisie des points). **Fin de lecture** : tenir la dernière image (défaut des nouvelles vidéos), boucle IN vers OUT, disparition de l'élément, ou sortie automatique du titre. Les anciens projets gardent leur réglage de boucle |
 | NDI et pare-feu | L'installeur ajoute la règle de pare-feu Windows « TitroCast » (entrant, tous profils) : sans elle, les récepteurs NDI voient la source mais ne reçoivent pas d'image. Retirée à la désinstallation |
 
 ## Nouveauté 1.2.1 : verrou du titrage à l'antenne

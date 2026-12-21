@@ -183,7 +183,7 @@ def story(version):
         (13, "Importer un MOV, le mettre à l'antenne sans rien régler.", "Lecture unique, puis dernière image tenue (pas de boucle)."),
         (14, "Barre de lecture : déplacer le curseur, puis Lecture.", "L'image suit le curseur dans la fenêtre de création ; "
                                                                       "la lecture d'essai s'arrête au point OUT ; l'antenne n'est pas touchée."),
-        (15, "Marquer IN à 2 s et OUT à 4 s (repère hh:mm:ss:ii), PLAY.", "L'antenne démarre à l'image du IN et tient l'image du OUT ; "
+        (15, "Déplier « Découpe IN / OUT », marquer IN à 2 s et OUT à 4 s (repère hh:mm:ss:ii), PLAY.", "L'antenne démarre à l'image du IN et tient l'image du OUT ; "
                                                                         "fenêtre de création = image du IN."),
         (16, "Fin de lecture Boucle, PLAY, observer 3 boucles.", "Boucle propre de IN à OUT, sans image noire."),
         (17, "Fin de lecture Disparaître, sur un titre avec un bandeau texte.", "À la fin du média, seule la vidéo disparaît ; "
@@ -204,6 +204,10 @@ def story(version):
         (25, "Même titre, mode PowerPoint : NEXT depuis le titre précédent à l'antenne, puis PLAY juste après une mise "
              "en attente.", "Sorties jamais figées (le reste du titre et les minuteurs continuent) ; la vidéo démarre sur "
                             "l'image du IN ; le décompte de la ligne Média part de la durée entière."),
+        (26, "Propriétés d'une vidéo, groupe Lecture (1.3.5).", "Visibles : Fin de lecture, Position, Lecture. Repliée : "
+                                                                 "« Découpe IN / OUT : fichier entier » ; un clic la déplie (Aller à, "
+                                                                 "Marquer, Effacer, Point IN / OUT) ; après un réglage, l'en-tête "
+                                                                 "affiche IN, OUT et la durée jouée."),
     ]))
 
     # ------------------------------------------------------------------ 7
@@ -304,6 +308,12 @@ def story(version):
         (7, "Changer le nom de la source NDI puis valider.", "Nouveau nom visible sur le récepteur."),
         (8, "Débrancher puis rebrancher le câble réseau.", "Le flux revient sans redémarrer TitroCast (relancer les sorties si besoin)."),
         (9, "Charge réseau avec les 3 flux pendant 10 min.", "Pas de perte d'images ; débit compatible avec le réseau."),
+        (10, "Titre animé à l'antenne, écrans FILL et KEY actifs : Paramètres, activer NDI, valider ; changer le mode NDI, "
+             "valider ; désactiver NDI, valider (1.3.5).", "Aucune coupure ni image sautée sur les écrans FILL et KEY ; "
+                                                          "indicateur Charge sans image sautée ; visu : « ouverture en cours » puis les flux."),
+        (11, "Après chaque validation du test J10, regarder la visu FILL / KEY / PROGRAMME.",
+         "La visu suit l'antenne. Si elle se fige ou devient noire : noter les étapes exactes et joindre le journal du jour "
+         "(Aide > Ouvrir le dossier des journaux)."),
     ]))
 
     # ------------------------------------------------------------------ 12
@@ -394,10 +404,14 @@ def story(version):
                                                                                                          "la bonne commande ; libellés entiers, non coupés."),
         (3, "État des touches.", "PLAY rouge à l'antenne ; PAUSE ambre, plus vif avec EN PAUSE en pause ; touche 4 lisible (PREV.) ; nom du titre suivant et du dossier lisibles."),
         (4, "Modifier l'affectation d'une touche et la luminosité dans Paramètres > Contrôle.", "Changement immédiat après validation."),
-        (5, "Débrancher puis rebrancher le Stream Deck, Sorties > Relancer le contrôle.", "Pilotage rétabli."),
+        (5, "Débrancher puis rebrancher le Stream Deck pendant l'antenne.", "Barre d'état « non connecté (détection "
+                                                                             "automatique) », puis pilotage rétabli seul en 2 s environ ; "
+                                                                             "journal : lignes STREAM DECK ; antenne non perturbée."),
         (6, "Logiciel Elgato ouvert en même temps.", "TitroCast indique « non connecté », sans plantage."),
         (7, "Appuis rapides et répétés (20 appuis).", "Aucun appui perdu, aucun blocage."),
         (8, "Affecter MINUT. A, RAZ A et MIRE à trois touches.", "MINUT. A démarre / arrête et affiche le temps (vert, orange, rouge) ; MIRE bascule les barres."),
+        (9, "Stream Deck jamais branché sur ce PC : le brancher TitroCast ouvert (1.3.5).", "Repris seul dès que Windows a "
+                                                                                          "installé le pilote (quelques secondes), sans redémarrer TitroCast."),
     ]))
 
     # ------------------------------------------------------------------ 13

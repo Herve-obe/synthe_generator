@@ -14,7 +14,8 @@ def deck(monkeypatch):
     from StreamDeck.ImageHelpers import PILHelper
 
     from titrocast.control.http_api import CommandBridge
-    from titrocast.control.streamdeck_control import StreamDeckControl
+    from titrocast.control.streamdeck_control import StreamDeckControl, key_font
+    key_font.cache_clear()                                 # polices remplacées ci-dessous : recharger
     truetype = ImageFont.truetype
     for name in ("arial.ttf", "DejaVuSans-Bold.ttf"):     # Arial sous Windows, DejaVu sous Linux
         try:
@@ -30,7 +31,8 @@ def deck(monkeypatch):
     sd.deck = next(d for d in DeviceManager(transport="dummy").enumerate() if d.key_count() == 15)
     sd.shown = {}
     monkeypatch.setattr(sd.deck, "set_key_image", lambda key, img: sd.shown.__setitem__(key, img))
-    return sd
+    yield sd
+    key_font.cache_clear()
 
 
 def test_shortcuts_follow_buttons(win):
@@ -53,7 +55,9 @@ def test_streamdeck_labels(deck):
 
 def test_streamdeck_pause_amber(deck):
     pause = next(i for i, (a, _k) in enumerate(TRANSPORT) if a == "pause")
-    deck.refresh({"paused": False})
+    deck.update({"paused": False})
+    deck._redraw()
     assert deck.shown[pause].getpixel((2, 2)) == (160, 116, 0)   # ambre, comme le bouton de la visu
-    deck.refresh({"paused": True})
+    deck.update({"paused": True})
+    deck._redraw()
     assert deck.shown[pause].getpixel((2, 2)) == (240, 150, 0)   # plus vif en pause, mention EN PAUSE

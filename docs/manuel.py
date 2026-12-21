@@ -79,6 +79,10 @@ def story(version):
         "<b>Maj</b> est précisée : c'est la touche <b>Shift</b> (15).",
         "<b>Nouveautés 1.3.4</b> : sorties plus rapides sous Windows et macOS, les images FILL, KEY et NDI alpha "
         "sont recyclées d'une image à l'autre (plus de défauts de page) (11.9).",
+        "<b>Nouveautés 1.3.5</b> (retours d'exploitation) : modifier les paramètres ne coupe plus les sorties "
+        "dont le réglage n'a pas changé, activer ou régler le NDI ne fait plus sauter d'images (11.10) ; Stream "
+        "Deck détecté automatiquement, même branché après le lancement ou rebranché (12) ; découpe IN / OUT des "
+        "vidéos repliée dans les propriétés (7.1).",
     ]))
 
     # ------------------------------------------------------------------ 2
@@ -384,6 +388,9 @@ def story(version):
                      "(l'image exacte arrive une fraction de seconde après l'arrêt du curseur)."],
         ["Lecture", "Lecture d'essai du curseur jusqu'au point OUT (en boucle si la fin de lecture est Boucle). "
                     "Nouveau clic : arrêt."],
+        ["Découpe IN / OUT", "Section repliée : son en-tête résume la découpe (« fichier entier » ou IN, OUT et durée "
+                             "jouée). Un clic la déplie ; elle reste dépliée jusqu'à la fermeture de TitroCast. "
+                             "Elle contient les commandes ci-dessous."],
         ["Aller à IN / Aller à OUT", "Place le curseur sur le point d'entrée ou de sortie."],
         ["Marquer IN / Marquer OUT", "Le point d'entrée ou de sortie prend la position du curseur. Un IN placé après le OUT "
                                      "ramène le OUT à la fin du fichier."],
@@ -657,7 +664,13 @@ def story(version):
     s.append(P("Chaque sortie (écran FILL, KEY ou PVW, NDI, SDI) est surveillée chaque seconde. Une sortie en panne "
                "est fermée et relancée seule, sans toucher aux autres : l'antenne continue sur les sorties saines. Les "
                "nouveaux essais ont lieu après 2 s, 4 s, 8 s, puis toutes les 10 s tant que la cause persiste ; "
-               "<i>Sorties &gt; Relancer les sorties</i> force un essai immédiat."))
+               "<i>Sorties &gt; Relancer les sorties</i> force un essai immédiat des sorties en défaut, sans toucher "
+               "aux autres."))
+    s.append(P("Valider <i>Sorties &gt; Paramètres</i> ne rouvre que les sorties dont le réglage a changé : activer, "
+               "renommer ou changer le mode du NDI ne coupe ni les écrans ni la sortie SDI. Les flux NDI sont créés "
+               "en arrière-plan (« ouverture en cours » dans la visu) : l'antenne ne saute aucune image. L'API HTTP "
+               "et le Stream Deck ne sont relancés que si leurs propres réglages changent. Changer le format du "
+               "projet (résolution, cadence) rouvre toutes les sorties, ce qui est normal."))
     s.append(table([
         ["Situation", "Ce qui se passe", "Ce qu'il faut faire"],
         ["Écran de sortie débranché", "La fenêtre de sortie se masque, la visu affiche « EN DÉFAUT, écran débranché »",
@@ -675,8 +688,12 @@ def story(version):
     s.append(fig("16_streamdeck.png", "affectation par défaut sur un Stream Deck 15 touches (PLAY rouge : titre à l'antenne)", width=0.55))
     s.append(steps([
         "<b>Fermer le logiciel Elgato Stream Deck</b> (y compris dans la zone de notification) : il bloque l'accès au périphérique.",
-        "Brancher le Stream Deck en USB, puis lancer TitroCast (ou <i>Sorties &gt; Relancer le contrôle</i>).",
-        "La barre d'état affiche le modèle détecté, par exemple « Stream Deck Original (15 touches) ».",
+        "Brancher le Stream Deck en USB, avant ou après le lancement de TitroCast : il est recherché toutes les "
+        "2 s. Au premier branchement sur un ordinateur, Windows installe son pilote pendant quelques secondes : "
+        "le Stream Deck est repris dès qu'il est prêt.",
+        "La barre d'état affiche le modèle détecté, par exemple « Stream Deck Original (15 touches) », ou "
+        "« non connecté (détection automatique) » ; la cause s'affiche en survolant la barre d'état. Débranché "
+        "puis rebranché, il est repris seul.",
     ]))
     s.append(table([
         ["Touche", "Action par défaut", "Affichage"],
@@ -805,7 +822,7 @@ def story(version):
     s.append(table([
         ["Symptôme", "Cause probable", "Solution"],
         ["Windows bloque l'installeur", "Exécutable non signé (SmartScreen)", "Informations complémentaires > Exécuter quand même."],
-        ["« Stream Deck : non connecté »", "Logiciel Elgato ouvert, câble, port USB", "Fermer le logiciel Elgato, rebrancher, Sorties > Relancer le contrôle. Le détail de l'erreur s'affiche en survolant la barre d'état."],
+        ["« Stream Deck : non connecté (détection automatique) »", "Logiciel Elgato ouvert, câble, port USB, pilote en cours d'installation au premier branchement", "Fermer le logiciel Elgato, vérifier le câble : la reprise est automatique (2 s). Le détail s'affiche en survolant la barre d'état."],
         ["Source NDI absente sur le récepteur", "NDI désactivé, pare-feu, réseau différent", "Activer NDI dans les paramètres, autoriser TitroCast dans le pare-feu, vérifier le sous-réseau."],
         ["La vidéo repart en boucle", "Fin de lecture réglée sur Boucle (projets antérieurs à 1.2.2)",
          "Propriétés &gt; Lecture &gt; Fin de lecture : Tenir la dernière image, Disparaître ou Sortie automatique (7.1)."],
@@ -822,7 +839,7 @@ def story(version):
         ["Police différente à l'antenne", "Police absente de la machine", "Installer la police, rouvrir le projet."],
         ["Visu : « EN DÉFAUT » sur une sortie", "Écran débranché, carte ou flux en erreur",
          "Lire la cause et l'action affichées ; la sortie se relance seule (11.10). Sorties &gt; Relancer les sorties "
-         "force un essai immédiat."],
+         "force un essai immédiat, sans couper les autres sorties."],
         ["Écran de sortie recouvre l'interface", "Sortie affectée à l'écran principal", "Choisir un autre écran dans les paramètres (un avertissement s'affiche)."],
         ["Port 8765 indisponible", "Autre logiciel sur ce port", "Changer le port dans Paramètres > Contrôle."],
         ["« Aucune carte DeckLink disponible »", "Pilote Desktop Video absent, carte non reconnue",

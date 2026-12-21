@@ -54,6 +54,7 @@ def test_ndi_sender(qapp):
         return
     out = NdiOutput("pytest", "both", 320, 180, 25)
     try:
+        assert out.ready(5)
         fs = FrameSet(new_canvas(320, 180), 1)
         for _ in range(3):
             out.push(fs)

@@ -5,7 +5,8 @@ Modes :
   keyfill : 2 flux "<nom> FILL" et "<nom> KEY" (opaques), pour mélangeurs key/fill
   both    : les 3 flux
 
-L'envoi se fait dans un thread dédié pour ne jamais bloquer l'interface.
+Chargement du runtime NDI, création des flux et envoi se font dans un fil dédié : activer ou
+modifier le NDI ne bloque ni l'interface ni les autres sorties.
 NDI attend un alpha non prémultiplié en BGRA : on envoie donc l'image "straight".
 """
 from __future__ import annotations
@@ -37,8 +38,6 @@ def fps_fraction(fps: float) -> Fraction:
 
 class NdiOutput:
     def __init__(self, name: str, mode: str, width: int, height: int, fps: float):
-        if ndi_error():
-            raise RuntimeError(f"NDI indisponible ({ndi_error()}) : réinstaller TitroCast")
         self.name = name
         self.mode = mode
         self.width, self.height, self.fps = width, height, fps
@@ -50,9 +49,10 @@ class NdiOutput:
         self.error: str | None = None
         self._thread = threading.Thread(target=self._run, daemon=True, name="ndi-out")
         self._thread.start()
-        self._ready.wait(5)
-        if self.error:
-            raise RuntimeError(self.error)
+
+    def ready(self, timeout: float) -> bool:
+        """Attend la création des flux (autotest) ; False si elle a échoué ou n'est pas finie."""
+        return self._ready.wait(timeout) and not self.error
 
     def _make_sender(self, ndi_name: str):
         from cyndilib.sender import Sender
@@ -67,7 +67,11 @@ class NdiOutput:
         s.open()
         return s
 
-    def _run(self):
+    def _open(self) -> bool:
+        """Charge le runtime NDI et crée les flux ; en cas d'échec, la cause va dans self.error."""
+        if ndi_error():
+            self.error = f"NDI indisponible ({ndi_error()}) : réinstaller TitroCast"
+            return False
         try:
             if self.mode in ("alpha", "both"):
                 self._senders.append(("alpha", self._make_sender(self.name)))
@@ -79,10 +83,13 @@ class NdiOutput:
         except Exception as exc:
             self.error = (f"création des flux NDI impossible ({exc}) : nouvel essai automatique ; "
                           "si l'erreur persiste, redémarrer TitroCast")
-            self._ready.set()
-            return
+            return False
+        return True
+
+    def _run(self):
+        opened = self._open()
         self._ready.set()
-        while self._running:
+        while opened and self._running:
             if not self._event.wait(0.5):
                 continue
             self._event.clear()
@@ -116,6 +123,8 @@ class NdiOutput:
         return self.error or ("" if self._thread.is_alive() else "fil d'envoi NDI arrêté")
 
     def describe(self) -> str:
+        if not self._ready.is_set():
+            return f"{', '.join(self.stream_names())} (ouverture en cours)"
         return f"{', '.join(self.stream_names())} ({self.connections()} connexion(s))"
 
     def connections(self) -> int:

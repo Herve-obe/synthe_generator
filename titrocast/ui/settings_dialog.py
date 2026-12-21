@@ -21,7 +21,6 @@ from PySide6.QtWidgets import (
 
 from ..control.streamdeck_control import streamdeck_error
 from ..outputs.decklink_output import MODE_LABELS, auto_mode, compatible_modes, list_devices
-from ..outputs.ndi_output import ndi_error
 from ..outputs.screen_output import screen_label
 from ..settings import ACTIONS, AppSettings
 
@@ -101,11 +100,6 @@ class SettingsDialog(QDialog):
         self.ndi_mode.addItem("Les 3 flux (alpha + FILL + KEY)", "both")
         self.ndi_mode.setCurrentIndex(max(0, self.ndi_mode.findData(settings.ndi_mode)))
         f.addRow("Mode", self.ndi_mode)
-        if ndi_error():
-            lab = QLabel(f"NDI indisponible : {ndi_error()}")
-            lab.setWordWrap(True)
-            f.addRow(lab)
-            self.ndi_on.setEnabled(False)
         v.addWidget(g)
         v.addStretch(1)
         tabs.addTab(w, "Format et sorties")
@@ -180,7 +174,6 @@ class SettingsDialog(QDialog):
         f.addRow("Écran PVW", self.pvw_screen)
         self.pvw_ndi = QCheckBox("Flux NDI « <nom de la source> PVW »")
         self.pvw_ndi.setChecked(settings.pvw_ndi)
-        self.pvw_ndi.setEnabled(not ndi_error())
         f.addRow(self.pvw_ndi)
         self.pvw_dl = QComboBox()
         self.pvw_dl.addItem("Désactivée", "")
