@@ -11,8 +11,10 @@ from PySide6.QtWidgets import (
     QFormLayout,
     QGridLayout,
     QGroupBox,
+    QHBoxLayout,
     QLabel,
     QLineEdit,
+    QPushButton,
     QSpinBox,
     QTabWidget,
     QVBoxLayout,
@@ -22,14 +24,15 @@ from PySide6.QtWidgets import (
 from ..control.streamdeck_control import streamdeck_error
 from ..outputs.decklink_output import MODE_LABELS, auto_mode, compatible_modes, list_devices
 from ..outputs.screen_output import screen_label
-from ..settings import ACTIONS, AppSettings
+from ..settings import ACTIONS, DECK_MODELS, AppSettings, default_layout
 
 RESOLUTIONS = [(1920, 1080), (1280, 720), (3840, 2160), (1080, 1920), (1024, 576), (720, 576)]
 FRAMERATES = [23.976, 24.0, 25.0, 29.97, 30.0, 50.0, 59.94, 60.0]
 
 
 class SettingsDialog(QDialog):
-    def __init__(self, parent, settings: AppSettings, project):
+    def __init__(self, parent, settings: AppSettings, project, deck_keys: int = 0):
+        """deck_keys : nombre de touches du Stream Deck branché (sa disposition s'affiche d'abord)."""
         super().__init__(parent)
         self.setWindowTitle("Paramètres")
         self.settings = settings
@@ -211,30 +214,44 @@ class SettingsDialog(QDialog):
         v.addWidget(g)
 
         g = QGroupBox("Stream Deck (USB direct)")
-        gl = QGridLayout(g)
+        sd = QVBoxLayout(g)
+        f = QFormLayout()
         self.sd_on = QCheckBox("Activer (fermer le logiciel Elgato Stream Deck)")
         self.sd_on.setChecked(settings.streamdeck_enabled)
-        gl.addWidget(self.sd_on, 0, 0, 1, 4)
-        gl.addWidget(QLabel("Luminosité"), 1, 0)
+        f.addRow(self.sd_on)
         self.sd_bright = QSpinBox()
         self.sd_bright.setRange(0, 100)
         self.sd_bright.setSuffix(" %")
         self.sd_bright.setValue(settings.streamdeck_brightness)
-        gl.addWidget(self.sd_bright, 1, 1)
-        self.sd_keys = []
-        for i in range(15):
-            cb = QComboBox()
-            for k, label in ACTIONS.items():
-                cb.addItem(label, k)
-            cb.setCurrentIndex(max(0, cb.findData(settings.streamdeck_keys.get(str(i), "none"))))
-            r, c = divmod(i, 5)
-            gl.addWidget(QLabel(f"Touche {i + 1}"), 2 + r * 2, c)
-            gl.addWidget(cb, 3 + r * 2, c)
-            self.sd_keys.append(cb)
+        f.addRow("Luminosité", self.sd_bright)
+        self.sd_model = QComboBox()
+        for name, rows, cols in DECK_MODELS:
+            self.sd_model.addItem(name, (rows, cols))
+        self.sd_model.setCurrentIndex(next((i for i, (_n, r, c) in enumerate(DECK_MODELS) if r * c == deck_keys), 0))
+        reset = QPushButton("Disposition par défaut")
+        reset.clicked.connect(lambda: self._sd_fill(default_layout(*self.sd_model.currentData())))
+        row = QHBoxLayout()
+        row.addWidget(self.sd_model, 1)
+        row.addWidget(reset)
+        f.addRow("Disposition pour", row)
+        sd.addLayout(f)
+        self.sd_grid = QGridLayout()
+        sd.addLayout(self.sd_grid)
+        hint = QLabel("Touches DOSSIER : dossiers du chutier. Touches TITRE : titres du dossier en cours, dans "
+                      "l'ordre du chutier ; un appui passe le titre à l'antenne. Plus d'éléments que de touches : "
+                      "la dernière touche du groupe passe à la page suivante. Nom d'un titre sur sa touche : "
+                      "propriétés du titre.")
+        hint.setWordWrap(True)
+        sd.addWidget(hint)
         if streamdeck_error():
             lab = QLabel(f"Bibliothèque Stream Deck indisponible : {streamdeck_error()}")
             lab.setWordWrap(True)
-            gl.addWidget(lab, 9, 0, 1, 5)
+            sd.addWidget(lab)
+        self._sd_layouts = {n: dict(layout) for n, layout in settings.streamdeck_layouts.items()}
+        self._sd_model: tuple[int, int] | None = None     # modèle affiché dans la grille
+        self.sd_keys: list[QComboBox] = []
+        self.sd_model.currentIndexChanged.connect(self._sd_show)
+        self._sd_show()
         v.addWidget(g)
         v.addStretch(1)
         tabs.addTab(w, "Contrôle")
@@ -270,6 +287,41 @@ class SettingsDialog(QDialog):
         lay.addWidget(bb)
 
     # ---------------------------------------------------- DeckLink : listes dépendantes
+    # ---------------------------------------------------- Stream Deck
+    def _sd_show(self):
+        """Grille des touches du modèle choisi, avec sa disposition (modifiée ou par défaut)."""
+        self._sd_store()
+        for cb in self.sd_keys:
+            self.sd_grid.removeWidget(cb)
+            cb.deleteLater()
+        rows, cols = self._sd_model = self.sd_model.currentData()
+        self.sd_keys = []
+        for i in range(rows * cols):
+            cb = QComboBox()
+            cb.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+            cb.setMinimumContentsLength(6)
+            cb.setToolTip(f"Touche {i + 1}")
+            for k, label in ACTIONS.items():
+                cb.addItem(label, k)
+            self.sd_grid.addWidget(cb, *divmod(i, cols))
+            self.sd_keys.append(cb)
+        self._sd_fill(self._sd_layouts.get(str(rows * cols)) or default_layout(rows, cols))
+
+    def _sd_fill(self, layout: dict[str, str]):
+        for i, cb in enumerate(self.sd_keys):
+            cb.setCurrentIndex(max(0, cb.findData(layout.get(str(i), "none"))))
+
+    def _sd_store(self):
+        """Garde la disposition affichée ; identique à celle par défaut, rien n'est enregistré."""
+        if self._sd_model is None:
+            return
+        rows, cols = self._sd_model
+        layout = {str(i): cb.currentData() for i, cb in enumerate(self.sd_keys) if cb.currentData() != "none"}
+        if layout == default_layout(rows, cols):
+            self._sd_layouts.pop(str(rows * cols), None)
+        else:
+            self._sd_layouts[str(rows * cols)] = layout
+
     def _dl_modes(self):
         rw, rh = (int(v) for v in self.res.currentData().split("x"))
         fps = float(self.fps.currentData())
@@ -326,8 +378,8 @@ class SettingsDialog(QDialog):
         s.http_lan = self.http_lan.isChecked()
         s.streamdeck_enabled = self.sd_on.isChecked()
         s.streamdeck_brightness = self.sd_bright.value()
-        s.streamdeck_keys = {str(i): cb.currentData() for i, cb in enumerate(self.sd_keys)
-                             if cb.currentData() != "none"}
+        self._sd_store()
+        s.streamdeck_layouts = self._sd_layouts
         s.navigate_takes = self.nav.isChecked()
         s.live_edit = self.live.isChecked()
         s.show_safe_areas = self.safe.isChecked()

@@ -563,6 +563,11 @@ class TitlePanel(QWidget):
         self.name = QLineEdit()
         self.name.editingFinished.connect(self._set_name)
         self.form.addRow("Nom du titre", self.name)
+        self.deck = QLineEdit()
+        self.deck.setPlaceholderText("nom du titre")
+        self.deck.setToolTip("Nom sur la touche TITRE du Stream Deck (enregistré avec le projet)")
+        self.deck.editingFinished.connect(lambda: self._set("deck"))
+        self.form.addRow("Nom Stream Deck", self.deck)
         self.tin = QComboBox()
         self.tout = QComboBox()
         for cb in (self.tin, self.tout):
@@ -607,6 +612,8 @@ class TitlePanel(QWidget):
             w.blockSignals(True)
         if not self.name.hasFocus():
             self.name.setText(t.name)
+        if not self.deck.hasFocus():
+            self.deck.setText(t.deck_label)
         self.tin.setCurrentIndex(self.tin.findData(t.transition_in.type))
         self.tout.setCurrentIndex(self.tout.findData(t.transition_out.type))
         self.tin_f.setValue(t.transition_in.frames)
@@ -627,10 +634,12 @@ class TitlePanel(QWidget):
 
     def _set(self, what):
         t = self.doc.current_title()
-        if t is None:
+        if t is None or (what == "deck" and self.deck.text().strip() == t.deck_label):
             return
         self.doc.checkpoint(f"title:{what}")
-        if what == "tin":
+        if what == "deck":
+            t.deck_label = self.deck.text().strip()
+        elif what == "tin":
             t.transition_in.type = self.tin.currentData()
         elif what == "tout":
             t.transition_out.type = self.tout.currentData()

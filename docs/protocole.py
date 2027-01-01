@@ -400,10 +400,11 @@ def story(version):
     s += H1("14. Stream Deck")
     s.append(tests("K", [
         (1, "Logiciel Elgato fermé, Stream Deck branché, lancer TitroCast.", "Barre d'état : modèle du Stream Deck ; touches illustrées."),
-        (2, "Touches 1 à 7 par défaut : PLAY, OUT, PAUSE, PREVIOUS, NEXT, FOLDER PREV., FOLDER NEXT.", "Chaque touche déclenche "
-                                                                                                         "la bonne commande ; libellés entiers, non coupés."),
-        (3, "État des touches.", "PLAY rouge à l'antenne ; PAUSE ambre, plus vif avec EN PAUSE en pause ; touche 4 lisible (PREV.) ; nom du titre suivant et du dossier lisibles."),
-        (4, "Modifier l'affectation d'une touche et la luminosité dans Paramètres > Contrôle.", "Changement immédiat après validation."),
+        (2, "Ligne du haut par défaut (MK.2) : PLAY, OUT, PAUSE, PREVIOUS, NEXT.", "Chaque touche déclenche "
+                                                                                  "la bonne commande ; libellés entiers, non coupés."),
+        (3, "État des touches.", "PLAY rouge à l'antenne ; PAUSE ambre, plus vif avec EN PAUSE en pause ; touche 4 lisible (PREV.) ; nom du titre suivant lisible."),
+        (4, "Paramètres > Contrôle : modèle branché proposé dans « Disposition pour » ; modifier une touche et la "
+            "luminosité, valider.", "Changement immédiat après validation ; les autres modèles gardent leur disposition."),
         (5, "Débrancher puis rebrancher le Stream Deck pendant l'antenne.", "Barre d'état « non connecté (détection "
                                                                              "automatique) », puis pilotage rétabli seul en 2 s environ ; "
                                                                              "journal : lignes STREAM DECK ; antenne non perturbée."),
@@ -412,6 +413,17 @@ def story(version):
         (8, "Affecter MINUT. A, RAZ A et MIRE à trois touches.", "MINUT. A démarre / arrête et affiche le temps (vert, orange, rouge) ; MIRE bascule les barres."),
         (9, "Stream Deck jamais branché sur ce PC : le brancher TitroCast ouvert (1.3.5).", "Repris seul dès que Windows a "
                                                                                           "installé le pilote (quelques secondes), sans redémarrer TitroCast."),
+        (10, "Projet de plusieurs dossiers : touches DOSSIER (ligne 2 du MK.2) (1.4.0).", "Un dossier par touche, le "
+             "dossier en cours plus clair ; un appui affiche ses titres sur les touches TITRE, sans rien changer à l'antenne."),
+        (11, "Appuyer sur une touche TITRE, puis de nouveau sur la même.", "Le titre passe à l'antenne avec sa transition "
+             "d'entrée, touche rouge ; le second appui ne fait rien (pas de nouvelle transition)."),
+        (12, "Titre en attente : sa touche.", "Verte, comme le badge NEXT du chutier ; les autres titres en gris."),
+        (13, "Propriétés > Titre : Nom Stream Deck « S. MARTIN » ; enregistrer, rouvrir le projet.", "La touche affiche "
+             "S. MARTIN aussitôt et après réouverture ; vide : nom du titre. Nom long : réparti sur plusieurs lignes, non coupé."),
+        (14, "Dossier de plus de titres que de touches TITRE.", "Dernière touche AUTRES TITRES (page 1/2) : passe à la "
+             "page suivante ; NEXT fait aussi défiler les pages."),
+        (15, "Stream Deck XL, + ou + XL (si disponible) : disposition par défaut.", "Conforme au tableau 12.1 du mode "
+             "d'emploi. + et + XL : molette 1 = dossiers (appui : OUT), molette 2 = titre en attente (appui : PLAY)."),
     ]))
 
     # ------------------------------------------------------------------ 13

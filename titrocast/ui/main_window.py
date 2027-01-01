@@ -3,6 +3,7 @@ propriétés (droite), visu des sorties KEY/FILL et saisie live (bas)."""
 from __future__ import annotations
 
 import contextlib
+import json
 import os
 from functools import partial
 
@@ -119,6 +120,8 @@ class MainWindow(QMainWindow):
         self.element_panel.preview_changed.connect(self.canvas.update)
         self.static.seeker.ready.connect(self.canvas.update)
         self.doc.title_changed.connect(lambda _id: self.playout.mark_dirty())
+        for sig in (self.doc.title_changed, self.doc.structure_changed):   # noms des touches Stream Deck
+            sig.connect(self._refresh_deck)
         self.doc.modified_changed.connect(lambda _m: self._update_title_bar())
         self.doc.project_replaced.connect(self._project_replaced)
         self.playout.state_changed.connect(self._playout_state)
@@ -379,7 +382,7 @@ class MainWindow(QMainWindow):
                     self.control_status["http"] = f"port {s.http_port}"
                 except Exception as exc:
                     self.control_status["http"] = f"erreur ({exc})"
-        deck = (s.streamdeck_enabled, tuple(sorted(s.streamdeck_keys.items())), s.streamdeck_brightness)
+        deck = (s.streamdeck_enabled, json.dumps(s.streamdeck_layouts, sort_keys=True), s.streamdeck_brightness)
         if restart or deck != self._control_specs.get("streamdeck"):
             self._control_specs["streamdeck"] = deck
             if self.streamdeck:
@@ -388,12 +391,18 @@ class MainWindow(QMainWindow):
             self.control_status["streamdeck"] = "désactivé"
             if s.streamdeck_enabled:
                 try:
-                    self.streamdeck = StreamDeckControl(self.bridge, s.streamdeck_keys, s.streamdeck_brightness)
+                    self.streamdeck = StreamDeckControl(self.bridge, s.deck_layout, s.streamdeck_brightness)
                     self.streamdeck.update(self.playout.status, self.playout.timer_status())
                     self.streamdeck.start()
                 except Exception as exc:   # bibliothèque absente : réinstaller
                     self.control_status["streamdeck"] = f"indisponible ({exc})"
         self._refresh_outputs_status()
+
+    def _refresh_deck(self, *_):
+        """Titres renommés, ajoutés ou déplacés dans l'éditeur : touches du Stream Deck à jour."""
+        self.playout.refresh_status()
+        if self.streamdeck:
+            self.streamdeck.update(self.playout.status)
 
     def _refresh_outputs_status(self):
         self.outputs.check()
@@ -513,7 +522,7 @@ class MainWindow(QMainWindow):
             name = params.get("name", "off")
             self.playout.set_pattern(None if name in ("", "off", "none") else name)
             return
-        self.playout.execute(action)
+        self.playout.execute(action, **params)
 
     def _focus_text(self):
         self.prop_tabs.setCurrentWidget(self.element_panel)
@@ -593,7 +602,8 @@ class MainWindow(QMainWindow):
         return self.save_project()
 
     def open_settings(self):
-        dlg = SettingsDialog(self, self.settings, self.doc.project)
+        deck = self.streamdeck.deck if self.streamdeck else None
+        dlg = SettingsDialog(self, self.settings, self.doc.project, deck.key_count() if deck else 0)
         if dlg.exec():
             fmt_changed = dlg.apply()
             if fmt_changed:

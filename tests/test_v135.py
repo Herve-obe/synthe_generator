@@ -160,8 +160,8 @@ def fake_usb(monkeypatch):
 def test_streamdeck_plugged_later_then_replugged(qapp, fake_usb, logs):  # noqa: F811
     from titrocast.control.http_api import CommandBridge
     from titrocast.control.streamdeck_control import StreamDeckControl
-    from titrocast.settings import DEFAULT_STREAMDECK_KEYS
-    sd = StreamDeckControl(CommandBridge(), DEFAULT_STREAMDECK_KEYS, 60)
+    from titrocast.settings import default_layout
+    sd = StreamDeckControl(CommandBridge(), default_layout, 60)
     sd.start()
     try:
         assert wait_for(lambda: "aucun Stream Deck" in sd.state)

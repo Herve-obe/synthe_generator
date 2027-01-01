@@ -17,10 +17,24 @@ pilotage **Stream Deck**. Python + Qt (PySide6), multiplateforme (Windows, macOS
 | Génération des caractères en live | Panneau **Saisie live** : les champs texte du titre à l'antenne (ou du suivant) se modifient à chaque frappe. Champs dynamiques `{HEURE}`, `{HM}`, `{DATE}`. API HTTP `/api/text` |
 | Création graphique de base | Outils Texte, Rectangle (coins arrondis), Ellipse / Cercle (Maj), Ligne, Triangle. Panneau couleur **R, G, B + opacité (transparence) + hexa**, contour, ombre, rotation, opacité de calque |
 | Gestion du NDI | 1 flux avec alpha et/ou 2 flux séparés `<nom> FILL` + `<nom> KEY`. Runtime NDI embarqué (cyndilib) |
-| Pilotage Stream Deck (play, out, pause, previous, next, folder prev., folder next) | USB direct, touches illustrées avec l'état (PLAY rouge à l'antenne, PAUSE ambre). Affectation des 15 touches configurable. Alternative : API HTTP (Bitfocus Companion) |
+| Pilotage Stream Deck (play, out, pause, previous, next, folder prev., folder next, accès direct aux dossiers et aux titres) | USB direct, touches illustrées avec l'état (PLAY rouge à l'antenne, PAUSE ambre, titre rouge à l'antenne et vert en attente). Disposition configurable par modèle (MK.2, XL, +, + XL, Mini, Neo), molettes des + et + XL. Alternative : API HTTP (Bitfocus Companion) |
 | Chutier type PowerPoint | Dossiers + vignettes des titres, glisser-déposer pour réordonner, badges **PGM** (rouge) et **NEXT** (vert) |
 | Fenêtre de création principale | Canevas WYSIWYG (même moteur que l'antenne), poignées, aimantation au centre, zones de sécurité 93 % / 90 %, annuler / rétablir |
 | Fenêtre de visu des sorties key et fill | Moniteurs **FILL**, **KEY** et **PROGRAMME** (sur damier), état d'antenne, état des sorties, boutons de transport. Détachable en fenêtre flottante |
+
+## Nouveautés 1.4.0 : touches Stream Deck configurables
+
+| Fonction | Résumé |
+|---|---|
+| Disposition par modèle | *Paramètres > Contrôle* : grille qui reproduit le Stream Deck choisi (MK.2 15 touches, XL 32, + 8, + XL 36, Mini 6, Neo 8), modèle branché proposé en premier, bouton *Disposition par défaut*. Chaque modèle garde sa disposition, enregistrée sur le PC |
+| Disposition par défaut | Ligne du haut : fonctions essentielles (PLAY, OUT, PAUSE, PREV., NEXT, puis FOLDER PREV., FOLDER NEXT, MIRE, MINUT. A selon la largeur). À partir de 3 lignes : une ligne de touches DOSSIER. Reste : touches TITRE |
+| Touches TITRE | Titres du dossier en cours, dans l'ordre du chutier : un appui envoie le titre directement à l'antenne avec sa transition d'entrée ; déjà à l'antenne, rien. Rouge à l'antenne, vert en attente |
+| Touches DOSSIER | Un dossier par touche : un appui en fait le dossier en cours et affiche ses titres, sans toucher à l'antenne |
+| Pages | Plus de titres ou de dossiers que de touches : la dernière touche du groupe (AUTRES TITRES, AUTRES DOSSIERS) passe à la page suivante ; la page suit le titre en attente |
+| Nom de touche | *Propriétés > Titre > Nom Stream Deck* (vide : nom du titre), enregistré avec le projet. Noms longs répartis sur plusieurs lignes |
+| Molettes | Stream Deck + et + XL : molette 1 = dossiers (appui OUT), molette 2 = titre en attente (appui PLAY) |
+| API | `/api/take?id=...` envoie un titre à l'antenne ; `/api/status` liste les dossiers et les titres du dossier en cours (identifiants) |
+| Mise à jour | L'ancienne affectation des 15 touches est remplacée par la disposition par défaut |
 
 ## Nouveautés 1.3.5 : retours d'exploitation
 
@@ -168,7 +182,7 @@ L'exécutable n'est pas signé : si Windows SmartScreen bloque, cliquer « Infor
 ### Stream Deck en USB direct
 - **Fermer le logiciel Elgato Stream Deck** (il garde l'accès exclusif au périphérique).
 - Windows : `hidapi.dll` est fourni par l'installeur. Depuis les sources, la bibliothèque `streamdeck` a besoin de `hidapi.dll` (publiée par le projet libusb/hidapi sur GitHub), à placer à côté de `python.exe` ou dans le PATH. Linux : paquet `libhidapi-libusb0`. Voir la doc : https://python-elgato-streamdeck.readthedocs.io/
-- Touches par défaut : 1 PLAY, 2 OUT, 3 PAUSE, 4 PREVIOUS, 5 NEXT, 6 FOLDER PREV., 7 FOLDER NEXT (modifiable dans *Fichier > Paramètres > Contrôle*).
+- Disposition par défaut (MK.2) : ligne 1 PLAY, OUT, PAUSE, PREVIOUS, NEXT ; ligne 2 dossiers du chutier ; ligne 3 titres du dossier en cours (un appui = à l'antenne). Modifiable par modèle dans *Fichier > Paramètres > Contrôle* ; nom d'un titre sur sa touche dans *Propriétés > Titre*.
 
 Si vous préférez garder le logiciel Elgato ou Bitfocus Companion, utilisez l'API HTTP (ci-dessous).
 
@@ -215,9 +229,11 @@ Port par défaut 8765 (désactivable, limitable à la machine locale). Ouvrir `h
 ```text
 GET|POST /api/play | /api/out | /api/pause | /api/previous | /api/next | /api/folder_previous | /api/folder_next
          (/api/return, ancien nom de /api/previous, reste accepté)
-GET      /api/status                         état JSON (antenne, suivant, dossier, pause)
+GET      /api/status                         état JSON (antenne, suivant, dossiers, titres, pause)
 GET|POST /api/text?name=NOM&value=Jean%20DUPONT   texte live (target=cue pour le titre suivant)
 GET|POST /api/cue?folder=0&title=2           mise en attente (index à partir de 0)
+GET|POST /api/take?id=<identifiant>          ce titre à l'antenne, rien s'il y est déjà
+                                             (identifiants : champ titles de /api/status)
 GET      /api/fields?target=program|cue      champs modifiables (textes, QR codes) du titre
 GET|POST /api/timer?ch=A&action=toggle       minuteur : start, pause, toggle, reset, restart,
                                              add&value=60, duration&value=300

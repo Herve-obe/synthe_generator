@@ -8,6 +8,8 @@ Routes (GET ou POST) :
             (&target=cue pour le titre en attente)
   /api/fields?target=program|cue   -> champs modifiables du titre (formulaire)
   /api/cue?folder=0&title=2        -> met un titre en attente (index à partir de 0)
+  /api/take?id=<id>                -> ce titre à l'antenne, rien s'il y est déjà
+            (identifiants des titres du dossier en cours : champ titles de /api/status)
   /api/timer?ch=A&action=toggle    -> minuteur : start | pause | toggle | reset | restart
             /api/timer?ch=A&action=add&value=60       (ajoute 60 s au compte à rebours)
             /api/timer?ch=A&action=duration&value=300 (impose 5 min au canal A)
@@ -26,7 +28,7 @@ from PySide6.QtCore import QObject, Qt, Signal
 from .. import ICON
 
 ACTIONS = ("play", "pause", "next", "return", "previous", "folder_next", "folder_previous",
-           "out", "text", "cue", "timer", "pattern")
+           "out", "text", "cue", "take", "timer", "pattern")
 
 REMOTE_HTML = """<!doctype html><html lang="fr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">

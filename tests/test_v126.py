@@ -8,7 +8,7 @@ from PySide6.QtCore import QPoint
 from PySide6.QtGui import QImage
 
 from titrocast.media import StaticMediaResolver, first_visible_frame
-from titrocast.settings import ACTIONS, DEFAULT_STREAMDECK_KEYS, TRANSPORT, AppSettings
+from titrocast.settings import ACTIONS, TRANSPORT, default_layout
 from titrocast.ui.media_import import make_media_element
 
 FPS, BLACK, FRAMES = 25, 30, 60     # 1,2 s de noir puis gris 200
@@ -54,15 +54,10 @@ def test_transport_order_and_names(win):
     buttons = win.monitor.buttons
     assert [b.text().split("\n")[0] for b in buttons.values()] == names
     assert [b.x() for b in buttons.values()] == sorted(b.x() for b in buttons.values())   # dans cet ordre à l'écran
-    assert [DEFAULT_STREAMDECK_KEYS[str(i)] for i in range(7)] == [a for a, _ in TRANSPORT]
+    assert [default_layout(4, 8)[str(i)] for i in range(7)] == [a for a, _ in TRANSPORT]
     menu = next(a.menu() for a in win.menuBar().actions() if a.text().replace("&", "") == "Antenne")
     labels = [a.text() for a in menu.actions()]
     assert any(t.startswith("PREVIOUS") for t in labels) and not any("RETURN" in t for t in labels)
-
-
-def test_return_becomes_previous():
-    s = AppSettings(streamdeck_keys={"0": "play", "3": "return"})   # réglage enregistré avant 1.2.6
-    assert s.streamdeck_keys == {"0": "play", "3": "previous"}
 
 
 def test_insertion_bar(win):

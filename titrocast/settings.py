@@ -27,10 +27,29 @@ ACTIONS = {
     "timer_toggle_b": "MINUT. B (départ/pause)",
     "timer_reset_b": "MINUT. B (remise à zéro)",
     "pattern_toggle": "MIRE (barres)",
+    # v1.4 : accès direct (Stream Deck) aux dossiers du chutier et aux titres du dossier en cours
+    "folder_key": "DOSSIER (accès direct)",
+    "title_key": "TITRE (accès direct)",
     "none": "(aucune)",
 }
 
-DEFAULT_STREAMDECK_KEYS = {str(i): action for i, (action, _key) in enumerate(TRANSPORT)}
+# Modèles de Stream Deck : (nom, lignes, colonnes). La disposition est enregistrée par nombre de touches.
+DECK_MODELS = (("Stream Deck MK.2 / Original (15 touches)", 3, 5), ("Stream Deck XL (32 touches)", 4, 8),
+               ("Stream Deck + (8 touches, 4 molettes)", 2, 4), ("Stream Deck + XL (36 touches, 6 molettes)", 4, 9),
+               ("Stream Deck Mini (6 touches)", 2, 3), ("Stream Deck Neo (8 touches)", 2, 4))
+# ligne du haut : fonctions essentielles, autant que de colonnes
+DECK_FUNCTIONS = ("play", "out", "pause", "previous", "next", "folder_previous", "folder_next", "pattern_toggle",
+                  "timer_toggle_a")
+
+
+def default_layout(rows: int, cols: int) -> dict[str, str]:
+    """Disposition par défaut : fonctions essentielles en haut ; à partir de 3 lignes, une ligne de
+    touches DOSSIER ; le reste en touches TITRE (titres du dossier en cours)."""
+    roles = list(DECK_FUNCTIONS[:cols]) + ["none"] * (cols - min(cols, len(DECK_FUNCTIONS)))
+    if rows >= 3:
+        roles += ["folder_key"] * cols
+    roles += ["title_key"] * (rows * cols - len(roles))
+    return {str(i): a for i, a in enumerate(roles[:rows * cols]) if a != "none"}
 
 
 @dataclass
@@ -57,7 +76,7 @@ class AppSettings:
     http_lan: bool = True               # écoute sur le réseau (sinon 127.0.0.1)
     streamdeck_enabled: bool = True
     streamdeck_brightness: int = 60
-    streamdeck_keys: dict = field(default_factory=lambda: dict(DEFAULT_STREAMDECK_KEYS))
+    streamdeck_layouts: dict = field(default_factory=dict)   # nombre de touches -> disposition modifiée
     # Comportement
     navigate_takes: bool = True         # NEXT/PREVIOUS passent directement à l'antenne
     live_edit: bool = True              # les modifications du titre à l'antenne sont immédiates
@@ -65,9 +84,9 @@ class AppSettings:
     autosave_interval: int = 60         # sauvegarde de secours (s), 0 = désactivée
     last_project: str = ""
 
-    def __post_init__(self):
-        # réglages antérieurs à 1.2.6 : PREVIOUS s'appelait RETURN (action "return")
-        self.streamdeck_keys = {k: "previous" if a == "return" else a for k, a in self.streamdeck_keys.items()}
+    def deck_layout(self, rows: int, cols: int) -> dict[str, str]:
+        """Disposition des touches d'un modèle : celle modifiée dans les paramètres, sinon celle par défaut."""
+        return self.streamdeck_layouts.get(str(rows * cols)) or default_layout(rows, cols)
 
     @staticmethod
     def config_dir() -> str:

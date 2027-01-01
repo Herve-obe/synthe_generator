@@ -179,6 +179,7 @@ class Title:
     transition_out: Transition = field(default_factory=Transition)
     auto_out: float = 0.0     # secondes à l'antenne avant sortie auto (0 = manuel)
     notes: str = ""
+    deck_label: str = ""      # nom sur sa touche Stream Deck ("" = nom du titre)
 
     @classmethod
     def from_dict(cls, data: dict) -> Title:
@@ -190,6 +191,7 @@ class Title:
             transition_out=Transition.from_dict(data.get("transition_out", {})),
             auto_out=float(data.get("auto_out", 0.0)),
             notes=data.get("notes", ""),
+            deck_label=data.get("deck_label", ""),
         )
 
     def to_dict(self) -> dict:
@@ -201,7 +203,12 @@ class Title:
             "transition_out": asdict(self.transition_out),
             "auto_out": self.auto_out,
             "notes": self.notes,
+            "deck_label": self.deck_label,
         }
+
+    def deck_name(self) -> str:
+        """Nom affiché sur la touche Stream Deck du titre."""
+        return self.deck_label.strip() or self.name
 
     def clone(self) -> Title:
         t = Title.from_dict(copy.deepcopy(self.to_dict()))

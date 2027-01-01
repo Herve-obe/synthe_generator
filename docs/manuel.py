@@ -44,7 +44,8 @@ def story(version):
         "Ingest d'images PNG et TGA avec alpha, de séquences d'images TGA et de vidéos .MOV avec alpha.",
         "Création graphique : texte, rectangle, ellipse ou cercle, ligne, triangle, couleurs RGB et transparence.",
         "Génération des caractères en live : modification des textes à l'antenne, champs heure et date.",
-        "Pilotage par Stream Deck (PLAY, OUT, PAUSE, PREVIOUS, NEXT, FOLDER PREV., FOLDER NEXT), clavier, réseau (HTTP).",
+        "Pilotage par Stream Deck (MK.2, XL, +, + XL, Mini, Neo : fonctions, accès direct aux dossiers et aux titres, "
+        "touches configurables), clavier, réseau (HTTP).",
         "<b>Nouveautés 1.2</b> : minuteurs (compte à rebours, chronomètre, horloge) pilotables, QR codes, mires de "
         "contrôle des sorties, sortie preview (PVW), import de tableaux CSV / Excel (un titre par ligne), formulaire "
         "de saisie dans la télécommande web, sauvegarde de secours et journal d'exploitation.",
@@ -83,6 +84,10 @@ def story(version):
         "dont le réglage n'a pas changé, activer ou régler le NDI ne fait plus sauter d'images (11.10) ; Stream "
         "Deck détecté automatiquement, même branché après le lancement ou rebranché (12) ; découpe IN / OUT des "
         "vidéos repliée dans les propriétés (7.1).",
+        "<b>Nouveautés 1.4.0</b> (retours d'exploitation) : touches Stream Deck entièrement configurables, par "
+        "modèle (MK.2, XL, +, + XL, Mini, Neo) ; touches DOSSIER et TITRE : un appui envoie un titre directement à "
+        "l'antenne ; nom de touche propre à chaque titre, enregistré avec le projet ; molettes des Stream Deck + et "
+        "+ XL (8, 12, 13).",
     ]))
 
     # ------------------------------------------------------------------ 2
@@ -425,10 +430,12 @@ def story(version):
 
     # ------------------------------------------------------------------ 8
     s += H1("8. Réglages du titre")
-    s.append(fig("06_prop_titre.png", "onglet Titre : transitions et sortie automatique", width=0.55))
+    s.append(fig("06_prop_titre.png", "onglet Titre : nom Stream Deck, transitions et sortie automatique", width=0.55))
     s.append(table([
         ["Réglage", "Effet"],
         ["Nom du titre", "Nom affiché dans le chutier, sur le Stream Deck et dans la visu des sorties."],
+        ["Nom Stream Deck", "Nom sur la touche TITRE du Stream Deck (12), par exemple « S. MARTIN » pour un nom long. "
+                            "Vide : nom du titre. Enregistré avec le projet."],
         ["Transition entrée / sortie", "Cut, Fondu, Glissé depuis la gauche, la droite, le bas ou le haut."],
         ["Durée", "En images (frames). À 25 i/s : 12 images = 0,48 s ; 25 images = 1 s."],
         ["Sortie auto après", "Le titre sort seul après la durée indiquée (en secondes). « Manuelle » = reste jusqu'à OUT ou au titre suivant."],
@@ -445,15 +452,15 @@ def story(version):
     s += H2("9.2 Commandes")
     s.append(table([
         ["Commande", "Effet", "Clavier", "Stream Deck"],
-        ["PLAY", "Envoie le titre en attente à l'antenne. Si le titre à l'antenne est en pause, reprend la lecture.", "F1", "Touche 1"],
-        ["OUT", "Sortie du titre à l'antenne avec sa transition de sortie.", "F2", "Touche 2"],
+        ["PLAY", "Envoie le titre en attente à l'antenne. Si le titre à l'antenne est en pause, reprend la lecture.", "F1", "Touche 1 ; molette 2 (appui)"],
+        ["OUT", "Sortie du titre à l'antenne avec sa transition de sortie.", "F2", "Touche 2 ; molette 1 (appui)"],
         ["PAUSE", "Fige vidéos, séquences et décompte de sortie auto. Nouvel appui : reprise.", "F3", "Touche 3"],
         ["PREVIOUS", "Titre précédent du dossier (s'appelait RETURN avant la 1.2.6 ; PREV. sur la touche Stream Deck).", "F4, Page préc.", "Touche 4"],
-        ["NEXT", "Titre suivant du dossier.", "F5, Page suiv.", "Touche 5"],
-        ["FOLDER PREV.", "Dossier précédent (le premier titre passe en attente, l'antenne n'est pas modifiée). Boucle au dernier dossier.", "F6", "Touche 6"],
-        ["FOLDER NEXT", "Dossier suivant (le premier titre passe en attente, l'antenne n'est pas modifiée). Boucle au premier dossier.", "F7", "Touche 7"],
+        ["NEXT", "Titre suivant du dossier.", "F5, Page suiv.", "Touche 5 (sauf Mini, +, Neo)"],
+        ["FOLDER PREV.", "Dossier précédent (le premier titre passe en attente, l'antenne n'est pas modifiée). Boucle au dernier dossier.", "F6", "Touche 6 (XL, + XL) ; molette 1"],
+        ["FOLDER NEXT", "Dossier suivant (le premier titre passe en attente, l'antenne n'est pas modifiée). Boucle au premier dossier.", "F7", "Touche 7 (XL, + XL) ; molette 1"],
         ["Tout effacer", "Coupe immédiatement tout ce qui est à l'antenne (sans transition).", "Maj+F2", "-"],
-    ], [2.8, 8.6, 2.6, 3.0]))
+    ], [2.8, 7.6, 2.6, 4.0]))
     s.append(P("Les touches Page précédente / Page suivante permettent d'utiliser une télécommande de présentation (pointeur "
                "type « clicker ») pour PREVIOUS et NEXT. Les boutons de la visu des sorties suivent le même ordre."))
     s += H2("9.3 Mode PowerPoint")
@@ -685,7 +692,8 @@ def story(version):
                "automatique ») et une ligne <b>SORTIE</b> au rétablissement, jamais une ligne par image ni par essai."))
 
     s += H1("12. Pilotage par Stream Deck")
-    s.append(fig("16_streamdeck.png", "affectation par défaut sur un Stream Deck 15 touches (PLAY rouge : titre à l'antenne)", width=0.55))
+    s.append(fig("16_streamdeck.png", "disposition par défaut d'un Stream Deck MK.2 (15 touches) : fonctions, "
+                 "dossiers (dossier en cours plus clair), titres (rouge : à l'antenne, vert : en attente)", width=0.55))
     s.append(steps([
         "<b>Fermer le logiciel Elgato Stream Deck</b> (y compris dans la zone de notification) : il bloque l'accès au périphérique.",
         "Brancher le Stream Deck en USB, avant ou après le lancement de TitroCast : il est recherché toutes les "
@@ -693,27 +701,58 @@ def story(version):
         "le Stream Deck est repris dès qu'il est prêt.",
         "La barre d'état affiche le modèle détecté, par exemple « Stream Deck Original (15 touches) », ou "
         "« non connecté (détection automatique) » ; la cause s'affiche en survolant la barre d'état. Débranché "
-        "puis rebranché, il est repris seul.",
+        "puis rebranché, il est repris seul, avec la disposition de son modèle.",
     ]))
+    s += H2("12.1 Disposition par défaut")
+    s.append(P("La ligne du haut garde les fonctions essentielles ; à partir de 3 lignes de touches, la deuxième "
+               "ligne donne un accès direct aux dossiers du chutier ; les autres touches affichent les titres du "
+               "dossier en cours, dans l'ordre du chutier."))
     s.append(table([
-        ["Touche", "Action par défaut", "Affichage"],
-        ["1", "PLAY", "Rouge quand un titre est à l'antenne ; nom du titre en attente en bas de la touche."],
-        ["2", "OUT", "-"],
-        ["3", "PAUSE", "Ambre, comme le bouton de la visu ; plus vif avec la mention EN PAUSE quand la lecture est en pause."],
-        ["4", "PREV.", "PREVIOUS, abrégé pour tenir sur la touche."],
-        ["5", "NEXT", "-"],
-        ["6", "FOLDER PREV.", "Nom du dossier courant en bas de la touche."],
-        ["7", "FOLDER NEXT", "Nom du dossier courant en bas de la touche."],
-    ], [2, 4, 11]))
-    s.append(fig("13_param_controle.png", "Paramètres > Contrôle : API HTTP et affectation des 15 touches", width=0.62))
-    s.append(P("Une configuration enregistrée avant la 1.2.6 garde sa disposition (RETURN y devient PREVIOUS) ; "
-               "les nouvelles touches par défaut ci-dessus s'appliquent aux nouvelles installations."))
-    s.append(P("Chaque touche (1 à 15) peut recevoir PLAY, OUT, PAUSE, PREVIOUS, NEXT, FOLDER PREV., FOLDER NEXT, "
-               "les commandes de minuteur (MINUT. A ou B : départ / pause ; RAZ A ou B : remise à zéro), MIRE (barres "
-               "EBU, nouvel appui : retour au programme) ou rien. Les touches de minuteur affichent le temps restant, "
-               "en vert (normal), orange (alerte) ou rouge (fin), en gris à l'arrêt. "
-               "La luminosité est réglable. Les 15 premières touches sont affectables (sur un modèle 6 touches, "
-               "seules les touches 1 à 6 existent) ; la numérotation suit l'ordre de lecture (gauche à droite, haut en bas)."))
+        ["Modèle", "Ligne 1", "Ligne 2", "Lignes suivantes"],
+        ["MK.2 / Original, 15 touches (3 x 5)", "PLAY, OUT, PAUSE, PREV., NEXT", "5 touches DOSSIER", "5 touches TITRE"],
+        ["XL, 32 touches (4 x 8)", "idem + FOLDER PREV., FOLDER NEXT, MIRE", "8 touches DOSSIER", "16 touches TITRE"],
+        ["+ XL, 36 touches (4 x 9)", "idem XL + MINUT. A", "9 touches DOSSIER", "18 touches TITRE"],
+        ["+ et Neo, 8 touches (2 x 4)", "PLAY, OUT, PAUSE, PREV.", "4 touches TITRE", "-"],
+        ["Mini, 6 touches (2 x 3)", "PLAY, OUT, PAUSE", "3 touches TITRE", "-"],
+    ], [5.2, 4.8, 3.3, 3.7]))
+    s += H2("12.2 Touches DOSSIER et TITRE")
+    s.append(table([
+        ["Touche", "Affichage", "Appui"],
+        ["TITRE", "Nom du titre (ou son nom Stream Deck, 8) ; rouge à l'antenne, vert en attente, gris sinon, "
+                  "comme les badges PGM et NEXT du chutier.",
+         "Le titre passe directement à l'antenne avec sa transition d'entrée, comme PLAY. Déjà à l'antenne : rien."],
+        ["DOSSIER", "Nom du dossier ; violet clair pour le dossier en cours.",
+         "Ce dossier devient le dossier en cours : ses titres s'affichent sur les touches TITRE ; son premier "
+         "titre est mis en attente. Rien ne change à l'antenne."],
+        ["AUTRES TITRES / AUTRES DOSSIERS", "Bleu, avec le numéro de page (page 1/3).",
+         "Plus de titres (ou de dossiers) que de touches : la dernière touche du groupe passe à la page suivante "
+         "(après la dernière, retour à la première) et met en attente le premier titre de la page."],
+    ], [3.6, 6.4, 7]))
+    s.append(P("La page affichée suit le titre en attente : PREV., NEXT, FOLDER PREV., FOLDER NEXT, le chutier ou "
+               "l'API font défiler les touches. Un titre renommé, ajouté ou déplacé dans le chutier met les touches "
+               "à jour aussitôt."))
+    s += H2("12.3 Molettes des Stream Deck + et + XL")
+    s.append(table([
+        ["Molette", "Rotation", "Appui"],
+        ["1 (gauche)", "Dossier suivant / précédent (FOLDER NEXT / PREV.)", "OUT"],
+        ["2", "Titre en attente suivant / précédent, sans passage à l'antenne", "PLAY"],
+    ], [3, 9, 5]))
+    s.append(P("Les autres molettes et l'écran tactile ne sont pas utilisés."))
+    s += H2("12.4 Modifier la disposition")
+    s.append(fig("13_param_controle.png", "Paramètres > Contrôle : API HTTP et disposition des touches par modèle", width=0.62))
+    s.append(P("<i>Paramètres &gt; Contrôle</i>, groupe Stream Deck : choisir le modèle dans <b>Disposition pour</b> "
+               "(le modèle branché est proposé en premier), puis l'action de chaque touche dans la grille, qui "
+               "reproduit le Stream Deck (gauche à droite, haut en bas). <b>Disposition par défaut</b> rétablit celle "
+               "du tableau 12.1. Chaque modèle garde sa propre disposition, enregistrée sur ce PC ; les noms des "
+               "touches TITRE sont enregistrés avec le projet."))
+    s.append(P("Actions possibles : PLAY, OUT, PAUSE, PREVIOUS, NEXT, FOLDER PREV., FOLDER NEXT, les commandes de "
+               "minuteur (MINUT. A ou B : départ / pause ; RAZ A ou B : remise à zéro), MIRE (barres EBU, nouvel "
+               "appui : retour au programme), DOSSIER, TITRE ou rien. Les touches de minuteur affichent le temps "
+               "restant, en vert (normal), orange (alerte) ou rouge (fin), en gris à l'arrêt. PLAY est rouge quand un "
+               "titre est à l'antenne et affiche le titre en attente ; PAUSE est ambre, plus vive avec la mention EN "
+               "PAUSE. La luminosité est réglable."))
+    s.append(P("Depuis la 1.4.0, l'ancienne affectation des 15 touches est remplacée par la disposition par défaut "
+               "ci-dessus : la refaire dans la grille si elle avait été modifiée."))
     s.append(box("Garder le logiciel Elgato ou utiliser Bitfocus Companion",
                  "Si le logiciel Elgato doit rester ouvert (autres usages du Stream Deck), désactiver le Stream Deck dans "
                  "TitroCast et piloter par l'API HTTP (chapitre 13) avec Bitfocus Companion ou toute action capable "
@@ -739,9 +778,11 @@ def story(version):
         ["/api/play, /api/pause, /api/out", "PLAY, PAUSE, OUT"],
         ["/api/next, /api/previous", "NEXT, PREVIOUS (/api/return reste accepté)"],
         ["/api/folder_next, /api/folder_previous", "Dossier suivant, précédent"],
-        ["/api/status", "État en JSON : titre à l'antenne, en attente, dossier, pause, format"],
+        ["/api/status", "État en JSON : titre à l'antenne, en attente, dossiers, titres du dossier en cours (nom, identifiant), pause, format"],
         ["/api/text?name=NOM&amp;value=Jean%20DUPONT", "Change le texte NOM du titre à l'antenne (ajouter &amp;target=cue pour le titre suivant)"],
         ["/api/cue?folder=0&amp;title=2", "Met en attente le 3e titre du 1er dossier (numérotation à partir de 0)"],
+        ["/api/take?id=&lt;identifiant&gt;", "Ce titre à l'antenne avec sa transition d'entrée, rien s'il y est déjà ; "
+                                             "identifiants des titres du dossier en cours : champ titles de /api/status"],
         ["/api/fields?target=program", "Champs modifiables (textes, QR codes) du titre à l'antenne (target=cue : en attente)"],
         ["/api/timer?ch=A&amp;action=toggle", "Minuteur : start, pause, toggle, reset, restart ; add&amp;value=60 ajoute 60 s ; "
                                               "duration&amp;value=300 impose 5 min au canal"],

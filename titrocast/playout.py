@@ -8,6 +8,8 @@ Commandes (Stream Deck / HTTP / clavier / boutons) :
   PREVIOUS    : titre précédent du dossier (idem ; « return » accepté, ancien nom)
   FOLDER PREV. / FOLDER NEXT : dossier précédent / suivant du chutier (premier titre en attente)
   OUT         : sortie du titre à l'antenne (transition de sortie)
+  TAKE (id)   : ce titre à l'antenne, rien s'il y est déjà (touches titre du Stream Deck)
+  CUE NEXT / CUE PREVIOUS : titre en attente suivant / précédent, sans passage à l'antenne (molette)
 """
 from __future__ import annotations
 
@@ -372,6 +374,8 @@ class Playout(QObject):
             "cued_id": cued.id if cued else None,
             "folder": f.name if f else None,
             "folder_index": self.cue_folder,
+            "folders": [fo.name for fo in self.project.folders],
+            "titles": [[t.id, t.deck_name()] for t in f.titles] if f else [],   # dossier en cours
             "title_index": self.cue_index,
             "paused": self.paused,
             "fps": self.fps,
@@ -409,7 +413,7 @@ class Playout(QObject):
                 self._preroll = (title.id, resolver)
 
     # ----------------------------------------------------------- commandes
-    def execute(self, action: str, **kw) -> bool:
+    def execute(self, action: str, /, **kw) -> bool:
         m = _TIMER_RE.match(action)
         if m:
             return self.timer_command(m.group(1), kw.get("ch") or m.group(2) or "A")
@@ -419,11 +423,14 @@ class Playout(QObject):
         if action == "pattern":
             self.set_pattern(kw.get("name"))
             return True
+        if action == "take":
+            return self.take_id(str(kw.get("id", "")))
         handler = {
             "play": self.play, "pause": self.pause, "next": self.next,
             "return": self.previous, "previous": self.previous,
             "folder_next": self.folder_next, "folder_previous": self.folder_previous,
             "out": self.out, "clear": self.clear,
+            "cue_next": lambda: self._navigate(+1, take=False), "cue_previous": lambda: self._navigate(-1, take=False),
         }.get(action)
         if handler is None:
             return False
@@ -477,6 +484,21 @@ class Playout(QObject):
         self._changed()
         self.taken.emit(title.id)
 
+    def take_id(self, title_id: str) -> bool:
+        """Touche titre du Stream Deck : ce titre passe à l'antenne, avec sa transition d'entrée ;
+        rien s'il y est déjà. False si le titre n'existe pas."""
+        folder, _, _ = self.project.find_title(title_id)
+        if folder is None:
+            return False
+        if not (self.on_air() and title_id == self.program_title_id()):
+            self.cue_title_id(title_id)
+            self.play()
+        return True
+
+    def refresh_status(self):
+        """Projet modifié dans l'éditeur (titres renommés, ajoutés, déplacés) : état d'antenne à jour."""
+        self._update_status()
+
     def play(self):
         cued = self.cued_title()
         if cued is not None and (not self.on_air() or cued.id != self.program_title_id()):
@@ -511,13 +533,14 @@ class Playout(QObject):
         self.paused = False
         self._changed()
 
-    def _navigate(self, delta: int):
+    def _navigate(self, delta: int, take: bool = True):
+        """Titre en attente suivant ou précédent ; en mode PowerPoint, il passe à l'antenne si take."""
         f = self.current_folder()
         if not f or not f.titles:
             return
         new = max(0, min(len(f.titles) - 1, self.cue_index + delta))
         self.cue_index = new
-        if self.settings.navigate_takes and self.on_air() and f.titles[new].id != self.program_title_id():
+        if take and self.settings.navigate_takes and self.on_air() and f.titles[new].id != self.program_title_id():
             self.take(f.titles[new])
             return
         self._changed()

@@ -3,6 +3,11 @@
 - Le logiciel Elgato Stream Deck doit être FERMÉ (accès exclusif au périphérique).
 - Windows : la DLL hidapi doit être présente (voir README).
 - Les touches affichent leur fonction et l'état (PLAY rouge à l'antenne, PAUSE orange).
+- Touches DOSSIER : dossiers du chutier ; touches TITRE : titres du dossier en cours, chacun
+  passe à l'antenne d'un appui (rouge à l'antenne, vert en attente). Plus d'éléments que de
+  touches : la dernière touche du groupe passe à la page suivante.
+- Stream Deck + et + XL : molette 1 = dossiers, molette 2 = titre en attente ; appui sur la
+  molette 1 = OUT, sur la molette 2 = PLAY.
 - Détection automatique : un Stream Deck branché après le démarrage (au premier branchement,
   Windows installe le pilote pendant quelques secondes) ou rebranché est repris seul.
 Alternative sans accès USB direct : Bitfocus Companion ou toute action HTTP -> API HTTP.
@@ -13,6 +18,7 @@ import contextlib
 import functools
 import threading
 import time
+from collections.abc import Callable
 
 from .. import journal
 from ..settings import ACTIONS
@@ -47,6 +53,10 @@ KEY_LABELS = {
     "pattern_toggle": "MIRE",
 }
 STATE_COLORS = {"normal": (20, 120, 70), "warn": (200, 120, 0), "end": (190, 20, 20)}
+PGM, NEXT, IDLE = (220, 30, 30), (30, 190, 80), (40, 40, 40)   # couleurs des badges du chutier
+FOLDER, FOLDER_CURRENT, MORE = (60, 40, 100), (120, 80, 200), (25, 60, 110)
+DIALS = {(0, 1): "folder_next", (0, -1): "folder_previous", (1, 1): "cue_next", (1, -1): "cue_previous",
+         (0, 0): "out", (1, 0): "play"}   # (molette, sens ; 0 = appui) -> commande
 
 
 def key_label(action: str) -> str:
@@ -69,13 +79,15 @@ class StreamDeckControl:
     """Le Stream Deck vit dans son propre fil : recherche, reconnexion et dessin des touches.
     L'interface dépose seulement l'état à afficher (update) : elle n'attend jamais l'USB."""
 
-    def __init__(self, bridge, key_map: dict[str, str], brightness: int = 60):
+    def __init__(self, bridge, layout_for: Callable[[int, int], dict[str, str]], brightness: int = 60):
         if streamdeck_error():
             raise RuntimeError(f"Bibliothèque Stream Deck indisponible ({streamdeck_error()}) : réinstaller TitroCast")
         self.bridge = bridge
-        self.key_map = {int(k): v for k, v in key_map.items() if v and v != "none"}
+        self.layout_for = layout_for          # (lignes, colonnes) -> disposition des touches du modèle
         self.brightness = brightness
         self.deck = None
+        self.key_map: dict[int, str] = {}
+        self._groups: dict[str, list[int]] = {}   # "folder_key" / "title_key" -> touches, dans l'ordre
         self.state = "recherche en cours"
         self._status: dict = {}
         self._timers: dict = {}
@@ -124,12 +136,22 @@ class StreamDeckControl:
                           "fermer le logiciel Elgato Stream Deck")
             return
         deck.open()
-        self.deck, self._shown = deck, {}
+        self.deck = deck
         deck.reset()
         deck.set_brightness(self.brightness)
-        deck.set_key_callback(self._on_key)
+        self._use(deck)
         self.state = f"{deck.deck_type()} ({deck.key_count()} touches)"
         journal.event("STREAM DECK", f"connecté : {self.state}")
+
+    def _use(self, deck):
+        """Adopte la disposition du modèle branché et reçoit ses touches et molettes."""
+        rows, cols = deck.key_layout()
+        self.deck, self._shown = deck, {}
+        self.key_map = {int(k): a for k, a in self.layout_for(rows, cols).items() if int(k) < deck.key_count()}
+        self._groups = {g: sorted(k for k, a in self.key_map.items() if a == g) for g in ("folder_key", "title_key")}
+        deck.set_key_callback(self._on_key)
+        if deck.dial_count():
+            deck.set_dial_callback(self._on_dial)
 
     def _disconnect(self, cause: str):
         self.state, deck, self.deck = cause, self.deck, None
@@ -141,8 +163,18 @@ class StreamDeckControl:
                 deck.close()
 
     def _on_key(self, deck, key: int, pressed: bool):
-        if pressed and key in self.key_map:
-            self.bridge.command.emit(self.key_map[key], {})
+        command = self._resolve(key)[1] if pressed else None
+        if command:
+            self.bridge.command.emit(*command)
+
+    def _on_dial(self, deck, dial: int, event, value):
+        from StreamDeck.Devices.StreamDeck import DialEventType
+        if not value:                                    # relâchement de la molette
+            return
+        sense = (1 if value > 0 else -1) if event == DialEventType.TURN else 0
+        action = DIALS.get((dial, sense))
+        if action:
+            self.bridge.command.emit(action, {})
 
     def _key_image(self, label: str, color, sub: str = ""):
         from PIL import ImageDraw
@@ -150,28 +182,44 @@ class StreamDeckControl:
         img = PILHelper.create_key_image(self.deck, background=color)
         draw = ImageDraw.Draw(img)
         w, h = img.size
+        scale = w / 72                              # tailles pensées pour les touches de 72 px (MK.2)
 
-        def fit(texts, sizes):
-            """Plus grande police de sizes où chaque texte tient dans la touche."""
-            for size in sizes:
-                font = key_font(size)
-                if all(draw.textlength(x, font=font) <= w - 4 for x in texts):
-                    break
-            return font
+        def width(text, font):
+            return draw.textlength(text, font=font)
 
-        lines = label.split(" ")
-        font = fit(lines, (14, 13, 12, 11, 10))   # filet de sécurité : les libellés courts tiennent en 14
-        y = h / 2 - 9 * len(lines) - (6 if sub else 0)
+        def wrap(text, font):
+            """Mots répartis en lignes de la largeur de la touche (un mot trop long reste entier)."""
+            lines = []
+            for word in text.split():
+                if lines and width(f"{lines[-1]} {word}", font) <= w - 4:
+                    lines[-1] = f"{lines[-1]} {word}"
+                else:
+                    lines.append(word)
+            return lines
+
+        def shorten(text, font):
+            while text and width(text, font) > w - 4:   # en dernier recours, raccourcir
+                text = text[:-2] + "." if len(text) > 2 else ""
+            return text
+
+        max_lines = 3 if sub else 4
+        for size in (14, 13, 12, 11, 10, 9):       # plus grande police où le libellé tient
+            font = key_font(round(size * scale))
+            lines = wrap(label, font)
+            if len(lines) <= max_lines and all(width(x, font) <= w - 4 for x in lines):
+                break
+        else:
+            lines = [shorten(x, font) for x in lines[:max_lines]]
+        step = round(size * scale) * 1.25
+        y = (h - step * len(lines)) / 2 - (6 * scale if sub else 0)
         for line in lines:
-            tw = draw.textlength(line, font=font)
-            draw.text(((w - tw) / 2, y), line, font=font, fill="white")
-            y += 18
+            draw.text(((w - width(line, font)) / 2, y), line, font=font, fill="white")
+            y += step
         if sub:
-            small = fit([sub], (10, 9, 8, 7))
-            while sub and draw.textlength(sub, font=small) > w - 4:   # en dernier recours, raccourcir
-                sub = sub[:-2] + "." if len(sub) > 2 else ""
-            tw = draw.textlength(sub, font=small)
-            draw.text(((w - tw) / 2, h - 16), sub, font=small, fill=(220, 220, 220))
+            small = next((f for f in (key_font(round(x * scale)) for x in (10, 9, 8, 7)) if width(sub, f) <= w - 4),
+                         key_font(round(7 * scale)))
+            sub = shorten(sub, small)
+            draw.text(((w - width(sub, small)) / 2, h - 16 * scale), sub, font=small, fill=(220, 220, 220))
         return PILHelper.to_native_key_format(self.deck, img)
 
     def _spec(self, action: str | None) -> tuple | None:
@@ -198,10 +246,53 @@ class StreamDeckControl:
             sub = ch.get("display", "") + ("" if running else " II")
         return key_label(action), color, sub
 
+    def _resolve(self, key: int) -> tuple[tuple | None, tuple | None]:
+        """Ce qu'affiche la touche (libellé, couleur, sous-titre) et la commande qu'elle envoie."""
+        action = self.key_map.get(key)
+        st = self._status
+        if action == "folder_key":
+            return self._slot(key, st.get("folders") or [], st.get("folder_index", 0), self._folder)
+        if action == "title_key":
+            return self._slot(key, st.get("titles") or [], st.get("title_index", 0), self._title)
+        return self._spec(action), ((action, {}) if action else None)
+
+    def _slot(self, key: int, items: list, current: int, draw: Callable):
+        """Touche d'accès direct : l'élément de la page en cours (celle de l'élément en attente) ;
+        s'il y a plus d'éléments que de touches, la dernière touche passe à la page suivante."""
+        keys = self._groups[self.key_map[key]]
+        n, count = len(keys), len(items)
+        per = n - 1 if count > n > 1 else n
+        start = current // per * per
+        rank = keys.index(key)
+        if per < n and rank == n - 1:
+            nxt = start + per if start + per < count else 0
+            return draw(nxt, None, page=(start // per + 1, -(-count // per)))
+        i = start + rank
+        return draw(i, items[i]) if i < count else (None, None)
+
+    def _folder(self, i: int, name: str | None, page=None):
+        st = self._status
+        current = st.get("folder_index", 0)
+        keep = st.get("title_index", 0) if i == current else 0   # dossier déjà en cours : attente inchangée
+        command = ("cue", {"folder": i, "title": keep})
+        if page:
+            return ("AUTRES DOSSIERS", MORE, f"page {page[0]}/{page[1]}"), command
+        return (name, FOLDER_CURRENT if i == current else FOLDER, ""), command
+
+    def _title(self, i: int, item: list | None, page=None):
+        st = self._status
+        if page:
+            command = ("cue", {"folder": st.get("folder_index", 0), "title": i})
+            return ("AUTRES TITRES", MORE, f"page {page[0]}/{page[1]}"), command
+        title_id, name = item
+        color = (PGM if st.get("on_air") and title_id == st.get("program_id")
+                 else NEXT if title_id == st.get("cued_id") else IDLE)
+        return (name, color, ""), ("take", {"id": title_id})
+
     def _redraw(self):
         """Redessine les seules touches dont l'affichage a changé."""
         for key in range(self.deck.key_count()):
-            spec = self._spec(self.key_map.get(key))
+            spec = self._resolve(key)[0]
             if key not in self._shown or self._shown[key] != spec:
                 self.deck.set_key_image(key, None if spec is None else self._key_image(*spec))
                 self._shown[key] = spec

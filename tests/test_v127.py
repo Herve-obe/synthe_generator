@@ -3,7 +3,7 @@ import numpy as np
 import pytest
 from PySide6.QtGui import QKeySequence
 
-from titrocast.settings import ACTIONS, DEFAULT_STREAMDECK_KEYS, TRANSPORT
+from titrocast.settings import ACTIONS, TRANSPORT, default_layout
 
 
 @pytest.fixture
@@ -27,8 +27,8 @@ def deck(monkeypatch):
     else:
         pytest.skip("aucune police TrueType")
     monkeypatch.setattr(PILHelper, "to_native_key_format", lambda _deck, img: img)
-    sd = StreamDeckControl(CommandBridge(), DEFAULT_STREAMDECK_KEYS, 60)
-    sd.deck = next(d for d in DeviceManager(transport="dummy").enumerate() if d.key_count() == 15)
+    sd = StreamDeckControl(CommandBridge(), default_layout, 60)
+    sd._use(next(d for d in DeviceManager(transport="dummy").enumerate() if d.key_count() == 15))
     sd.shown = {}
     monkeypatch.setattr(sd.deck, "set_key_image", lambda key, img: sd.shown.__setitem__(key, img))
     yield sd
